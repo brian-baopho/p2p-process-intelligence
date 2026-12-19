@@ -91,3 +91,29 @@ def test_process_map_starts(db):
         "select sum(n_transitions) from kpi_dfg where from_activity = '(start)'"
     ).fetchone()[0]
     assert starts == 10
+
+
+def test_vendor_pareto_abc_classes(db):
+    # In-scope value per vendor: 0002 = 7,200, 0001 = 1,650, 0003 = 1,100, 0004 = 850 (of 10,800).
+    # Cumulative share before each vendor: 0, 66.7%, 82.0%, 92.2% -> A, A, B, B.
+    rows = db.execute(
+        "select vendor_id, value_units, abc_class from kpi_vendor_pareto order by value_rank"
+    ).fetchall()
+    assert rows == [
+        ("vendorID_0002", 7200, "A"),
+        ("vendorID_0001", 1650, "A"),
+        ("vendorID_0003", 1100, "B"),
+        ("vendorID_0004", 850, "B"),
+    ]
+
+
+def test_vendor_risk_score(db):
+    # After-the-fact rates: 0001 = 1/3, others 0 -> 0001 gets the full 50 points.
+    # Rework (0002: C05) and payment block (0002: C10) -> 0002 gets 30 + 20 points.
+    scores = dict(db.execute("select vendor_id, risk_score from vendor_risk").fetchall())
+    assert scores == {
+        "vendorID_0001": 50.0,
+        "vendorID_0002": 50.0,
+        "vendorID_0003": 0.0,
+        "vendorID_0004": 0.0,
+    }

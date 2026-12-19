@@ -92,3 +92,24 @@ models:
     columns:
       - name: company_id
         data_tests: [unique, not_null]
+
+  - name: kpi_vendor_pareto
+    columns:
+      - name: vendor_id
+        data_tests: [unique, not_null]
+      - name: abc_class
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C]
+
+  - name: kpi_spend_cube
+    description: Value and KPIs by spend class and spend area.
+
+  - name: vendor_risk
+    description: Vendor watchlist with a transparent 0-100 score (ADR 0006).
+    columns:
+      - name: vendor_id
+        data_tests: [unique, not_null]
+      - name: risk_rank
+        data_tests: [unique, not_null]

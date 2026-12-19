@@ -36,6 +36,12 @@ def expected_strings() -> list[str]:
         f"payment block on {sod_top['SOD-3']['n_items']:,} items",
         f"({flow['3-way, invoice before GR']['n_items'] / o['n_items'] * 100:.0f}% of items)",
     ]
+    par, risk = m["vendor_pareto"], m["vendor_risk"]
+    out += [
+        f"{par['n_class_a']} of\n{par['n_vendors']:,} vendors (class A) hold "
+        f"{par['class_a_value_share'] * 100:.0f}% of order value",
+        f"scores the {risk['n_scored_vendors']}",
+    ]
     return out
 
 

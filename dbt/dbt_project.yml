@@ -17,6 +17,13 @@ vars:
   # of every KPI, and the number left out is reported (88 items in the real log).
   period_start_plausible: "2017-01-01"
   period_end_plausible: "2019-02-01"
+  # Vendor risk score: weights of the three parts (must add up to 100) and the minimum
+  # number of invoiced items before a vendor is scored, so tiny vendors with one bad
+  # item do not top the list by chance. See ADR 0006.
+  vendor_min_items: 30
+  risk_weight_after_the_fact: 50
+  risk_weight_rework: 30
+  risk_weight_payment_block: 20
 
 models:
   p2p:

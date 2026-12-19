@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T16:54:56+00:00",
+  "generated_at": "2026-12-19T17:17:07+00:00",
   "dataset": {
     "name": "BPI Challenge 2019",
     "author": "Boudewijn van Dongen",
@@ -184,5 +184,40 @@
       "median_days_invoice_to_payment_blocked": 52.14930555555556,
       "median_days_invoice_to_payment_unblocked": 38.03819444444444
     }
-  ]
+  ],
+  "vendor_pareto": {
+    "n_vendors": 1972,
+    "n_class_a": 222,
+    "n_class_b": 414,
+    "n_class_c": 1336,
+    "top10_value_share": 0.23336210900640603,
+    "class_a_value_share": 0.8007231317049407
+  },
+  "spend_by_class": [
+    {
+      "spend_class": "PR",
+      "value_share": 0.7048808907419917,
+      "n_items": 164695
+    },
+    {
+      "spend_class": "NPR",
+      "value_share": 0.2504700553662241,
+      "n_items": 80995
+    },
+    {
+      "spend_class": "(blank)",
+      "value_share": 0.02537420044813157,
+      "n_items": 3287
+    },
+    {
+      "spend_class": "OTHER",
+      "value_share": 0.019274853443652623,
+      "n_items": 2669
+    }
+  ],
+  "vendor_risk": {
+    "n_scored_vendors": 568,
+    "top_vendor": "vendorID_0534",
+    "top_score": 55.5
+  }
 }

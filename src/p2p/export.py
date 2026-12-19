@@ -31,6 +31,9 @@ APP_TABLES = {
     "kpi_cycle_time_hist": "select * from kpi_cycle_time_hist order by flow, days_bin",
     "kpi_dfg": "select * from kpi_dfg order by n_transitions desc",
     "kpi_top_vendors": "select * from kpi_by_vendor order by n_items desc limit 200",
+    "kpi_vendor_pareto": "select * from kpi_vendor_pareto order by value_rank",
+    "kpi_spend_cube": "select * from kpi_spend_cube order by value_units desc",
+    "vendor_risk": "select * from vendor_risk order by risk_rank",
 }
 
 POWERBI_TABLES = [
@@ -41,6 +44,8 @@ POWERBI_TABLES = [
     "activity_catalog",
     "sod_rules",
     "sod_conflicts",
+    "kpi_vendor_pareto",
+    "vendor_risk",
 ]
 
 DATASET = {
@@ -134,6 +139,28 @@ def build_metrics(con: duckdb.DuckDBPyConnection) -> dict:
         " from fct_items where in_scope and is_completed and needs_goods_receipt"
         " group by flow order by flow",
     )
+    pareto = _one(
+        con,
+        "select count(*) as n_vendors,"
+        " count(*) filter (where abc_class = 'A') as n_class_a,"
+        " count(*) filter (where abc_class = 'B') as n_class_b,"
+        " count(*) filter (where abc_class = 'C') as n_class_c,"
+        " max(cumulative_share) filter (where value_rank = 10) as top10_value_share,"
+        " sum(value_share) filter (where abc_class = 'A') as class_a_value_share"
+        " from kpi_vendor_pareto",
+    )
+    spend_class = _rows(
+        con,
+        "select spend_class, sum(value_units) / (select sum(value_units) from kpi_spend_cube)"
+        " as value_share, sum(n_items) as n_items from kpi_spend_cube"
+        " group by spend_class order by value_share desc",
+    )
+    risk = _one(
+        con,
+        "select count(*) as n_scored_vendors,"
+        " any_value(vendor_id) filter (where risk_rank = 1) as top_vendor,"
+        " max(risk_score) as top_score from vendor_risk",
+    )
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "dataset": DATASET,
@@ -159,6 +186,9 @@ def build_metrics(con: duckdb.DuckDBPyConnection) -> dict:
         "top_rework": rework,
         "invoice_before_po_vendors": vendors,
         "payment_blocks": blocks,
+        "vendor_pareto": pareto,
+        "spend_by_class": spend_class,
+        "vendor_risk": risk,
     }
 
 

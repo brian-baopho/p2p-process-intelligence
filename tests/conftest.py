@@ -10,7 +10,7 @@ import duckdb
 import pytest
 
 from p2p import export, ingest
-from p2p.cli import FIXTURE, run_dbt
+from p2p.cli import FIXTURE, FIXTURE_VARS, run_dbt
 
 
 @pytest.fixture(scope="session")
@@ -20,7 +20,7 @@ def pipeline(tmp_path_factory) -> dict:
     warehouse = work / "warehouse.duckdb"
     reports = work / "reports"
     profile = ingest.ingest(FIXTURE, processed)
-    run_dbt(processed, warehouse)
+    run_dbt(processed, warehouse, dbt_vars=FIXTURE_VARS)
     metrics = export.export(db=warehouse, out=reports)
     return {
         "processed": processed,
