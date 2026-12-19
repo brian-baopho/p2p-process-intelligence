@@ -9,7 +9,7 @@ which vendors to talk to first, and what rework costs in days.
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
 [![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
-![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-4F46E5)
+![Python](https://img.shields.io/badge/Python-3.12-4F46E5)
 ![dbt](https://img.shields.io/badge/dbt-DuckDB-0D9488)
 ![Data](https://img.shields.io/badge/data-real%20ERP%20log%2C%20CC%20BY%204.0-D97706)
 
@@ -124,7 +124,7 @@ the real log ([ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md))
 
 ## Run it
 
-Python 3.11 or 3.12, on macOS, Linux or WSL.
+Python 3.12 (tested in CI; 3.11 and 3.13 also work), on macOS, Linux or WSL.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
