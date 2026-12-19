@@ -575,9 +575,11 @@ def efficiency(f: dd.Filters) -> None:
                 labels={"week": "days from order to payment", "n_items": "items", "flow": ""},
             )
             fig.update_traces(width=7, hovertemplate="~%{x:.0f} days: %{y:,} items<extra></extra>")
-            for value, label, dash in (
-                (k["median_days"], "median", "solid"),
-                (k["p90_days"], "90%", "dot"),
+            # Median label sits left of its line and the 90% label right of its line,
+            # so the two never overlap when the lines are close.
+            for value, label, dash, side in (
+                (k["median_days"], "median", "solid", "top left"),
+                (k["p90_days"], "90%", "dot", "top right"),
             ):
                 if value is not None:
                     fig.add_vline(
@@ -585,7 +587,7 @@ def efficiency(f: dd.Filters) -> None:
                         line_dash=dash,
                         line_color="#1E1B4B",
                         annotation_text=f"{label} {value:.0f} d",
-                        annotation_position="top right",
+                        annotation_position=side,
                     )
             fig.update_layout(bargap=0)
             plot(fig, 360)
