@@ -29,11 +29,15 @@ APP_TABLES = {
     "kpi_sod": "select * from kpi_sod order by rule_id",
     "kpi_rework": "select * from kpi_rework order by n_items desc",
     "kpi_cycle_time_hist": "select * from kpi_cycle_time_hist order by flow, days_bin",
-    "kpi_dfg": "select * from kpi_dfg order by n_transitions desc",
-    "kpi_top_vendors": "select * from kpi_by_vendor order by n_items desc limit 200",
+    "kpi_dfg": "select * from kpi_dfg order by n_transitions desc, from_activity, to_activity",
+    "kpi_top_vendors": "select * from kpi_by_vendor order by n_items desc, vendor_id limit 200",
     "kpi_vendor_pareto": "select * from kpi_vendor_pareto order by value_rank",
     "kpi_spend_cube": "select * from kpi_spend_cube order by value_units desc",
     "vendor_risk": "select * from vendor_risk order by risk_rank",
+    "kpi_cube": "select * from kpi_cube order by flow, spend_area, po_month",
+    "kpi_cube_cycle_days": (
+        "select * from kpi_cube_cycle_days order by flow, spend_area, po_month, day"
+    ),
 }
 
 POWERBI_TABLES = [
@@ -125,8 +129,14 @@ def build_metrics(con: duckdb.DuckDBPyConnection) -> dict:
         " max(n_items) filter (where rk = 1) as top_vendor_n_items,"
         " sum(n_invoice_before_po) filter (where rk <= 1) / nullif(sum(n_invoice_before_po), 0)"
         "   as top_vendor_share,"
+        " sum(n_invoice_before_po) filter (where rk <= 3) / nullif(sum(n_invoice_before_po), 0)"
+        "   as top3_vendor_share,"
+        " sum(n_invoice_before_po) filter (where rk <= 5) / nullif(sum(n_invoice_before_po), 0)"
+        "   as top5_vendor_share,"
         " sum(n_invoice_before_po) filter (where rk <= 10) / nullif(sum(n_invoice_before_po), 0)"
-        "   as top10_vendor_share"
+        "   as top10_vendor_share,"
+        " sum(n_invoice_before_po) filter (where rk <= 25) / nullif(sum(n_invoice_before_po), 0)"
+        "   as top25_vendor_share"
         " from r",
     )
     blocks = _rows(

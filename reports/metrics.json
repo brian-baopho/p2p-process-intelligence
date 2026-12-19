@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T17:17:07+00:00",
+  "generated_at": "2026-12-19T17:37:30+00:00",
   "dataset": {
     "name": "BPI Challenge 2019",
     "author": "Boudewijn van Dongen",
@@ -169,7 +169,10 @@
     "top_vendor_n_invoice_before_po": 1215,
     "top_vendor_n_items": 1263,
     "top_vendor_share": 0.3357281016855485,
-    "top10_vendor_share": 0.5656258634982039
+    "top3_vendor_share": 0.4451505940867643,
+    "top5_vendor_share": 0.497927604310583,
+    "top10_vendor_share": 0.5656258634982039,
+    "top25_vendor_share": 0.6592981486598508
   },
   "payment_blocks": [
     {
