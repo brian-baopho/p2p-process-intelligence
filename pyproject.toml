@@ -45,3 +45,6 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Long CSS and HTML strings read better on one line each.
 "app/*" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["p2p", "dashboard_data", "dashboard_ui", "dashboard_views"]

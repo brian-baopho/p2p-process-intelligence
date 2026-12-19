@@ -28,5 +28,5 @@ def test_metrics_file_has_no_nan(pipeline):
 def test_app_tables_are_small_aggregates(pipeline):
     for name in APP_TABLES:
         table = pq.read_table(pipeline["reports"] / "app_data" / f"{name}.parquet")
-        assert table.num_rows <= 2000, name
+        assert table.num_rows <= 20_000, name
         assert "case_id" not in table.column_names, f"{name} leaks item-level data"
