@@ -4,7 +4,7 @@ I mined **1,595,923 real ERP events** from the purchase-to-pay process of a mult
 coatings company to show its procurement lead where the process breaks its own controls,
 which vendors to talk to first, and what rework costs in days.
 
-[**Live dashboard** · deployment pending](docs/DEPLOY.md) · [Seven findings with charts](analysis/insights.md) ·
+[**Live dashboard**](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
 [Metric definitions](docs/METRICS.md) · [Run it](#run-it) · [Kurzfassung](#kurzfassung-deutsch)
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
@@ -12,6 +12,8 @@ which vendors to talk to first, and what rework costs in days.
 ![Python](https://img.shields.io/badge/Python-3.12-4F46E5)
 ![dbt](https://img.shields.io/badge/dbt-DuckDB-0D9488)
 ![Data](https://img.shields.io/badge/data-real%20ERP%20log%2C%20CC%20BY%204.0-D97706)
+
+[![Dashboard overview page](docs/img/dashboard.jpg)](https://p2p-process-intelligence.streamlit.app)
 
 **251,646 purchase order items** · **76,330 purchase orders** · **1,972 vendors** ·
 **607 people** · **42 activities** · four matching flows
@@ -147,7 +149,9 @@ make app      # dashboard on http://localhost:8501
 | `make app` | Start the five-page dashboard |
 
 The dashboard alone needs only `pip install -r requirements.txt` and a clone: the data it
-reads is committed. To put it online for free, follow [`docs/DEPLOY.md`](docs/DEPLOY.md).
+reads is committed. It runs live at
+[p2p-process-intelligence.streamlit.app](https://p2p-process-intelligence.streamlit.app);
+[`docs/DEPLOY.md`](docs/DEPLOY.md) shows how it is deployed.
 
 ## Project structure
 
