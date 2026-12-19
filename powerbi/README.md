@@ -36,6 +36,14 @@ add a Date table from `po_month`.
 - `dim_vendor[vendor_id]` 1 → 1 `kpi_vendor_pareto[vendor_id]` and 1 → 0..1 `vendor_risk[vendor_id]`
 - `Date[Date]` 1 → * `fct_items[po_month]`
 
+Good practice for this model (adapted from the earlier p2p-spend-analytics guide):
+- Mark the Date table as a date table, and keep every relationship single-direction, dimension to fact.
+- Do not create a second path between two tables (for example vendor → items and vendor →
+  events); slicers would then filter twice or not at all.
+- `fct_events` has many rows per item. Sum item values only from `fct_items`, never after
+  expanding to events (see `docs/METRICS.md`, "Grain first").
+- Pick one format per table (Parquet or CSV). Keep IDs as text and flags as true/false.
+
 ## 3. Measures (same definitions as `dbt/macros/kpi_columns.sql`)
 ```DAX
 Items = COUNTROWS ( fct_items )
@@ -71,7 +79,8 @@ SoD Conflict Items = CALCULATE ( [Items], fct_items[has_sod_conflict] = TRUE () 
 Median Days PO to Payment = MEDIAN ( fct_items[days_po_to_first_payment] )
 ```
 
-**Check before you trust it:** with no filters, the card values must equal
+**Check before you trust it:** compare a filtered value too, for example spend area *Logistics*
+in `reports/app_data/kpi_by_spend_area.parquet`. Then: with no filters, the card values must equal
 `reports/metrics.json` (for example Straight-Through Rate 82.2%, SoD Conflict Items 9,473).
 
 ## 4. Pages

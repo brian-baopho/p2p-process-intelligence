@@ -55,7 +55,10 @@ flowchart LR
 * **Reproducible**: the [`Reproduce`](.github/workflows/reproduce.yml) workflow downloads the
   real log, rebuilds everything and fails if any number differs from the committed one.
 
-Design decisions and the reasons for them are in [`docs/decisions`](docs/decisions).
+Design decisions and the reasons for them are in [`docs/decisions`](docs/decisions); every KPI
+is defined in words, with formulas and a worked example, in [`docs/METRICS.md`](docs/METRICS.md).
+This project also absorbs the useful parts of my earlier synthetic-data project
+p2p-spend-analytics, rebuilt on the real log ([ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md)).
 
 ## The data
 

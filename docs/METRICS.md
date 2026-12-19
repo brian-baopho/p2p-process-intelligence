@@ -1,0 +1,41 @@
+# Metric definitions
+
+Scope for every KPI: items with `in_scope = true` (no event dated before 2017-01-01 or on or
+after 2019-02-01). All definitions live in one place in code,
+[`dbt/macros/kpi_columns.sql`](../dbt/macros/kpi_columns.sql); this page says the same in words.
+
+**Grain first.** One row of `fct_items` is one purchase order item. An item can have many goods
+receipts, invoices and payments (a rent contract has twelve). Never join `fct_events` to
+`fct_items` and then sum `item_value_units`: every event would repeat the item's value.
+
+| KPI | Numerator | Denominator | Notes |
+|---|---|---|---|
+| Straight-through rate | paid items with no issue | paid items (`is_completed`) | Issue = rework, invoice before order, paid before goods receipt, or SoD conflict |
+| Invoice before order rate | items whose first *Vendor creates invoice* is earlier than *Create Purchase Order Item* | items that expect an invoice (not consignment) | Value share uses the item value at order creation |
+| Paid before goods receipt rate | 3-way items whose first *Clear Invoice* is earlier than the first *Record Goods Receipt*, or with no receipt | paid 3-way items | 2-way items need no receipt, so they are left out |
+| Rework rate | items with at least one activity flagged `is_rework` in the catalogue | all items | ADR 0003 explains the catalogue |
+| SoD conflict items | items where one `user_` resource did both activities of a rule | — | Four rules in `dbt/seeds/sod_rules.csv`; batch jobs and `NONE` never count |
+| Order to payment (days) | first *Clear Invoice* minus *Create Purchase Order Item* | paid items | Median and 90th percentile; open items have no value |
+| Invoice to payment (days) | first *Clear Invoice* minus first *Record Invoice Receipt* | items with both, clearing not earlier | Much of this can be agreed payment terms, which the log does not contain |
+| ABC class | vendors sorted by order value; class by cumulative share *before* the vendor | — | Below 80% A, below 95% B, else C; the vendor that crosses 80% stays A |
+| Vendor risk score | 50 × after-the-fact rate + 30 × rework rate + 20 × payment-block rate, each rescaled 0–1 between the lowest and highest scored vendor | vendors with ≥ 30 invoiced items | A review priority, not a probability; weights are dbt vars |
+
+## Worked example (the test fixture)
+
+The 11-item fixture in `tests/fixtures/make_fixture.py` has eight paid items with 5, 9, 10, 14,
+15, 20, 30 and 40 days from order to payment. The median is (14 + 15) / 2 = **14.5 days** and the
+90th percentile, interpolated, is 30 + 0.3 × (40 − 30) = **33 days**. Four of the eight are clean,
+so the straight-through rate is **50%**. `tests/test_kpis.py` asserts exactly these values.
+
+## Worked example (one real item)
+
+Item `4507001369_00010`: vendor invoice dated 2017-12-04, order created 2018-01-08, goods receipt
+and invoice booked 2018-01-11, cleared 2018-01-25. Invoice before order by 34.4 days, so not
+straight-through; order to payment 17.3 days.
+
+```sql
+select event_seq, activity, resource, event_ts
+from fct_events
+where case_id = '4507001369_00010'
+order by event_seq;
+```

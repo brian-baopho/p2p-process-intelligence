@@ -80,6 +80,17 @@ prove a vendor is bad, and the weights are a judgement that a procurement team s
 I checked: the value field does not change when a price is changed, so a price variance would
 be invented. I prefer no number to a wrong one.
 
+**18. How do you stop a join from double-counting value?**
+I write down the grain before the SQL. One row of `fct_items` is one order item, but an item can
+have dozens of events, twelve goods receipts for a rent contract, for example. If I joined events
+to items and summed the item value, every event would repeat it. So value is only summed on the
+item table, and a dbt test checks that no item is lost or duplicated by a join.
+
+**19. How would you take this into a real company?**
+First agree the KPI definitions with purchasing, goods receipt and accounts payable. Then build
+the event log from SAP tables, add payment terms and contracts, reconcile one closed month
+against finance, and pilot with one spend area and one responsible buyer before scaling.
+
 ## Auf Deutsch (kurz)
 
 **Stellen Sie Ihr Projekt kurz vor.**

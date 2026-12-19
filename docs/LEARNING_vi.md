@@ -178,3 +178,11 @@ Tự làm: viết truy vấn SQL lấy đúng bảng trên từ `fct_events`.
 **Tự kiểm tra:** Vì sao dùng thang min-max thay vì phần trăm thứ hạng (percentile)? Gợi ý: phần
 lớn nhà cung cấp có tỷ lệ hóa đơn trước đơn hàng bằng 0, nên với percentile một nhà cung cấp chỉ
 1,7% đã bị đẩy lên rất cao, còn nhà cung cấp 96% không nổi bật hơn bao nhiêu.
+
+## 12. "Grain" (độ hạt) và lỗi đếm trùng khi join
+
+Trước khi viết SQL, luôn hỏi: **một dòng của bảng này là gì?** Một dòng `fct_items` là một dòng
+hàng; một dòng `fct_events` là một sự kiện. Một dòng hàng thuê nhà có 12 lần nhận hàng. Nếu join
+`fct_events` với `fct_items` rồi `sum(item_value_units)`, giá trị bị cộng 12 lần. Vì vậy giá trị
+chỉ được cộng trên `fct_items`, và test `assert_no_items_lost` / `assert_no_events_lost` kiểm tra
+join không làm mất hay nhân bản dòng. Định nghĩa đầy đủ mọi KPI nằm trong `docs/METRICS.md`.
