@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<log xes.version="1849-2016" xes.features="nested-attributes" xmlns="http://www.xes-standard.org/">
+  <extension name="Concept" prefix="concept" uri="http://www.xes-standard.org/concept.xesext"/>
+  <global scope="trace"><string key="concept:name" value="__INVALID__"/></global>
+  <classifier name="Activity" keys="concept:name"/>
+  <string key="concept:name" value="mini BPIC 2019 fixture"/>
+  <trace>
+    <string key="concept:name" value="4500000001_00010"/>
+    <string key="Purchasing Document" value="4500000001"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0000"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C01"/>
+    <string key="Vendor" value="vendorID_0001"/>
+    <string key="Name" value="vendor_0001"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_002"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_002"/>
+      <date key="time:timestamp" value="2018-03-05T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-06T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-07T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-21T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1000.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000001_00020"/>
+    <string key="Purchasing Document" value="4500000001"/>
+    <string key="Item" value="00020"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0000"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C02"/>
+    <string key="Vendor" value="vendorID_0001"/>
+    <string key="Name" value="vendor_0001"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-02-26T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="500.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="500.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_002"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_002"/>
+      <date key="time:timestamp" value="2018-03-02T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="500.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-03T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="500.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-11T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="500.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000003_00010"/>
+    <string key="Purchasing Document" value="4500000003"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="false"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0001"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C03"/>
+    <string key="Vendor" value="vendorID_0002"/>
+    <string key="Name" value="vendor_0002"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice before GR"/>
+    <event>
+      <string key="org:resource" value="user_004"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_004"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="2000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-03T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="2000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="2000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-06T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="2000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_005"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_005"/>
+      <date key="time:timestamp" value="2018-03-09T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="2000.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000004_00010"/>
+    <string key="Purchasing Document" value="4500000004"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Service"/>
+    <boolean key="GR-Based Inv. Verif." value="false"/>
+    <boolean key="Goods Receipt" value="false"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0001"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C04"/>
+    <string key="Vendor" value="vendorID_0003"/>
+    <string key="Name" value="vendor_0003"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="2-way match"/>
+    <event>
+      <string key="org:resource" value="user_004"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_004"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="300.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="300.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-05T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="300.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-15T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="300.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000005_00010"/>
+    <string key="Purchasing Document" value="4500000005"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0000"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C05"/>
+    <string key="Vendor" value="vendorID_0002"/>
+    <string key="Name" value="vendor_0002"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="4000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Change Price"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-02T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="0.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_002"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_002"/>
+      <date key="time:timestamp" value="2018-03-11T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="4000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-12T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="4000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-13T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="4000.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-04-10T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="4000.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000006_00010"/>
+    <string key="Purchasing Document" value="4500000006"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0002"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C06"/>
+    <string key="Vendor" value="vendorID_0003"/>
+    <string key="Name" value="vendor_0003"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="user_007"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_007"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="800.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_007"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_007"/>
+      <date key="time:timestamp" value="2018-03-03T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="800.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="800.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_008"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_008"/>
+      <date key="time:timestamp" value="2018-03-05T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="800.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-31T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="800.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000007_00010"/>
+    <string key="Purchasing Document" value="4500000007"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0002"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C07"/>
+    <string key="Vendor" value="vendorID_0001"/>
+    <string key="Name" value="vendor_0001"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="150.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_002"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_002"/>
+      <date key="time:timestamp" value="2018-03-06T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="150.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000008_00010"/>
+    <string key="Purchasing Document" value="4500000008"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Consignment"/>
+    <boolean key="GR-Based Inv. Verif." value="false"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0000"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C08"/>
+    <string key="Vendor" value="vendorID_0004"/>
+    <string key="Name" value="vendor_0004"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="Consignment"/>
+    <event>
+      <string key="org:resource" value="user_001"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_001"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="600.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_002"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_002"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="600.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000009_00010"/>
+    <string key="Purchasing Document" value="4500000009"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Service"/>
+    <boolean key="GR-Based Inv. Verif." value="false"/>
+    <boolean key="Goods Receipt" value="false"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0001"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C09"/>
+    <string key="Vendor" value="vendorID_0003"/>
+    <string key="Name" value="vendor_0003"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="2-way match"/>
+    <event>
+      <string key="org:resource" value="user_004"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_004"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="900.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="1948-01-26T23:59:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="900.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-05T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="900.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-10T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="900.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000010_00010"/>
+    <string key="Purchasing Document" value="4500000010"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="false"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0001"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C10"/>
+    <string key="Vendor" value="vendorID_0002"/>
+    <string key="Name" value="vendor_0002"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice before GR"/>
+    <event>
+      <string key="org:resource" value="user_004"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="user_004"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1200.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_005"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="user_005"/>
+      <date key="time:timestamp" value="2018-03-03T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1200.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1200.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_003"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_003"/>
+      <date key="time:timestamp" value="2018-03-05T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1200.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_01"/>
+      <string key="concept:name" value="Remove Payment Block"/>
+      <string key="User" value="batch_01"/>
+      <date key="time:timestamp" value="2018-03-11T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="0.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-16T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="1200.0"/>
+    </event>
+  </trace>
+  <trace>
+    <string key="concept:name" value="4500000011_00010"/>
+    <string key="Purchasing Document" value="4500000011"/>
+    <string key="Item" value="00010"/>
+    <string key="Item Type" value="Standard"/>
+    <boolean key="GR-Based Inv. Verif." value="true"/>
+    <boolean key="Goods Receipt" value="true"/>
+    <string key="Source" value="sourceSystemID_0000"/>
+    <string key="Purch. Doc. Category name" value="Purchase order"/>
+    <string key="Company" value="companyID_0002"/>
+    <string key="Spend classification text" value="NPR"/>
+    <string key="Spend area text" value="Packaging"/>
+    <string key="Sub spend area text" value="Scenario C11"/>
+    <string key="Vendor" value="vendorID_0004"/>
+    <string key="Name" value="vendor_0004"/>
+    <string key="Document Type" value="Standard PO"/>
+    <string key="Item Category" value="3-way match, invoice after GR"/>
+    <event>
+      <string key="org:resource" value="batch_02"/>
+      <string key="concept:name" value="Create Purchase Order Item"/>
+      <string key="User" value="batch_02"/>
+      <date key="time:timestamp" value="2018-03-01T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="250.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_02"/>
+      <string key="concept:name" value="Record Goods Receipt"/>
+      <string key="User" value="batch_02"/>
+      <date key="time:timestamp" value="2018-03-02T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="250.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="NONE"/>
+      <string key="concept:name" value="Vendor creates invoice"/>
+      <string key="User" value="NONE"/>
+      <date key="time:timestamp" value="2018-03-03T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="250.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="user_009"/>
+      <string key="concept:name" value="Record Invoice Receipt"/>
+      <string key="User" value="user_009"/>
+      <date key="time:timestamp" value="2018-03-04T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="250.0"/>
+    </event>
+    <event>
+      <string key="org:resource" value="batch_00"/>
+      <string key="concept:name" value="Clear Invoice"/>
+      <string key="User" value="batch_00"/>
+      <date key="time:timestamp" value="2018-03-10T09:00:00.000+01:00"/>
+      <float key="Cumulative net worth (EUR)" value="250.0"/>
+    </event>
+  </trace>
+</log>
