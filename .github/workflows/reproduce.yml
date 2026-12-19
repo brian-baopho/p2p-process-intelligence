@@ -1,0 +1,41 @@
+name: Reproduce results on the real log
+
+# Downloads the 730 MB BPI Challenge 2019 log from 4TU.ResearchData, rebuilds every
+# number, and fails if the result differs from the committed reports/metrics.json.
+# This is how a reader can check that the README numbers come from the code.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["dbt/**", "src/p2p/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -e ".[dev]"
+      - name: Cache the raw log
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: bpic2019-4eb909242351193a61e1c15b9c3cc814
+      - name: Download, ingest, build, export
+        env:
+          DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+          P2P_REPORTS_DIR: ${{ runner.temp }}/reports
+        run: python -m p2p.cli all
+      - name: Compare with committed metrics
+        run: python -m p2p.compare reports/metrics.json "${{ runner.temp }}/reports/metrics.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reproduced-metrics
+          path: ${{ runner.temp }}/reports/metrics.json
