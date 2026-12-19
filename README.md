@@ -1,31 +1,78 @@
 # P2P Process Intelligence
 
-**Where does a real purchase-to-pay process lose time and break its own controls?**
-Process mining and compliance analytics on 1,595,923 ERP events from a multinational
-coatings company (BPI Challenge 2019), built with Python, SQL/dbt and DuckDB.
+I mined **1,595,923 real ERP events** from the purchase-to-pay process of a multinational
+coatings company to show its procurement lead where the process breaks its own controls,
+which vendors to talk to first, and what rework costs in days.
+
+[**Live dashboard** · deployment pending](docs/DEPLOY.md) · [Seven findings with charts](analysis/insights.md) ·
+[Metric definitions](docs/METRICS.md) · [Run it](#run-it) · [Kurzfassung](#kurzfassung-deutsch)
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.12-4F46E5)
+[![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-4F46E5)
 ![dbt](https://img.shields.io/badge/dbt-DuckDB-0D9488)
-![Data](https://img.shields.io/badge/data-CC%20BY%204.0-D97706)
+![Data](https://img.shields.io/badge/data-real%20ERP%20log%2C%20CC%20BY%204.0-D97706)
 
-## Three findings
+**251,646 purchase order items** · **76,330 purchase orders** · **1,972 vendors** ·
+**607 people** · **42 activities** · four matching flows
 
-| | Finding | What a procurement manager can do |
+## Three findings for the procurement lead
+
+| | Finding | What to do first |
 |---|---|---|
 | **4.2%** | **of order value was invoiced before the order existed.** 3,619 purchase order items carry a vendor invoice dated before the item was created: the order is raised only to pay a bill. One vendor accounts for 34% of these items and ten vendors for 57%. | Start with those ten vendors: framework contracts or catalogue orders would remove most after-the-fact buying. |
 | **9,473** | **items (3.8%) where one named person did two controlled steps.** 73 people are involved. One user ordered and received the same goods on 1,320 items; another booked invoices and lifted their payment block on 1,074 items. | Review the two or three users who hold most conflicts, then add the four rules to role design in the ERP. |
 | **+14 days** | **median delay when an item is reworked.** 17.2% of items were changed, cancelled or reversed after creation. Their median time from order to payment is 87 days, against 73 days for the rest. Quantity changes are the most common rework (17,584 items). | Find out why quantities change after ordering (planning, minimum order sizes) before automating anything. |
 
-Also measured: 82.2% of paid items went straight through with no rework or issue;
-the most common path covers 20.3% of items, and 38 of the 7,415 distinct paths cover 80%.
-The median order-to-payment time is 77 days (90% within 126 days). On the spend side, 222 of
-1,972 vendors (class A) hold 80% of order value, and a vendor watchlist scores the 568
-vendors with at least 30 invoiced items on after-the-fact invoices, rework and payment
-blocks (weights 50/30/20, see [ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md)).
-Every number on this
-page comes from [`reports/metrics.json`](reports/metrics.json), which the code writes, and a
-test fails if the README and that file disagree.
+Also measured: 82.2% of paid items went straight through with no rework or issue; the most
+common path covers 20.3% of items, and 38 of the 7,415 distinct paths cover 80%. The median
+order-to-payment time is 77 days (90% within 126 days). On the spend side, 222 of 1,972
+vendors (class A) hold 80% of order value, and a vendor watchlist scores the 568 vendors with
+at least 30 invoiced items on after-the-fact invoices, rework and payment blocks (weights
+50/30/20). Every number on this page comes from [`reports/metrics.json`](reports/metrics.json),
+which the code writes, and a test fails if the README and that file disagree.
+
+## The dashboard
+
+Five pages, three filters (flow, spend area, order month) and nothing hidden: every section
+says whether it follows the filters or shows all items.
+
+| Page | Question it answers |
+|---|---|
+| Overview | How healthy is the process, and what are the three findings? |
+| Process | Which paths do items really take? Process map and top variants. |
+| Compliance | Invoices before the order, payment before receipt, segregation of duties |
+| Vendors | Spend concentration (ABC) and the vendor watchlist, downloadable as CSV |
+| Efficiency | Rework, payment blocks and the time from order to payment |
+
+The app reads only small aggregates (`reports/app_data`), never item-level data. Filtered KPIs
+come from an additive cube and are always computed as sum of numerators over sum of
+denominators; a test checks that the cube reproduces the headline numbers exactly.
+
+## The process in the data
+
+Each item follows one of four flows. 3-way match with invoice before goods receipt is the
+largest (88% of items); its invoices are blocked until goods arrive.
+
+```mermaid
+flowchart LR
+    R["Purchase requisition<br/>(optional)"] --> P["Create purchase<br/>order item"]
+    P --> F{"Item category"}
+    F -->|"3-way, invoice after GR"| G1["Goods receipt"] --> I1["Invoice receipt"]
+    F -->|"3-way, invoice before GR"| I2["Invoice receipt<br/>payment blocked"] --> G2["Goods receipt"] --> U["Remove payment block"]
+    F -->|"2-way"| I3["Invoice receipt"]
+    F -->|"Consignment"| G4["Goods receipt<br/>(invoiced elsewhere)"]
+    I1 --> C(("Clear invoice"))
+    U --> C
+    I3 --> C
+    V["Vendor creates invoice"] -.->|"should come after the order"| I1
+    V -.-> I2
+    V -.-> I3
+```
+
+The three compliance checks test this picture: is the vendor's invoice dated after the order,
+is a 3-way invoice cleared only after goods receipt, and are the controlled steps done by
+different people?
 
 ## How it works
 
@@ -34,31 +81,86 @@ flowchart LR
     A["4TU.ResearchData<br/>BPI_Challenge_2019.xes<br/>730 MB, MD5 checked"] -->|"p2p download"| B["Streaming XES parser<br/>(lxml, constant memory)"]
     B -->|"items.parquet<br/>events.parquet"| C["dbt + DuckDB<br/>staging → intermediate → marts<br/>45 data tests"]
     C --> D["reports/metrics.json<br/>every headline number"]
-    C --> E["Streamlit dashboard"]
-    C --> F["Power BI star schema<br/>(fct_items, fct_events, dims)"]
+    C --> E["Five-page Streamlit dashboard"]
+    C --> F["Power BI star schema"]
+    D --> G["analysis/insights.md<br/>generated findings + SVG charts"]
 ```
 
-* **Rules are data, not code.** Each of the 42 activities is mapped to a process stage and a
-  rework flag in [`activity_catalog.csv`](dbt/seeds/activity_catalog.csv), and the four
-  segregation-of-duties rules live in [`sod_rules.csv`](dbt/seeds/sod_rules.csv). A dbt test
-  fails if the log ever contains an activity the catalogue does not know.
-* **KPIs are defined once** in a dbt macro ([`kpi_columns.sql`](dbt/macros/kpi_columns.sql)),
-  so "straight-through rate" means the same thing in every table, slice and chart.
-* **Process mining in SQL**: variants (the sequence of steps per item) and the
-  directly-follows graph with waiting times are plain DuckDB window functions.
-* **Hand-checked tests**: an 11-item fixture log in the real XES layout, where each item is
-  built to trigger one rule. Every KPI was worked out by hand first; pytest runs the full
-  pipeline on it and compares ([`tests/test_kpis.py`](tests/test_kpis.py)).
-* **Spend analytics without invented numbers**: ABC classes, a spend cube and a weighted,
-  sample-size-guarded vendor risk score, all on the real log. Currency conversion, price
-  variance and on-time delivery are left out because the log has no data for them.
-* **Reproducible**: the [`Reproduce`](.github/workflows/reproduce.yml) workflow downloads the
-  real log, rebuilds everything and fails if any number differs from the committed one.
+```mermaid
+erDiagram
+    DIM_VENDOR ||--o{ FCT_ITEMS : supplies
+    DIM_COMPANY ||--o{ FCT_ITEMS : orders
+    FCT_ITEMS ||--o{ FCT_EVENTS : "has steps"
+    ACTIVITY_CATALOG ||--o{ FCT_EVENTS : classifies
+    FCT_ITEMS ||--o{ SOD_CONFLICTS : flags
+    SOD_RULES ||--o{ SOD_CONFLICTS : defines
+    DIM_VENDOR ||--|| KPI_VENDOR_PARETO : ranks
+    DIM_VENDOR ||--o| VENDOR_RISK : scores
+```
 
-Design decisions and the reasons for them are in [`docs/decisions`](docs/decisions); every KPI
-is defined in words, with formulas and a worked example, in [`docs/METRICS.md`](docs/METRICS.md).
-This project also absorbs the useful parts of my earlier synthetic-data project
-p2p-spend-analytics, rebuilt on the real log ([ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md)).
+| Table | Grain | What it holds |
+|---|---|---|
+| [`fct_items`](dbt/models/marts/fct_items.sql) | purchase order item | every flag and duration; the table for analysis and Power BI |
+| [`fct_events`](dbt/models/marts/fct_events.sql) | event | process steps with stage and rework flag |
+| [`kpi_*`](dbt/models/marts) | flow, spend area, vendor, month | the same KPI macro in every slice, variants, process map, cube |
+| [`vendor_risk`](dbt/models/marts/vendor_risk.sql) | vendor | watchlist score from three observable signals |
+
+* **Rules are data, not code.** The 42 activities are mapped to a stage and a rework flag in
+  [`activity_catalog.csv`](dbt/seeds/activity_catalog.csv); the four segregation-of-duties
+  rules live in [`sod_rules.csv`](dbt/seeds/sod_rules.csv). A dbt test fails if the log ever
+  contains an activity the catalogue does not know.
+* **KPIs are defined once** in a dbt macro ([`kpi_columns.sql`](dbt/macros/kpi_columns.sql)),
+  and in words with a worked example in [`docs/METRICS.md`](docs/METRICS.md).
+* **Hand-checked tests.** An 11-item fixture log in the real XES layout, each item built to
+  trigger one rule; every KPI was worked out by hand first ([`tests/test_kpis.py`](tests/test_kpis.py)).
+* **Spend analytics without invented numbers.** ABC classes, a spend cube and a weighted,
+  sample-size-guarded vendor risk score, all on the real log.
+* **Reproducible.** The [`Reproduce`](.github/workflows/reproduce.yml) workflow downloads the real
+  log, rebuilds everything and fails if any number differs from the committed one.
+
+Design decisions and their reasons are in [`docs/decisions`](docs/decisions). This project also
+absorbs the best parts of my earlier synthetic-data project p2p-spend-analytics, rebuilt on
+the real log ([ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md)).
+
+## Run it
+
+Python 3.11 or 3.12, on macOS, Linux or WSL.
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+make install
+make demo     # whole pipeline on the 11-item fixture, no download (seconds)
+make all      # download the real log, ingest, dbt build + tests, export (~3 minutes)
+make app      # dashboard on http://localhost:8501
+```
+
+| Command | Result |
+|---|---|
+| `make data` | Download the log from 4TU.ResearchData and verify its MD5 checksum |
+| `make ingest` | Stream the XES file into `items` and `events` Parquet files |
+| `make model` | dbt build: all models plus 45 data tests |
+| `make export` | `reports/metrics.json` and the small tables the app reads |
+| `make report` | Regenerate `analysis/insights.md` and its charts from the metrics |
+| `make test` | pytest (pipeline on the fixture, every dashboard page, README numbers) + ruff |
+| `make ci` | What CI runs: lint, tests and a check that the report is up to date |
+| `make powerbi` | Star schema as Parquet/CSV for Power BI Desktop ([guide](powerbi/README.md)) |
+| `make app` | Start the five-page dashboard |
+
+The dashboard alone needs only `pip install -r requirements.txt` and a clone: the data it
+reads is committed. To put it online for free, follow [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Project structure
+
+| Location | Contents |
+|---|---|
+| [`src/p2p/`](src/p2p) | download (4TU API + MD5), ingest (XES → Parquet), export, report, compare, CLI |
+| [`dbt/`](dbt) | staging → intermediate → marts, seeds (activity catalogue, SoD rules), macros, tests |
+| [`app/`](app) | Streamlit dashboard: data layer, display primitives, five pages |
+| [`reports/`](reports) | `metrics.json` and the aggregates the app reads |
+| [`analysis/`](analysis) | generated findings with SVG charts |
+| [`docs/`](docs) | metrics, architecture, decisions, deploy guide, learning notes, interview prep, CV lines |
+| [`powerbi/`](powerbi) | how to build the management report in Power BI Desktop |
+| [`tests/`](tests) | fixture log, hand-checked KPI tests, dashboard and report tests |
 
 ## The data
 
@@ -66,48 +168,28 @@ van Dongen, B. F. (2019). *BPI Challenge 2019*. 4TU.ResearchData.
 [doi:10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1),
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Each case is one purchase order *item*. Items follow one of four flows: 3-way match with
-invoice after goods receipt, 3-way match with invoice before goods receipt (88% of items),
-2-way match, and consignment. Company, vendor and user names are anonymised by the data
-owner, and money values are multiplied by a fixed factor, so **shares of value are real but
-amounts are not euros**. 88 items with impossible dates (for example 1948 or 2020) are kept
-in the warehouse but left out of every KPI. The raw file is not in this repository; it is
-downloaded and checksum-verified by `make data`.
+## Data quality and limitations
 
-## Run it
+* Each case is one purchase order *item*, not an order. Counts were checked against the dataset
+  description: 251,734 items and 1,595,923 events, both exact.
+* Company, vendor and user names are anonymised, and money values are multiplied by a fixed
+  factor, so **shares of value are real but amounts are not euros**.
+* 88 items with impossible dates (for example 1948 or 2020) are kept in the warehouse but left out
+  of every KPI ([ADR 0004](docs/decisions/0004-implausible-dates.md)).
+* The documented attribute `Doc. Category name` is called `Purch. Doc. Category name` in the
+  file; the ingest profile found it ([ADR 0002](docs/decisions/0002-own-xes-parser.md)).
+* One company code holds almost all items, so slices use spend areas and vendors.
+* The log has no contracts, unit prices, payment terms or delivery due dates. Savings, price
+  variance and on-time delivery are therefore **not** claimed, and part of the wait between
+  invoice and payment may simply be agreed payment terms.
 
-```bash
-make install        # Python 3.11+
-make demo           # whole pipeline on the 11-item fixture, no download (seconds)
-make all            # download the real log, ingest, dbt build + tests, export (~3 minutes)
-make app            # dashboard on http://localhost:8501
-make test           # pytest + ruff
-make powerbi        # star schema as Parquet/CSV for Power BI Desktop (see powerbi/)
-```
+## What I would do next
 
-To put the dashboard online for free, follow [`docs/DEPLOY.md`](docs/DEPLOY.md).
-
-## Repository map
-
-```text
-src/p2p/          download (4TU API + MD5), ingest (XES → Parquet), export, compare, cli
-dbt/models/       staging/ → intermediate/ → marts/ (fct_items, fct_events, kpi_*)
-dbt/seeds/        activity catalogue and segregation-of-duties rules
-app/              Streamlit dashboard (reads only small aggregates)
-reports/          metrics.json and the aggregates the app reads
-powerbi/          how to build the management report in Power BI Desktop
-docs/             architecture, decisions (ADRs), findings memo
-tests/            fixture log + hand-checked KPI tests, app smoke test
-```
-
-## Roadmap
-
-- [x] MVP: ingest, dbt models, compliance and efficiency KPIs, dashboard, CI
-- [x] Spend analytics: ABC classes, spend cube, vendor watchlist with CSV export
-- [ ] Conformance checking per flow and bottleneck analysis by stage
-- [ ] Power BI report: overview, compliance, vendors (built from `make powerbi`)
-- [ ] AI assistant that answers KPI questions with traceable, read-only SQL, plus an MCP server
-- [ ] Two-page findings memo and a three-minute demo video
+1. Agree the KPI definitions with purchasing, goods receipt and accounts payable, then rebuild
+   the event log from SAP tables (EKKO/EKPO, EKBE, RBKP/RSEG, BSAK, CDHDR/CDPOS) with payment terms.
+2. Build the management report in Power BI from the exported star schema.
+3. Add an AI assistant that answers KPI questions only through tested, read-only SQL, with an
+   evaluation set in CI, and an MCP server so other assistants can use the same tools.
 
 ## Kurzfassung (Deutsch)
 
@@ -117,14 +199,17 @@ und Python. Drei Ergebnisse: 4,2 % des Bestellwerts wurden in Rechnung gestellt,
 Bestellung angelegt war, und zehn Lieferanten verursachen 57 % dieser Fälle. Bei 9.473
 Positionen hat dieselbe Person zwei Schritte ausgeführt, die getrennt sein sollten
 (Funktionstrennung). Nacharbeit wie Mengen- oder Preisänderungen verlängert die Zeit von der
-Bestellung bis zur Zahlung im Median um 14 Tage. Alle Zahlen werden vom Code erzeugt und
-automatisch getestet.
+Bestellung bis zur Zahlung im Median um 14 Tage. Ein Dashboard mit fünf Seiten und Filtern
+zeigt die Ergebnisse; alle Zahlen werden vom Code erzeugt und automatisch getestet.
 
 ## How this was built
 
-I built this project with Claude Code as my coding assistant. I chose the business
-questions, defined the rules (what counts as rework, which steps must be separated, which
-dates are implausible), checked the results against the data and wrote the conclusions.
-Where the data surprised me, the decision is written down in [`docs/decisions`](docs/decisions).
+I built this project with Claude Code as my coding assistant. I chose the business questions,
+defined the rules (what counts as rework, which steps must be separated, which dates are
+implausible), checked the results against the data and wrote the conclusions. Where the data
+surprised me, the decision is written down in [`docs/decisions`](docs/decisions).
 
 Code: MIT licence. Data: CC BY 4.0, © the data owner, via 4TU.ResearchData.
+
+**Pho Duc Gia Bao (Brian)** · M.Sc. International Information Systems student at
+FAU Erlangen-Nürnberg · [GitHub](https://github.com/brian-baopho)

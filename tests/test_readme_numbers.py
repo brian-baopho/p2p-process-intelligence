@@ -4,6 +4,8 @@ headline number from the committed reports/metrics.json and checks it is in the 
 import json
 from pathlib import Path
 
+# Compare with all whitespace collapsed, so a line break inside a sentence does not matter.
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -38,7 +40,7 @@ def expected_strings() -> list[str]:
     ]
     par, risk = m["vendor_pareto"], m["vendor_risk"]
     out += [
-        f"{par['n_class_a']} of\n{par['n_vendors']:,} vendors (class A) hold "
+        f"{par['n_class_a']} of {par['n_vendors']:,} vendors (class A) hold "
         f"{par['class_a_value_share'] * 100:.0f}% of order value",
         f"scores the {risk['n_scored_vendors']}",
     ]
@@ -46,14 +48,14 @@ def expected_strings() -> list[str]:
 
 
 def test_readme_numbers_come_from_metrics():
-    readme = (ROOT / "README.md").read_text()
+    readme = " ".join((ROOT / "README.md").read_text().split())
     missing = [s for s in expected_strings() if s not in readme]
     assert not missing, f"README numbers not backed by metrics.json: {missing}"
 
 
 def test_german_summary_matches_metrics():
     m = json.loads((ROOT / "reports" / "metrics.json").read_text())
-    readme = (ROOT / "README.md").read_text()
+    readme = " ".join((ROOT / "README.md").read_text().split())
     share = f"{m['derived']['invoice_before_po_value_share'] * 100:.1f}".replace(".", ",")
     assert f"{share} % des Bestellwerts" in readme
     assert f"{m['overview']['n_sod_conflict_items']:,}".replace(",", ".") in readme

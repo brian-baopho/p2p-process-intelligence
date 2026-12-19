@@ -91,9 +91,14 @@ First agree the KPI definitions with purchasing, goods receipt and accounts paya
 the event log from SAP tables, add payment terms and contracts, reconcile one closed month
 against finance, and pilot with one spend area and one responsible buyer before scaling.
 
+**20. How do filters work without shipping item-level data?**
+The app reads an additive cube: counts and sums per flow, spend area and month. Any filter adds
+up cells and divides afterwards, sum of numerators over sum of denominators, never an average of
+rates. A test checks that the unfiltered cube equals the headline KPIs exactly.
+
 ## Auf Deutsch (kurz)
 
-**Stellen Sie Ihr Projekt kurz vor.**
+**Erzählen Sie uns kurz von Ihrem Projekt.**
 Ich habe einen echten Purchase-to-Pay-Prozess mit 1,6 Millionen ERP-Ereignissen analysiert.
 Mit Python, SQL und dbt habe ich Kennzahlen zu Compliance und Durchlaufzeit gebaut. Ein
 Ergebnis: Zehn Lieferanten verursachen 57 % der Rechnungen, die vor der Bestellung kamen.
@@ -101,3 +106,15 @@ Ergebnis: Zehn Lieferanten verursachen 57 % der Rechnungen, die vor der Bestellu
 **Was ist Funktionstrennung?**
 Dass eine Person nicht zwei kritische Schritte allein macht, zum Beispiel bestellen und den
 Wareneingang buchen.
+
+**Warum haben Sie DuckDB und dbt gewählt?**
+DuckDB läuft ohne Server und liest Parquet direkt. Mit dbt sind die SQL-Modelle in Schichten
+aufgebaut, getestet und dokumentiert. So arbeiten auch Analytics-Teams in Unternehmen.
+
+**Was war die größte Überraschung in den Daten?**
+Ein Schritt, den ich für Nacharbeit hielt, kommt bei allen 2-Wege-Positionen vor. Es ist der
+normale Freigabeschritt. Ich habe die Regel geändert und die Entscheidung dokumentiert.
+
+**Wie würden Sie das Projekt in einem Industrieunternehmen weiterentwickeln?**
+Zuerst die Kennzahlen mit Einkauf, Wareneingang und Kreditorenbuchhaltung abstimmen. Dann das
+Event-Log aus SAP-Tabellen aufbauen, Zahlungsbedingungen ergänzen und mit einem Pilotbereich starten.

@@ -21,20 +21,22 @@ into this one so there is one strong portfolio piece, built on real data.
   warning), and interview questions on join grain and taking the work into a real company.
 - CI: a job timeout.
 
-**Looked at and not taken:** the five-page layout with sidebar filters (this app ships only
-small aggregates, so per-item filters would mean publishing item-level data), the Playwright
-browser test and screenshots (a later step; needs a browser in CI), and German number
-formatting (the app is in English).
+**Second pass (the whole code base, on Brian's request to combine the best of both):**
+- *Five pages with sidebar navigation and filters.* The old app filtered item-level data in the
+  browser. Here the app still ships no item-level data: filters work on an additive cube
+  (`kpi_cube`, `kpi_cube_cycle_days`), and every section is labelled "follows filters" or
+  "all items".
+- *Generated findings with accessible SVG charts* (`make report`, `analysis/insights.md`) and a
+  CI step that fails when the committed report no longer matches the metrics.
+- *README structure:* decision-first opening, link row, process diagram, data model diagram,
+  command table, project structure, data quality and limitations, next steps.
+- *Learning and interview material:* a 45-second pitch, more German interview questions, CV
+  lines with verifiable counts, `make ci`.
 
-**Not taken over, and why:**
-- *Currency conversion with ECB rates:* the log has one anonymised currency, so there is
-  nothing to convert.
-- *Purchase price variance and savings opportunity:* the log's value field does not change
-  when a price is changed (checked: 7 of 12,423 price-change events change it), so a price
-  variance cannot be measured honestly.
-- *On-time delivery:* the log has no delivery due dates.
-- *Off-contract spend:* the log has no contract table; after-the-fact invoices are the honest proxy.
-- *Every synthetic number.* None of the old results appear here.
+**Looked at and not taken:** the Playwright browser test and screenshots (needs a browser
+download that this build environment blocks; a later step on a normal machine), pinned action
+SHAs (could not be verified from here), the fictional company branding, and German number
+formatting (the app is in English).
 
 **Weights and threshold** are dbt variables (`risk_weight_*`, `vendor_min_items`), so a
 reviewer can change them without touching SQL.

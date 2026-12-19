@@ -37,6 +37,13 @@ flowchart TB
 | `kpi_*` | various | the same KPI macro grouped by flow, spend area, vendor, month; variants; process map |
 | `kpi_vendor_pareto`, `kpi_spend_cube` | vendor; spend class × area | spend concentration and ABC classes |
 | `vendor_risk` | vendor | watchlist score from three signals, weights in dbt vars (ADR 0006) |
+| `kpi_cube`, `kpi_cube_cycle_days` | flow × spend area × month (× day) | additive counts and sums behind the dashboard filters |
+
+## Dashboard
+
+`app/streamlit_app.py` (navigation and filters) → `app/dashboard_views.py` (five pages) →
+`app/dashboard_ui.py` (cards, callouts, charts; every value HTML-escaped) and
+`app/dashboard_data.py` (loading, filtering, KPI arithmetic). It reads only `reports/`.
 
 ## Why these tools
 See the decision records in [`decisions/`](decisions).

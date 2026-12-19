@@ -1,5 +1,8 @@
 # CV lines (numbers from reports/metrics.json)
 
+Facts you can state: 26 dbt models, 45 dbt data tests, 59 pytest cases, five-page dashboard,
+seven generated findings, real data (BPI Challenge 2019, CC BY 4.0). Say "AI-assisted" if asked.
+
 Use one line on the CV with the GitHub link. Pick the version that fits the job ad.
 
 **Procurement / supply chain (Omterra, Siemens Energy, Siemens Einkauf)**
@@ -8,9 +11,9 @@ Use one line on the CV with the GitHub link. Pick the version that fits the job 
 > before the purchase order and flagged 9,473 segregation-of-duties conflicts across 73 users.
 
 **Data / BI analyst (PUMA BI, DATEV, Siemens Mobility BI)**
-> **P2P Process Intelligence** (GitHub): Built a tested analytics pipeline (DuckDB, dbt with 45
-> data tests, Python) and dashboard on 1.6M ERP events; KPIs for straight-through rate (82.2%),
-> rework (+14 days to payment) and compliance; star schema prepared for Power BI.
+> **P2P Process Intelligence** (GitHub): Built a tested analytics pipeline (Python, DuckDB, 26 dbt
+> models, 45 data tests) and a five-page Streamlit dashboard with filters on 1.6M ERP events;
+> KPIs for straight-through rate (82.2%), rework (+14 days to payment) and compliance.
 
 **Process / ERP transformation (PUMA ERP, PMMG, Siemens Energy transformation)**
 > **P2P Process Intelligence** (GitHub): Mined 7,415 process variants from a real ERP
