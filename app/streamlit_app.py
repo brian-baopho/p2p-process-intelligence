@@ -373,6 +373,71 @@ def main() -> None:
         },
     )
 
+    pareto_m = m["vendor_pareto"]
+    section(
+        "Spend and vendors",
+        f"{pareto_m['n_class_a']} of {num(pareto_m['n_vendors'])} vendors (class A) hold "
+        f"{pct(pareto_m['class_a_value_share'], 0)} of order value; the top ten hold "
+        f"{pct(pareto_m['top10_value_share'], 0)}.",
+    )
+    left, right = st.columns([1, 1.25])
+    with left:
+        par = load("kpi_vendor_pareto")
+        fig = px.area(
+            par,
+            x="value_rank",
+            y="cumulative_share",
+            color="abc_class",
+            color_discrete_map={"A": INDIGO, "B": TEAL, "C": SLATE},
+            labels={
+                "value_rank": "vendors, ranked by order value",
+                "cumulative_share": "cumulative share of value",
+                "abc_class": "class",
+            },
+            hover_data={"vendor_id": True, "n_items": ":,"},
+        )
+        fig.update_yaxes(tickformat=".0%", range=[0, 1.02])
+        fig.update_xaxes(type="log")
+        st.plotly_chart(style_fig(fig, 380), width="stretch")
+    with right:
+        risk = load("vendor_risk")
+        st.markdown(
+            '<p class="sub"><b>Vendor watchlist.</b> Score 0 to 100 from after-the-fact invoices '
+            "(50%), rework (30%) and lifted payment blocks (20%), each scaled between the lowest and "
+            f"highest of the {num(len(risk))} vendors with at least 30 invoiced items. A starting "
+            "point for a conversation, not a verdict.</p>",
+            unsafe_allow_html=True,
+        )
+        watch = pd.DataFrame(
+            {
+                "Vendor": risk["vendor_id"],
+                "Score": risk["risk_score"],
+                "Items": risk["n_invoiced_items"],
+                "Invoice before order": risk["after_the_fact_rate"],
+                "Rework": risk["rework_rate"],
+                "Payment block lifted": risk["payment_block_rate"],
+            }
+        )
+        st.dataframe(
+            watch.head(12),
+            hide_index=True,
+            width="stretch",
+            height=330,
+            column_config={
+                "Score": st.column_config.ProgressColumn(format="%.0f", min_value=0, max_value=100),
+                "Items": st.column_config.NumberColumn(format="%d"),
+                "Invoice before order": st.column_config.NumberColumn(format="percent"),
+                "Rework": st.column_config.NumberColumn(format="percent"),
+                "Payment block lifted": st.column_config.NumberColumn(format="percent"),
+            },
+        )
+        st.download_button(
+            "Download the full watchlist (CSV)",
+            watch.to_csv(index=False).encode("utf-8"),
+            file_name="vendor_watchlist.csv",
+            mime="text/csv",
+        )
+
     ds = m["dataset"]
     st.markdown(
         f"""<div class="foot">Data: {ds["author"]} ({ds["year"]}), <i>{ds["name"]}</i>, {ds["publisher"]},
