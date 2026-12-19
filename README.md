@@ -124,7 +124,7 @@ the real log ([ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md))
 
 ## Run it
 
-Python 3.12 (tested in CI; 3.11 and 3.13 also work), on macOS, Linux or WSL.
+Python 3.12 (tested in CI; also run on 3.13), on macOS, Linux or WSL.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
