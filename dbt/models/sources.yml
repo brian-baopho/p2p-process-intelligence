@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Parquet files written by `p2p ingest` from the BPI Challenge 2019 XES log.
+    meta:
+      external_location: "read_parquet('{{ env_var('P2P_PROCESSED_DIR', '../data/processed') }}/{name}.parquet')"
+    tables:
+      - name: items
+        description: One row per trace. A trace is one purchase order item.
+      - name: events
+        description: One row per event in a trace.

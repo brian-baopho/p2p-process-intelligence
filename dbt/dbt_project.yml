@@ -1,0 +1,33 @@
+name: p2p
+version: "0.1.0"
+config-version: 2
+profile: p2p
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # The log covers purchase orders created in 2018 (plus a few hundred in January 2019),
+  # extracted in early 2019. A few events carry impossible dates such as 1948 or 2020.
+  # Items with any event outside this window are kept in the warehouse, but left out
+  # of every KPI, and the number left out is reported (88 items in the real log).
+  period_start_plausible: "2017-01-01"
+  period_end_plausible: "2019-02-01"
+
+models:
+  p2p:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  p2p:
+    +column_types:
+      is_rework: boolean

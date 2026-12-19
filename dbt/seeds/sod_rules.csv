@@ -1,0 +1,5 @@
+rule_id,activity_a,activity_b,rule_name,why_it_matters
+SOD-1,Create Purchase Order Item,Record Goods Receipt,Order and receive,One person could order goods and confirm a delivery that never came
+SOD-2,Create Purchase Order Item,Release Purchase Order,Order and approve,One person could approve their own purchase
+SOD-3,Record Invoice Receipt,Remove Payment Block,Book invoice and release block,One person could book an invoice and lift the block that stops it being paid
+SOD-4,Record Invoice Receipt,Clear Invoice,Book and clear invoice,One person could book an invoice and settle it without a second check

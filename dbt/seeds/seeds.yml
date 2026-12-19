@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: activity_catalog
+    description: >
+      The 42 activities of the BPI Challenge 2019 log, each mapped to a process stage.
+      is_rework marks changes, reversals and deletions: work that would not exist if the
+      item had gone right the first time.
+    columns:
+      - name: activity
+        data_tests: [unique, not_null]
+      - name: stage
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [requisition, order, receipt, invoice, payment]
+  - name: sod_rules
+    description: >
+      Segregation-of-duties pairs. A conflict is one named person (not a batch job)
+      doing both activities on the same purchase order item.
+    columns:
+      - name: rule_id
+        data_tests: [unique, not_null]

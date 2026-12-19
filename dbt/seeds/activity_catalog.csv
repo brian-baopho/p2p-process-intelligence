@@ -1,0 +1,44 @@
+activity,stage,stage_order,is_rework,description
+Create Purchase Requisition Item,requisition,1,false,Someone asks for something to be bought
+Release Purchase Requisition,requisition,1,false,Requisition approved
+SRM: Created,requisition,1,false,Shopping cart created in the SRM purchasing portal
+SRM: Complete,requisition,1,false,SRM shopping cart completed
+SRM: Awaiting Approval,requisition,1,false,SRM shopping cart waiting for approval
+SRM: Held,requisition,1,false,SRM shopping cart put on hold
+SRM: Incomplete,requisition,1,false,SRM shopping cart incomplete
+SRM: Document Completed,requisition,1,false,SRM document completed
+SRM: In Transfer to Execution Syst.,requisition,1,false,SRM cart being transferred to the ERP
+SRM: Ordered,requisition,1,false,SRM cart turned into an order
+SRM: Change was Transmitted,requisition,1,false,SRM change sent to the ERP
+SRM: Transaction Completed,requisition,1,false,SRM transaction completed
+SRM: Transfer Failed (E.Sys.),requisition,1,true,SRM transfer to the ERP failed
+SRM: Deleted,requisition,1,true,SRM shopping cart deleted
+Create Purchase Order Item,order,2,false,Purchase order item created
+Release Purchase Order,order,2,false,Purchase order approved and released
+Receive Order Confirmation,order,2,false,Vendor confirmed the order
+Update Order Confirmation,order,2,true,Vendor order confirmation changed
+Change Quantity,order,2,true,Ordered quantity changed after creation
+Change Price,order,2,true,Price changed after creation
+Change Approval for Purchase Order,order,2,false,"Approval status of the order set or changed; a normal step for 2-way framework orders (ADR 0003)"
+Change Delivery Indicator,order,2,true,Delivery-completed flag changed
+Change Storage Location,order,2,true,Storage location changed
+Change Currency,order,2,true,Order currency changed
+Change Vendor,order,2,true,Vendor changed
+Change payment term,order,2,true,Payment term changed
+Change Final Invoice Indicator,order,2,true,Final-invoice flag changed
+Change Rejection Indicator,order,2,true,Rejection flag changed
+Block Purchase Order Item,order,2,true,Order item blocked
+Reactivate Purchase Order Item,order,2,true,Blocked or deleted order item reactivated
+Delete Purchase Order Item,order,2,true,Order item deleted
+Record Goods Receipt,receipt,3,false,Goods or service received and booked
+Record Service Entry Sheet,receipt,3,false,Service entry sheet recorded
+Cancel Goods Receipt,receipt,3,true,Goods receipt reversed
+Vendor creates invoice,invoice,4,false,Invoice date on the vendor's invoice
+Record Invoice Receipt,invoice,4,false,Invoice booked in the ERP
+Record Subsequent Invoice,invoice,4,false,Additional invoice for an item already invoiced
+Vendor creates debit memo,invoice,4,true,Vendor sends a correction (debit memo)
+Cancel Invoice Receipt,invoice,4,true,Booked invoice reversed
+Cancel Subsequent Invoice,invoice,4,true,Subsequent invoice reversed
+Set Payment Block,payment,5,false,Payment block set on the invoice
+Remove Payment Block,payment,5,false,Payment block lifted so the invoice can be paid
+Clear Invoice,payment,5,false,Invoice cleared (paid)

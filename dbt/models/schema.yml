@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: stg_items
+    description: Purchase order items from the XES trace attributes, with readable flow names.
+    columns:
+      - name: case_id
+        description: Purchase document number + item number. The case ID of the event log.
+        data_tests: [unique, not_null]
+      - name: flow
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['3-way, invoice after GR', '3-way, invoice before GR', '2-way', 'Consignment']
+
+  - name: stg_events
+    description: Events with a per-item sequence number and the kind of resource (person, batch job, none).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: case_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_items')
+                field: case_id
+      - name: activity
+        description: Every activity must be in the activity catalog, so no step is silently unclassified.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('activity_catalog')
+                field: activity
+      - name: resource_kind
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [person, batch, none]
+
+  - name: int_item_milestones
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: po_created_at
+        description: Every item in the log starts with a purchase order item creation.
+        data_tests: [not_null]
+
+  - name: int_item_variants
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+
+  - name: fct_items
+    description: >
+      One row per purchase order item with flags for each compliance and efficiency rule.
+      Filter on in_scope = true for every KPI.
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: is_clean
+        description: Paid, with no rework, no invoice before the order, no payment before goods receipt and no SoD conflict.
+      - name: invoice_before_po
+        description: The vendor's invoice is dated before the purchase order item existed ("after-the-fact" purchasing).
+      - name: paid_before_goods_receipt
+        description: For 3-way items, the invoice was cleared before any goods receipt was booked.
+      - name: days_po_to_first_payment
+        description: Days from creating the order item to the first invoice clearing.
+
+  - name: fct_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: kpi_overview
+    description: The single source for every headline number in the README and the app.
+    data_tests:
+      - dbt_utils_free_row_count_is_one
+
+  - name: kpi_variants
+    columns:
+      - name: variant_id
+        data_tests: [unique, not_null]
+
+  - name: kpi_by_flow
+    columns:
+      - name: flow
+        data_tests: [unique, not_null]
+
+  - name: kpi_by_company
+    columns:
+      - name: company_id
+        data_tests: [unique, not_null]
