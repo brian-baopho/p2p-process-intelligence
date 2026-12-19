@@ -1,10 +1,10 @@
 # One command per step. `make all` rebuilds every number from the raw log.
 PY ?= python
 
-.PHONY: install data ingest model export powerbi report all demo test lint ci app docs clean
+.PHONY: install data ingest model export powerbi report all demo test lint ci app mcp docs clean
 
-install:            ## install the project and dev tools
-	$(PY) -m pip install -e ".[dev]"
+install:            ## install the project, dev tools and the MCP server
+	$(PY) -m pip install -e ".[dev,mcp]"
 
 data:               ## download the BPI Challenge 2019 log from 4TU (~730 MB, checksum verified)
 	$(PY) -m p2p.cli download
@@ -44,6 +44,9 @@ ci: lint test         ## what CI runs, plus: the committed report must match the
 
 app:                ## start the dashboard on http://localhost:8501
 	streamlit run app/streamlit_app.py
+
+mcp:                ## MCP server (stdio): read-only KPI tools for AI assistants (ADR 0008)
+	$(PY) app/mcp_server.py
 
 docs:               ## dbt docs with lineage graph on http://localhost:8080
 	cd dbt && P2P_DUCKDB=../data/warehouse.duckdb dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .

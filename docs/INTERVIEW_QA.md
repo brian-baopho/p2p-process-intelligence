@@ -96,6 +96,22 @@ The app reads an additive cube: counts and sums per flow, spend area and month. 
 up cells and divides afterwards, sum of numerators over sum of denominators, never an average of
 rates. A test checks that the unfiltered cube equals the headline KPIs exactly.
 
+**21. Your month chart stops showing rates at the end. Why?**
+The log ends in early 2019, so items ordered in the last months had no time to be paid or
+reworked. Their numbers look better than they will end up. I mark a month as open when its paid
+share is below 0.9 times the median month's, show it hatched, and offer a switch that leaves the
+open months out of every filtered number (ADR 0007).
+
+**22. How do you find which team to talk to first about an issue?**
+Not by raw counts, which just point at the biggest segment. For each segment I compute the cases
+expected at the overall rate and show the excess: observed minus expected. The excess adds up to
+zero, so the positive segments are exactly where the extra cases come from.
+
+**23. How would you let an AI assistant answer KPI questions safely?**
+Not by letting it write SQL. It gets read-only tools over MCP that call the same tested KPI core
+as the dashboard, return only aggregates and shares of value, and carry their caveats. A test
+checks the tools against the exported metrics and that none returns item-level data (ADR 0008).
+
 ## Auf Deutsch (kurz)
 
 **Erzählen Sie uns kurz von Ihrem Projekt.**

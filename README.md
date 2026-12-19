@@ -41,11 +41,22 @@ says whether it follows the filters or shows all items.
 
 | Page | Question it answers |
 |---|---|
-| Overview | How healthy is the process, and what are the three findings? |
-| Process | Which paths do items really take? Process map and top variants. |
-| Compliance | Invoices before the order, payment before receipt, segregation of duties |
-| Vendors | Spend concentration (ABC) and the vendor watchlist, downloadable as CSV |
-| Efficiency | Rework, payment blocks and the time from order to payment |
+| Overview | How healthy is the process, and what should we do first? Three findings, each with an owner and a first step. |
+| Process | Which paths do items really take, and where do they wait? Process explorer (frequency or waiting time, adjustable detail) and the top paths. |
+| Compliance | Invoices before the order, payment before receipt, segregation of duties, the trend of each, and which segments drive them |
+| Vendors | Spend concentration (ABC), a framework-contract what-if, and the vendor watchlist with the reason behind each score (CSV download) |
+| Efficiency | Rework, payment blocks and the time from order to payment, with the segments that drive rework |
+
+Built for decisions, not only for looking:
+
+- **Honest about the end of the log.** Order months that were still open when the log ended are
+  marked; their times and rates would look too good. One switch leaves them out (ADR 0007).
+- **Drivers.** For each issue, the segments with more cases than the overall rate predicts,
+  so the first conversation goes to the right team.
+- **What-if.** How many after-the-fact orders framework contracts with the top vendors would
+  remove, under an adoption rate you choose.
+- **Shareable views.** The filters live in the address bar: copy the link to share exactly
+  what you see.
 
 The app reads only small aggregates (`reports/app_data`), never item-level data. Filtered KPIs
 come from an additive cube and are always computed as sum of numerators over sum of
@@ -147,11 +158,23 @@ make app      # dashboard on http://localhost:8501
 | `make ci` | What CI runs: lint, tests and a check that the report is up to date |
 | `make powerbi` | Star schema as Parquet/CSV for Power BI Desktop ([guide](powerbi/README.md)) |
 | `make app` | Start the five-page dashboard |
+| `make mcp` | Start the MCP server: read-only KPI tools for AI assistants (ADR 0008) |
 
 The dashboard alone needs only `pip install -r requirements.txt` and a clone: the data it
 reads is committed. It runs live at
 [p2p-process-intelligence.streamlit.app](https://p2p-process-intelligence.streamlit.app);
 [`docs/DEPLOY.md`](docs/DEPLOY.md) shows how it is deployed.
+
+**Ask the KPIs from an AI assistant.** `make install` includes the MCP server. To connect
+Claude Code, run this in the repository folder:
+
+```bash
+claude mcp add p2p-kpis -- .venv/bin/python app/mcp_server.py
+```
+
+Any other MCP client starts the same command (`python app/mcp_server.py`, stdio). The assistant
+then gets ten read-only tools, such as `get_kpis`, `issue_drivers` and `vendor_profile`, that
+return the dashboard's numbers with their caveats and never item-level data.
 
 ## Project structure
 
@@ -159,7 +182,7 @@ reads is committed. It runs live at
 |---|---|
 | [`src/p2p/`](src/p2p) | download (4TU API + MD5), ingest (XES → Parquet), export, report, compare, CLI |
 | [`dbt/`](dbt) | staging → intermediate → marts, seeds (activity catalogue, SoD rules), macros, tests |
-| [`app/`](app) | Streamlit dashboard: data layer, display primitives, five pages |
+| [`app/`](app) | Streamlit dashboard (five pages), the shared KPI core, and the MCP server with its read-only tools |
 | [`reports/`](reports) | `metrics.json` and the aggregates the app reads |
 | [`analysis/`](analysis) | generated findings with SVG charts |
 | [`docs/`](docs) | metrics, architecture, decisions, deploy guide, learning notes, interview prep, CV lines |
@@ -192,8 +215,10 @@ licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 1. Agree the KPI definitions with purchasing, goods receipt and accounts payable, then rebuild
    the event log from SAP tables (EKKO/EKPO, EKBE, RBKP/RSEG, BSAK, CDHDR/CDPOS) with payment terms.
 2. Build the management report in Power BI from the exported star schema.
-3. Add an AI assistant that answers KPI questions only through tested, read-only SQL, with an
-   evaluation set in CI, and an MCP server so other assistants can use the same tools.
+3. Put a chat on top of the read-only KPI tools (the MCP server exists), with an evaluation
+   set of questions and expected answers in CI before anyone relies on it.
+4. Rebuild the log as an object-centric event log (order, item, invoice, vendor as objects),
+   so invoices that cover several items are no longer copied onto each item.
 
 ## Kurzfassung (Deutsch)
 

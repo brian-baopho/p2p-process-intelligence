@@ -222,3 +222,84 @@ tỷ lệ đúng là bao nhiêu? (50,5% so với 91/110 = 82,7%.)
 `make report` đọc `reports/metrics.json` và viết `analysis/insights.md` cùng 6 biểu đồ SVG. CI
 chạy lại và báo lỗi nếu file đã commit khác với file mới sinh: bài viết không bao giờ lệch khỏi
 số liệu. Biểu đồ là SVG thuần có `<title>` và `<desc>` để trình đọc màn hình đọc được.
+
+## 15. Tháng "còn mở": cái bẫy ở cuối event log (right-censoring)
+
+**Chuyện gì xảy ra.** Log dừng đầu năm 2019. Một dòng hàng đặt tháng 12/2018 chỉ có vài tuần để
+được xuất hóa đơn, trả tiền hay bị sửa. Nên các tháng cuối trông "đẹp bất thường": thời gian
+trả tiền ngắn (chỉ những ca nhanh kịp xong), tỷ lệ làm lại thấp (chưa kịp sửa). Biểu đồ theo
+tháng vì thế vẽ ra một quy trình "đang tốt lên", nhưng thật ra chỉ là do **chỗ cắt log**. Trong
+process mining gọi là **right-censoring** hay **incomplete cases**.
+
+**Cách mình xử lý** (`app/kpi_core.py`, ADR 0007):
+
+1. Với mỗi tháng đặt hàng: *paid share* = số item đã trả tiền ÷ số item cần hóa đơn.
+2. Lấy **trung vị** paid share của các tháng làm mốc (trung vị để chính các tháng mở không kéo
+   mốc xuống).
+3. Tháng nào có paid share < **0,9 × mốc** là **tháng mở**.
+
+**Ví dụ tự tính:** paid share 92%, 90%, 91%, 70%, 10%. Trung vị = 90%, ngưỡng = 81%. Vậy hai
+tháng cuối (70% và 10%) là tháng mở. Test `test_open_months_are_the_late_ones` kiểm tra đúng
+ví dụ này.
+
+**Trong app:** tháng mở được gạch chéo, không vẽ tỷ lệ; xu hướng kiểm soát vẽ đuôi chấm mờ; công
+tắc **Settled months only** ở sidebar bỏ hẳn các tháng mở khỏi mọi con số có lọc.
+
+**Câu nói khi phỏng vấn:** "Trước khi đọc xu hướng, tôi kiểm tra xem các ca ở cuối log đã kịp
+kết thúc chưa. Nếu không, tháng gần nhất luôn trông tốt nhất, và quản lý sẽ kết luận sai."
+
+## 16. Từ "nhìn" sang "quyết định": drivers, what-if, ai chịu trách nhiệm
+
+Xu hướng hiện nay của các công cụ process intelligence (Celonis, các báo cáo Gartner/ISM về
+procurement analytics) là: dashboard phải dẫn tới **hành động**, không chỉ hiển thị số. App có
+ba thứ cho việc này:
+
+- **Thẻ hành động** ở Overview: mỗi phát hiện có *owner* (ai xử lý) và *first step* (làm gì
+  trước). Người xem không phải tự đoán.
+- **Drivers (phân tích phần dư, excess):** với mỗi vấn đề, *expected* = cỡ nhóm × tỷ lệ chung,
+  *excess* = số ca thực tế − expected. Tổng excess của mọi nhóm luôn bằng 0, nên nhóm có excess
+  dương chính là nơi sinh ra "ca thừa". Ví dụ: A có 10/100 ca làm lại, B có 10/300. Tỷ lệ chung
+  20/400 = 5%. Expected A = 5, B = 15. Excess A = +5, B = −5. B có cùng số ca với A nhưng không
+  phải "thủ phạm": B chỉ to hơn. Đây là lý do không xếp hạng theo số ca tuyệt đối.
+- **What-if hợp đồng khung:** số ca tránh được = ca hóa đơn-trước-đơn-hàng × tỷ trọng của N nhà
+  cung cấp đứng đầu × tỷ lệ áp dụng. Đây là **giả định để thảo luận**, không phải dự báo; app
+  ghi rõ điều đó.
+- **Vì sao nhà cung cấp có điểm cao:** điểm = tổng ba phần, mỗi phần = trọng số × tín hiệu đã
+  chuẩn hóa 0–1. Biểu đồ thanh xếp chồng cho thấy phần nào đóng góp nhiều nhất, so với nhà cung
+  cấp trung vị.
+
+**Process explorer** (giống Disco/Celonis): xem theo *tần suất* (đường nào đông) hoặc *thời gian
+chờ* (chỗ nào chậm), kéo thanh trượt để thêm/bớt chi tiết. Lưu ý khi kể: chờ trước *Clear
+Invoice* có phần là **điều khoản thanh toán** đã thỏa thuận, log không có dữ liệu này, nên "chậm"
+chưa chắc là "lỗi".
+
+**Link chia sẻ được:** bộ lọc nằm trên thanh địa chỉ (`?flow=...&from=2018-03&to=2018-06`). Gửi
+link là người nhận thấy đúng góc nhìn đó. Kỹ thuật: `st.query_params`; tháng lưu dạng chuỗi
+`YYYY-MM`, và giữ một bản sao trong `session_state` vì Streamlit có thể làm mất trạng thái của
+thanh trượt khoảng khi chuyển trang.
+
+## 17. Công cụ KPI cho trợ lý AI và MCP
+
+**MCP (Model Context Protocol)** là chuẩn mở để trợ lý AI (Claude Desktop, Claude Code và các
+client khác) gọi "công cụ" của một hệ thống. Năm 2025–2026 các hãng process mining bắt đầu đưa
+dữ liệu quy trình cho AI agent qua MCP, vì agent cần **ngữ cảnh quy trình** để làm việc đúng.
+
+**Vì sao không cho AI tự viết SQL?** Vì nó dễ: lấy trung bình của các tỷ lệ, tính cả tháng mở,
+đọc giá trị đã ẩn danh như thể là euro, hoặc đọc dữ liệu từng dòng hàng. Nên mình cho nó
+**công cụ có kiểm soát** (governed tools), không cho quyền truy cập dữ liệu:
+
+| File | Vai trò |
+|---|---|
+| `app/kpi_core.py` | Toàn bộ phép tính KPI, không import Streamlit. App, công cụ AI và test cùng gọi. |
+| `app/kpi_tools.py` | 10 hàm chỉ-đọc, trả về số tổng hợp + **caveats** (cảnh báo đi kèm con số). |
+| `app/mcp_server.py` | Đăng ký các hàm thành công cụ MCP, đánh dấu read-only. `make mcp` để chạy. |
+| `tests/test_kpi_tools.py` | Số của công cụ = số trong `metrics.json`; không công cụ nào trả tiền hay mã item. |
+
+Đối số sai (ví dụ một luồng không tồn tại) trả về thông báo kèm danh sách giá trị hợp lệ, để
+trợ lý tự sửa câu hỏi.
+
+**Câu nói khi phỏng vấn:** "Một con số chỉ có một định nghĩa. Dashboard và trợ lý AI dùng cùng
+một lõi tính toán đã được test, nên AI không thể trả lời khác với dashboard."
+
+**Tự kiểm tra:** Vì sao `issue_drivers` mặc định `settled_only=true`? (Vì các tháng mở có ít ca
+xấu hơn thực tế, sẽ làm lệch phần dư của các nhóm có nhiều đơn đặt cuối năm.)
