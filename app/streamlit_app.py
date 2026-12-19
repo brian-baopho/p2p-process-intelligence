@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+from base64 import b64encode
+from html import escape
 from pathlib import Path
 
 import pandas as pd
@@ -27,6 +29,30 @@ FLOW_COLORS = {
     "2-way": AMBER,
     "Consignment": SLATE,
 }
+
+# Line icons (24x24 paths). Streamlit strips inline SVG from HTML, so each icon is embedded
+# as a data-URI image. Idea and paths taken from the earlier p2p-spend-analytics dashboard.
+ICONS = {
+    "layers": "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+    "check": "M20 6L9 17l-5-5",
+    "file": "M5 3h10l4 4v14H5zM9 10h6M9 14h6m-6 4h3",
+    "truck": "M2 5h12v12H7M3 17H2v-5m12-4h4l4 5v4h-1m-4 0h-3M1 9h6m-2 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0m12 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+    "flag": "M5 21V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0",
+    "clock": "M12 6v6l4 2m-13-2a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
+}
+
+# One clean chart style: no toolbar, dark hover labels.
+PLOT_CONFIG = {"displayModeBar": False, "scrollZoom": False}
+
+
+def icon(name: str, color: str) -> str:
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" '
+        f'fill="none" stroke="{color}" stroke-width="1.9" stroke-linecap="round" '
+        f'stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>'
+    )
+    return f'<img alt="" src="data:image/svg+xml;base64,{b64encode(svg.encode()).decode()}">'
+
 
 st.set_page_config(page_title="P2P Process Intelligence", page_icon="🔎", layout="wide")
 
@@ -58,6 +84,7 @@ def style_fig(fig: go.Figure, height: int = 360) -> go.Figure:
         font=dict(family="Inter, system-ui, sans-serif", color="#1E1B4B", size=13),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
         transition=dict(duration=500, easing="cubic-in-out"),
+        hoverlabel=dict(bgcolor="#1E1B4B", font_color="white"),
     )
     fig.update_xaxes(gridcolor="#E5E7EB", zeroline=False)
     fig.update_yaxes(gridcolor="#E5E7EB", zeroline=False)
@@ -81,6 +108,9 @@ CSS = """
   padding: 3px 11px; border-radius: 999px; font-size: .78rem; margin: 12px 6px 0 0; }
 .kpi { background: white; border-radius: 18px; padding: 18px 18px 14px; border: 1px solid #EEF0F6;
   box-shadow: 0 6px 20px -12px rgba(30,27,75,.25); animation: rise .6s ease both; height: 100%; }
+.kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.kpi-icon { display: flex; padding: 7px; border-radius: 10px; }
+.eyebrow { font-size: .7rem; letter-spacing: .12em; font-weight: 750; text-transform: uppercase; color: var(--c); opacity: .85; }
 .kpi .label { color: #64748B; font-size: .82rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .kpi .value { font-size: 1.9rem; font-weight: 750; margin: 4px 0 2px; letter-spacing: -0.02em; }
 .kpi .note { color: #64748B; font-size: .84rem; line-height: 1.35; }
@@ -96,18 +126,22 @@ CSS = """
 """
 
 
-def kpi(col, label: str, value: str, note: str, color: str, delay: float) -> None:
+def kpi(col, label: str, value: str, note: str, color: str, delay: float, icon_name: str) -> None:
     col.markdown(
-        f'<div class="kpi" style="animation-delay:{delay}s"><div class="label">{label}</div>'
-        f'<div class="value" style="color:{color}">{value}</div><div class="note">{note}</div></div>',
+        f'<div class="kpi" style="animation-delay:{delay}s"><div class="kpi-top">'
+        f'<span class="label">{escape(label)}</span>'
+        f'<span class="kpi-icon" style="background:{color}14">{icon(icon_name, color)}</span></div>'
+        f'<div class="value" style="color:{color}">{escape(value)}</div>'
+        f'<div class="note">{escape(note)}</div></div>',
         unsafe_allow_html=True,
     )
 
 
-def finding(col, color: str, big: str, title: str, text: str, delay: float) -> None:
+def finding(col, color: str, tag: str, big: str, title: str, text: str, delay: float) -> None:
     col.markdown(
-        f'<div class="finding" style="--c:{color};animation-delay:{delay}s"><div class="big">{big}</div>'
-        f"<h4>{title}</h4><p>{text}</p></div>",
+        f'<div class="finding" style="--c:{color};animation-delay:{delay}s">'
+        f'<div class="eyebrow">{escape(tag)}</div><div class="big">{escape(big)}</div>'
+        f"<h4>{escape(title)}</h4><p>{escape(text)}</p></div>",
         unsafe_allow_html=True,
     )
 
@@ -169,6 +203,7 @@ def main() -> None:
         f"{num(o['n_purchase_orders'])} purchase orders",
         INDIGO,
         0.0,
+        "layers",
     )
     kpi(
         c[1],
@@ -177,6 +212,7 @@ def main() -> None:
         "of paid items had no rework or issue",
         TEAL,
         0.05,
+        "check",
     )
     kpi(
         c[2],
@@ -185,6 +221,7 @@ def main() -> None:
         f"items, {pct(d['invoice_before_po_value_share'])} of order value",
         AMBER,
         0.1,
+        "file",
     )
     kpi(
         c[3],
@@ -193,6 +230,7 @@ def main() -> None:
         "3-way items cleared before any goods receipt",
         ROSE,
         0.15,
+        "truck",
     )
     kpi(
         c[4],
@@ -201,6 +239,7 @@ def main() -> None:
         f"items ({pct(d['sod_item_share'])}) where one person did two controlled steps",
         ROSE,
         0.2,
+        "flag",
     )
     kpi(
         c[5],
@@ -209,6 +248,7 @@ def main() -> None:
         f"median; 90% within {o['p90_days_po_to_payment']:.0f} days",
         INDIGO,
         0.25,
+        "clock",
     )
 
     section(
@@ -220,6 +260,7 @@ def main() -> None:
     finding(
         f[0],
         AMBER,
+        "Compliance · after-the-fact buying",
         pct(d["invoice_before_po_value_share"]),
         "of order value was invoiced before the order existed",
         f"{num(o['n_invoice_before_po'])} items carry a vendor invoice dated before the purchase "
@@ -231,6 +272,7 @@ def main() -> None:
     finding(
         f[1],
         ROSE,
+        "Controls · segregation of duties",
         num(o["n_sod_conflict_items"]),
         "items where one person held two controlled roles",
         f"The busiest single case: {m['top_sod_person']['person']} triggered rule "
@@ -241,6 +283,7 @@ def main() -> None:
     finding(
         f[2],
         INDIGO,
+        "Efficiency · rework",
         f"+{d['rework_extra_median_days']:.0f} days",
         "median delay for items with rework",
         f"{pct(o['rework_rate'])} of items were changed, cancelled or reversed after creation. "
@@ -283,7 +326,7 @@ def main() -> None:
             },
         )
         fig.update_xaxes(tickformat=".0%")
-        st.plotly_chart(style_fig(fig, 400), width="stretch")
+        st.plotly_chart(style_fig(fig, 400), width="stretch", config=PLOT_CONFIG)
     with right:
         section(
             "What gets reworked",
@@ -299,7 +342,7 @@ def main() -> None:
             color_continuous_scale=[TEAL, AMBER, ROSE],
             labels={"n_items": "items", "activity": "", "median_days_po_to_payment": "median days"},
         )
-        st.plotly_chart(style_fig(fig, 400), width="stretch")
+        st.plotly_chart(style_fig(fig, 400), width="stretch", config=PLOT_CONFIG)
 
     left, right = st.columns([1, 1])
     with left:
@@ -319,7 +362,7 @@ def main() -> None:
             hover_data={"why_it_matters": True},
         )
         fig.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
-        st.plotly_chart(style_fig(fig, 360), width="stretch")
+        st.plotly_chart(style_fig(fig, 360), width="stretch", config=PLOT_CONFIG)
     with right:
         section(
             "Order to payment by flow", "Days from creating the order item to the first payment."
@@ -338,7 +381,7 @@ def main() -> None:
             },
         )
         fig.update_layout(bargap=0.05)
-        st.plotly_chart(style_fig(fig, 360), width="stretch")
+        st.plotly_chart(style_fig(fig, 360), width="stretch", config=PLOT_CONFIG)
 
     section(
         "Where the issues sit",
@@ -398,7 +441,7 @@ def main() -> None:
         )
         fig.update_yaxes(tickformat=".0%", range=[0, 1.02])
         fig.update_xaxes(type="log")
-        st.plotly_chart(style_fig(fig, 380), width="stretch")
+        st.plotly_chart(style_fig(fig, 380), width="stretch", config=PLOT_CONFIG)
     with right:
         risk = load("vendor_risk")
         st.markdown(
