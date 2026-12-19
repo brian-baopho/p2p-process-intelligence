@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 920 423">
+<title id="t">Order value invoiced before the order existed</title><desc id="d">Real Estate 55.5% · Enterprise Services 42.2% · Others 30.8% · Logistics 18.3% · Marketing 16.6% · CAPEX &amp; SOCS 10.3% · Workforce Services 6.9% · Sales 1.2%</desc>
+<rect width="920" height="423" rx="16" fill="#F7F8FC"/>
+<g font-family="Inter, Arial, Helvetica, sans-serif" fill="#1E1B4B">
+<text x="26" y="34" font-size="21" font-weight="700">Order value invoiced before the order existed</text>
+<text x="26" y="59" font-size="14" fill="#64748B">Share of each spend area&#x27;s order value · areas with 100+ items</text>
+<text x="26" y="100" font-size="15">Real Estate</text>
+<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="86" width="430.00" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">55.5%</text>
+<text x="26" y="139" font-size="15">Enterprise Services</text>
+<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="125" width="326.54" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">42.2%</text>
+<text x="26" y="178" font-size="15">Others</text>
+<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="164" width="238.76" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">30.8%</text>
+<text x="26" y="217" font-size="15">Logistics</text>
+<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="203" width="141.96" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">18.3%</text>
+<text x="26" y="256" font-size="15">Marketing</text>
+<rect x="300" y="242" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="242" width="128.45" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="256" text-anchor="end" font-weight="700" font-size="15">16.6%</text>
+<text x="26" y="295" font-size="15">CAPEX &amp; SOCS</text>
+<rect x="300" y="281" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="281" width="79.66" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="295" text-anchor="end" font-weight="700" font-size="15">10.3%</text>
+<text x="26" y="334" font-size="15">Workforce Services</text>
+<rect x="300" y="320" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="320" width="53.48" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="334" text-anchor="end" font-weight="700" font-size="15">6.9%</text>
+<text x="26" y="373" font-size="15">Sales</text>
+<rect x="300" y="359" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="359" width="9.10" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="373" text-anchor="end" font-weight="700" font-size="15">1.2%</text>
+</g></svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 920 267">
+<title id="t">Invoices with a lifted payment block wait longer</title><desc id="d">3-way, invoice after GR · block 29 d · 3-way, invoice after GR · no block 24 d · 3-way, invoice before GR · block 52 d · 3-way, invoice before GR · no block 38 d</desc>
+<rect width="920" height="267" rx="16" fill="#F7F8FC"/>
+<g font-family="Inter, Arial, Helvetica, sans-serif" fill="#1E1B4B">
+<text x="26" y="34" font-size="21" font-weight="700">Invoices with a lifted payment block wait longer</text>
+<text x="26" y="59" font-size="14" fill="#64748B">Median days from booking the invoice to paying it · paid 3-way items</text>
+<text x="26" y="100" font-size="15">3-way, invoice after GR · block</text>
+<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="86" width="239.31" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">29 d</text>
+<text x="26" y="139" font-size="15">3-way, invoice after GR · no block</text>
+<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="125" width="199.05" height="17" rx="5" fill="#0D9488"/>
+<text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">24 d</text>
+<text x="26" y="178" font-size="15">3-way, invoice before GR · block</text>
+<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="164" width="430.00" height="17" rx="5" fill="#D97706"/>
+<text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">52 d</text>
+<text x="26" y="217" font-size="15">3-way, invoice before GR · no block</text>
+<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="300" y="203" width="313.65" height="17" rx="5" fill="#0D9488"/>
+<text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">38 d</text>
+</g></svg>

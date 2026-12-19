@@ -1,7 +1,7 @@
 # One command per step. `make all` rebuilds every number from the raw log.
 PY ?= python
 
-.PHONY: install data ingest model export powerbi all demo test lint app docs clean
+.PHONY: install data ingest model export powerbi report all demo test lint ci app docs clean
 
 install:            ## install the project and dev tools
 	$(PY) -m pip install -e ".[dev]"
@@ -21,7 +21,10 @@ export:             ## reports/metrics.json + small tables for the app
 powerbi:            ## also write the star schema for Power BI to data/powerbi/
 	$(PY) -m p2p.cli export --powerbi
 
-all: data ingest model export   ## everything, from download to metrics
+report:             ## analysis/insights.md + SVG charts, from reports/metrics.json
+	$(PY) -m p2p.report
+
+all: data ingest model export report   ## everything, from download to findings
 
 demo:               ## run the whole pipeline on the 11-item test fixture (no download)
 	$(PY) -m p2p.cli demo
@@ -33,6 +36,11 @@ test:               ## pytest (runs the pipeline on the fixture) + lint
 
 lint:
 	$(PY) -m ruff check .
+	$(PY) -m ruff format --check .
+
+ci: lint test         ## what CI runs, plus: the committed report must match the metrics
+	$(PY) -m p2p.report
+	git diff --exit-code -- analysis
 
 app:                ## start the dashboard on http://localhost:8501
 	streamlit run app/streamlit_app.py

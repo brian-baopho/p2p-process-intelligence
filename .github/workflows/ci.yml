@@ -28,3 +28,7 @@ jobs:
         env:
           DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
         run: pytest -v
+      - name: Findings report is up to date with metrics.json
+        run: |
+          python -m p2p.report
+          git diff --exit-code -- analysis
