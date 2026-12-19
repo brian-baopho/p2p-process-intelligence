@@ -1,0 +1,19 @@
+# Raw and processed data are never committed (download with `make data`)
+data/raw/
+data/processed/
+data/*.duckdb
+data/*.duckdb.wal
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+data/demo/
+data/powerbi/
