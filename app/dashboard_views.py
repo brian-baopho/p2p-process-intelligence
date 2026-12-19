@@ -1,12 +1,14 @@
-"""The five pages. Each page: a headline, four KPI cards, charts, and one clear message."""
+"""The five pages. Each page: a question, four KPI cards, evidence, and what to do about it."""
 
 from __future__ import annotations
 
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 import dashboard_data as dd
+import dashboard_sections as sec
 from dashboard_ui import (
     AMBER,
     FLOW_COLORS,
@@ -16,39 +18,39 @@ from dashboard_ui import (
     TEAL,
     VIOLET,
     bars,
+    callout_html,
     callouts,
     cards,
     days,
     footnote,
     hero,
+    html,
     num,
     pct,
     plot,
     section,
+    stats,
 )
 
+# Filled by streamlit_app.py once the pages exist, so a finding can link to its evidence.
+PAGE_LINKS: dict[str, object] = {}
 
-def _filtered(f: dd.Filters):
-    cube = dd.apply(dd.load("kpi_cube"), f)
-    cyc = dd.apply(dd.load("kpi_cube_cycle_days"), f)
-    k = dd.kpis(cube, cyc)
-    if not f.active:
-        # Unfiltered: use the exact values from metrics.json (the bins are within a day).
-        o = dd.metrics()["overview"]
-        k["median_days"] = o["median_days_po_to_payment"]
-        k["p90_days"] = o["p90_days_po_to_payment"]
-    return cube, cyc, k
+
+def _link(page: str, label: str) -> None:
+    if page in PAGE_LINKS:
+        st.page_link(PAGE_LINKS[page], label=label, icon=":material/arrow_forward:")
 
 
 def overview(f: dd.Filters) -> None:
     m = dd.metrics()
     o, d, vend = m["overview"], m["derived"], m["invoice_before_po_vendors"]
-    cube, cyc, k = _filtered(f)
+    s = sec.slice_for(f)
+    k = s.k
     hero(
         "Purchase-to-pay · process mining",
         "Where does the process lose time and break its own controls?",
         f"{num(o['n_events'])} real ERP events from {num(o['n_items'])} purchase order items of a "
-        "multinational coatings company, turned into tested KPIs and three findings.",
+        "multinational coatings company, turned into tested KPIs and three actions.",
         ["BPI Challenge 2019 · CC BY 4.0", "Python · DuckDB · dbt", "every number tested"],
     )
     cards(
@@ -71,9 +73,17 @@ def overview(f: dd.Filters) -> None:
             ),
         ]
     )
-    section("Three findings", "Computed on all in-scope items and tested in CI.", filtered=False)
-    callouts(
-        [
+    sec.open_month_notice(s)
+    section(
+        "What to do first",
+        "Three findings, each with an owner and a first step. Computed on all in-scope items.",
+        filtered=False,
+    )
+    top_sod = m["top_sod_person"]
+    findings = [
+        (
+            "compliance",
+            "See vendors and the what-if",
             (
                 AMBER,
                 "Compliance · after-the-fact buying",
@@ -81,18 +91,32 @@ def overview(f: dd.Filters) -> None:
                 "of order value was invoiced before the order existed",
                 f"{num(o['n_invoice_before_po'])} items. One vendor accounts for "
                 f"{pct(vend['top_vendor_share'], 0)} of them and ten vendors for "
-                f"{pct(vend['top10_vendor_share'], 0)}: framework contracts with those ten would "
-                "remove most of it.",
+                f"{pct(vend['top10_vendor_share'], 0)}.",
             ),
+            (
+                "Category managers in purchasing",
+                "Offer framework contracts or catalogue orders to the ten vendors.",
+            ),
+        ),
+        (
+            "compliance",
+            "See the four SoD rules",
             (
                 ROSE,
                 "Controls · segregation of duties",
                 num(o["n_sod_conflict_items"]),
                 f"items where one of {m['n_sod_people']} named users did two controlled steps",
-                f"Largest case: {m['top_sod_person']['person']} triggered "
-                f"{m['top_sod_person']['rule_id']} on {num(m['top_sod_person']['n_items'])} items. "
-                "Review the few users who hold most conflicts first.",
+                f"Largest case: {top_sod['person']} triggered {top_sod['rule_id']} on "
+                f"{num(top_sod['n_items'])} items.",
             ),
+            (
+                "Internal control with the ERP role owners",
+                "Review the users who hold most conflicts, then add the rules to role design.",
+            ),
+        ),
+        (
+            "efficiency",
+            "See what gets reworked",
             (
                 INDIGO,
                 "Efficiency · rework",
@@ -102,36 +126,28 @@ def overview(f: dd.Filters) -> None:
                 f"{days(o['median_days_po_to_payment_rework'])} against "
                 f"{days(o['median_days_po_to_payment_no_rework'])} for the rest.",
             ),
-        ]
-    )
+            (
+                "Purchasing with production planning",
+                "Ask why quantities change after ordering before automating anything.",
+            ),
+        ),
+    ]
+    for col, (page, label, card, action) in zip(st.columns(3), findings, strict=True):
+        with col:
+            html(callout_html(*card, action=action))
+            _link(page, label)
     left, right = st.columns([1.5, 1])
     with left:
-        section("Month by month", "Items per order month and their straight-through rate.", True)
-        mon = dd.rates_by(cube, "po_month")
-        if mon.empty:
-            st.info("No items match the filters.")
-        else:
-            mon["month"] = pd.to_datetime(mon["po_month"])
-            fig = px.bar(mon, x="month", y="n_items", labels={"month": "", "n_items": "items"})
-            fig.update_traces(marker_color="#C7D2FE", hovertemplate="%{y:,} items<extra></extra>")
-            fig.add_scatter(
-                x=mon["month"],
-                y=mon["clean_rate"],
-                yaxis="y2",
-                mode="lines+markers",
-                name="straight through",
-                line=dict(color=TEAL, width=3),
-                marker=dict(size=7, color=TEAL, line=dict(color="white", width=1.3)),
-                hovertemplate="%{y:.1%} straight through<extra></extra>",
-            )
-            fig.update_layout(
-                yaxis2=dict(overlaying="y", side="right", tickformat=".0%", range=[0, 1]),
-                showlegend=False,
-            )
-            plot(fig, 320)
+        section(
+            "Month by month",
+            "Items per order month; line = straight-through rate. Hatched months were still "
+            "open when the log ended, so they get no rate.",
+            True,
+        )
+        sec.month_chart(s)
     with right:
         section("Items by flow", "Four matching flows, by number of items.", True)
-        fl = dd.rates_by(cube, "flow").sort_values("n_items", ascending=False)
+        fl = dd.rates_by(s.cube, "flow").sort_values("n_items", ascending=False)
         total = fl["n_items"].sum() or 1
         bars(
             [
@@ -150,7 +166,9 @@ def overview(f: dd.Filters) -> None:
 def process(f: dd.Filters) -> None:
     m = dd.metrics()
     v, o = m["variants"], m["overview"]
-    _, _, k = _filtered(f)
+    s = sec.slice_for(f)
+    k = s.k
+    catalog = dd.activity_catalog()
     hero(
         "Process mining",
         "How do items really move through the process?",
@@ -178,64 +196,28 @@ def process(f: dd.Filters) -> None:
             ),
         ]
     )
+    sec.open_month_notice(s)
     section(
-        "Process map",
-        "The most frequent hand-overs. Line width = number of items; label = count and median wait.",
+        "Process explorer",
+        "Switch between how many items take a hand-over and how long they wait; "
+        "move the slider for more or less detail.",
         False,
     )
-    st.graphviz_chart(process_map(dd.load("kpi_dfg")), width="stretch")
-    section("Top paths", "Share of items per path, coloured by straight-through rate.", False)
-    var = dd.load("kpi_variants").head(12).copy()
-    var["label"] = (
-        "#" + var["variant_rank"].astype(str) + " · " + var["n_steps"].astype(str) + " steps"
+    sec.process_explorer(dd.load("kpi_dfg"), catalog)
+    section(
+        "Top paths",
+        f"The eight most common paths, step by step. {v['variants_for_80pct']} paths cover 80% "
+        "of items.",
+        False,
     )
-    fig = px.bar(
-        var.iloc[::-1],
-        x="share_of_items",
-        y="label",
-        orientation="h",
-        color="clean_rate",
-        color_continuous_scale=[ROSE, AMBER, TEAL],
-        range_color=[0, 1],
-        hover_data={"variant": True, "n_items": ":,", "label": False},
-        labels={"share_of_items": "share of items", "label": "", "clean_rate": "straight through"},
-    )
-    fig.update_xaxes(tickformat=".0%")
-    plot(fig, 420)
+    sec.path_list(dd.load("kpi_variants"), catalog)
     footnote(m)
-
-
-def process_map(dfg: pd.DataFrame, top_n: int = 18) -> str:
-    """Graphviz DOT for the most frequent hand-overs between activities."""
-    edges = dfg[dfg["from_activity"] != dfg["to_activity"]].nlargest(top_n, "n_transitions")
-    peak = edges["n_transitions"].max()
-    nodes = sorted(set(edges["from_activity"]) | set(edges["to_activity"]))
-    lines = [
-        "digraph G {",
-        'rankdir=LR; bgcolor="transparent"; nodesep=0.35; ranksep=0.5;',
-        'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, '
-        'color="#C7D2FE", fillcolor="#EEF2FF", fontcolor="#1E1B4B"];',
-        'edge [fontname="Helvetica", fontsize=9, fontcolor="#475569"];',
-    ]
-    for n in nodes:
-        if n in ("(start)", "(end)"):
-            lines.append(f'"{n}" [shape=circle, fillcolor="#4F46E5", fontcolor="white", label=""];')
-        else:
-            lines.append(f'"{n}";')
-    for _, e in edges.iterrows():
-        width = 0.6 + 5.4 * e["n_transitions"] / peak
-        wait = "" if pd.isna(e["median_hours"]) else f"\\n{e['median_hours'] / 24:.1f} d"
-        lines.append(
-            f'"{e["from_activity"]}" -> "{e["to_activity"]}" '
-            f'[penwidth={width:.2f}, color="#6366F1AA", label="{e["n_transitions"]:,}{wait}"];'
-        )
-    lines.append("}")
-    return "\n".join(lines)
 
 
 def compliance(f: dd.Filters) -> None:
     m = dd.metrics()
-    cube, cyc, k = _filtered(f)
+    s = sec.slice_for(f)
+    cube, k = s.cube, s.k
     hero(
         "Compliance",
         "Is the process keeping its own rules?",
@@ -275,6 +257,13 @@ def compliance(f: dd.Filters) -> None:
             ),
         ]
     )
+    sec.open_month_notice(s)
+    section(
+        "Controls month by month",
+        "Each control's rate per order month; shaded months were still open at the log's end.",
+        True,
+    )
+    sec.control_trend(s)
     left, right = st.columns([1, 1])
     with left:
         section(
@@ -300,20 +289,37 @@ def compliance(f: dd.Filters) -> None:
             ]
         )
     with right:
-        section("Segregation-of-duties rules", "Items per rule; colour = number of people.", False)
-        sod = dd.load("kpi_sod")
-        fig = px.bar(
-            sod,
-            x="rule_name",
-            y="n_items",
-            color="n_people",
-            text="n_items",
-            color_continuous_scale=[AMBER, ROSE],
-            labels={"rule_name": "", "n_items": "items", "n_people": "people"},
-            hover_data={"why_it_matters": True},
+        section("Segregation-of-duties rules", "Items per rule and the people involved.", False)
+        sod = dd.load("kpi_sod").sort_values("n_items")
+        fig = go.Figure(
+            go.Bar(
+                x=sod["n_items"],
+                y=sod["rule_name"],
+                orientation="h",
+                marker_color=[ROSE if p <= 5 else AMBER for p in sod["n_people"]],
+                text=[
+                    f"{n:,} items · {p} people"
+                    for n, p in zip(sod["n_items"], sod["n_people"], strict=True)
+                ],
+                textposition="outside",
+                cliponaxis=False,
+                customdata=sod["why_it_matters"],
+                hovertemplate="%{y}<br>%{customdata}<extra></extra>",
+            )
         )
-        fig.update_traces(texttemplate="%{text:,}", textposition="outside", cliponaxis=False)
-        plot(fig, 340)
+        fig.update_xaxes(title="items", range=[0, sod["n_items"].max() * 2])
+        plot(fig, 300)
+        html(
+            '<p class="sub">Rose: five people or fewer hold all conflicts of the rule, so a '
+            "role change fixes it fast.</p>"
+        )
+    section(
+        "Where the extra cases come from",
+        "Segments (spend area · flow) with more cases than the overall rate would give. "
+        "Big bars are where a review pays off most.",
+        True,
+    )
+    sec.drivers(cube, ["invoice_before_po", "sod", "paid_before_gr"], key="drivers_compliance")
     section(
         "Where the issues sit",
         "Spend areas with at least 500 items, lowest straight-through first.",
@@ -335,12 +341,13 @@ def compliance(f: dd.Filters) -> None:
         hide_index=True,
         width="stretch",
         column_config={
-            "Items": st.column_config.NumberColumn(format="%d"),
+            "Items": st.column_config.NumberColumn(format="localized"),
             "Straight through": st.column_config.ProgressColumn(
                 format="percent", min_value=0, max_value=1
             ),
             "Invoice before order": st.column_config.NumberColumn(format="percent"),
             "Rework": st.column_config.NumberColumn(format="percent"),
+            "SoD conflict items": st.column_config.NumberColumn(format="localized"),
         },
     )
     footnote(m)
@@ -349,11 +356,12 @@ def compliance(f: dd.Filters) -> None:
 def vendors(f: dd.Filters) -> None:
     m = dd.metrics()
     par_m, risk_m, vend = m["vendor_pareto"], m["vendor_risk"], m["invoice_before_po_vendors"]
+    weights = dd.risk_settings()
     hero(
         "Spend and vendors",
         "Which vendors deserve a conversation first?",
-        "Spend concentration with ABC classes, and a transparent watchlist score built only from "
-        "signals the log really contains.",
+        "Spend concentration with ABC classes, a what-if for framework contracts, and a "
+        "transparent watchlist score built only from signals the log really contains.",
         [f"{num(par_m['n_vendors'])} vendors", f"{risk_m['n_scored_vendors']} scored"],
     )
     cards(
@@ -376,13 +384,13 @@ def vendors(f: dd.Filters) -> None:
             (
                 "Scored vendors",
                 num(risk_m["n_scored_vendors"]),
-                "with 30+ invoiced items",
+                f"with {weights['min_items']}+ invoiced items",
                 ROSE,
                 "flag",
             ),
         ]
     )
-    left, right = st.columns([1, 1.25])
+    left, right = st.columns([1, 1])
     with left:
         section(
             "Spend concentration",
@@ -405,51 +413,115 @@ def vendors(f: dd.Filters) -> None:
         )
         fig.update_yaxes(tickformat=".0%", range=[0, 1.02])
         fig.update_xaxes(type="log")
-        plot(fig, 400)
+        plot(fig, 380)
     with right:
         section(
-            "Vendor watchlist",
-            "Score 0–100: after-the-fact invoices 50%, rework 30%, "
-            "lifted payment blocks 20%. A review priority, not a verdict.",
+            "What if: framework contracts",
+            "Move the sliders to size the first action. An assumption to discuss, not a forecast.",
             False,
         )
-        risk = dd.load("vendor_risk")
-        watch = pd.DataFrame(
-            {
-                "Vendor": risk["vendor_id"],
-                "Score": risk["risk_score"],
-                "Items": risk["n_invoiced_items"],
-                "Invoice before order": risk["after_the_fact_rate"],
-                "Rework": risk["rework_rate"],
-                "Payment block lifted": risk["payment_block_rate"],
-            }
+        n = st.select_slider(
+            "Framework contracts with the top … vendors",
+            options=list(dd.FRAMEWORK_STEPS),
+            value=10,
+            key="whatif_vendors",
         )
-        st.dataframe(
-            watch.head(12),
-            hide_index=True,
-            width="stretch",
-            height=340,
-            column_config={
-                "Score": st.column_config.ProgressColumn(format="%.0f", min_value=0, max_value=100),
-                "Items": st.column_config.NumberColumn(format="%d"),
-                "Invoice before order": st.column_config.NumberColumn(format="percent"),
-                "Rework": st.column_config.NumberColumn(format="percent"),
-                "Payment block lifted": st.column_config.NumberColumn(format="percent"),
-            },
+        adoption = st.slider(
+            "Share of their after-the-fact orders that move to the contract",
+            0,
+            100,
+            80,
+            step=5,
+            format="%d%%",
+            key="whatif_adoption",
         )
-        st.download_button(
-            "Download the full watchlist (CSV)",
-            watch.to_csv(index=False).encode("utf-8"),
-            file_name="vendor_watchlist.csv",
-            mime="text/csv",
+        sc = dd.framework_scenario(m, n, adoption / 100)
+        stats(
+            [
+                (
+                    "Items avoided",
+                    num(sc["items_avoided"]),
+                    f"of {num(sc['items_today'])} invoiced before the order",
+                    TEAL,
+                ),
+                (
+                    "Rate today → after",
+                    f"{pct(sc['rate_today'], 2)} → {pct(sc['rate_after'], 2)}",
+                    "of invoiced items",
+                    AMBER,
+                ),
+            ]
         )
+        html(
+            f'<p class="sub">These {n} vendors hold {pct(sc["share_of_cases_at_these_vendors"], 0)} '
+            "of all invoice-before-order items; the rest is spread over many vendors.</p>"
+        )
+    section(
+        "Vendor watchlist",
+        f"Score 0–100: invoice before order {weights['after_the_fact']:.0f}%, rework "
+        f"{weights['rework']:.0f}%, lifted payment blocks {weights['payment_block']:.0f}%. "
+        "A review priority, not a verdict. Click a row to see why a vendor scores high.",
+        False,
+    )
+    risk = dd.load("vendor_risk")
+    query = st.text_input(
+        "Find a vendor", placeholder="Find a vendor, e.g. vendorID_0550", key="vendor_query"
+    )
+    shown = (
+        risk[risk["vendor_id"].str.contains(query.strip(), case=False, regex=False)]
+        if query
+        else risk
+    )
+    watch = pd.DataFrame(
+        {
+            "Rank": shown["risk_rank"],
+            "Vendor": shown["vendor_id"],
+            "Score": shown["risk_score"],
+            "Invoiced items": shown["n_invoiced_items"],
+            "Invoice before order": shown["after_the_fact_rate"],
+            "Rework": shown["rework_rate"],
+            "Payment block lifted": shown["payment_block_rate"],
+        }
+    )
+    event = st.dataframe(
+        watch,
+        hide_index=True,
+        width="stretch",
+        height=320,
+        on_select="rerun",
+        selection_mode="single-row",
+        key="watchlist",
+        column_config={
+            "Score": st.column_config.ProgressColumn(format="%.1f", min_value=0, max_value=100),
+            "Invoiced items": st.column_config.NumberColumn(format="localized"),
+            "Invoice before order": st.column_config.NumberColumn(format="percent"),
+            "Rework": st.column_config.NumberColumn(format="percent"),
+            "Payment block lifted": st.column_config.NumberColumn(format="percent"),
+        },
+    )
+    rows = getattr(getattr(event, "selection", None), "rows", None) or [0]
+    if not shown.empty:
+        chosen = shown.iloc[min(rows[0], len(shown) - 1)]
+        html(
+            f'<div class="section" style="font-size:1.02rem">Why {chosen["vendor_id"]} scores '
+            f"{chosen['risk_score']:.1f}</div>"
+        )
+        sec.score_breakdown(chosen, weights, risk)
+    st.download_button(
+        "Download the full watchlist (CSV)",
+        watch.to_csv(index=False).encode("utf-8"),
+        file_name="vendor_watchlist.csv",
+        mime="text/csv",
+        icon=":material/download:",
+    )
     footnote(m)
 
 
 def efficiency(f: dd.Filters) -> None:
     m = dd.metrics()
     d = m["derived"]
-    cube, cyc, k = _filtered(f)
+    s = sec.slice_for(f)
+    cube, cyc, k = s.cube, s.cyc, s.k
     blocks = {b["flow"]: b for b in m["payment_blocks"]}
     bl = blocks.get("3-way, invoice before GR", {})
     hero(
@@ -485,42 +557,72 @@ def efficiency(f: dd.Filters) -> None:
             ),
         ]
     )
+    sec.open_month_notice(s)
     left, right = st.columns([1.2, 1])
     with left:
-        section(
-            "Order to payment", "Items per day from order to first payment (capped at 365).", True
-        )
+        section("Order to payment", "Paid items per week from order to first payment.", True)
         if cyc.empty:
             st.info("No paid items match the filters.")
         else:
-            h = cyc.groupby(["flow", "day"], as_index=False)["n_items"].sum()
+            h = cyc.assign(week=(cyc["day"] // 7) * 7 + 3.5)
+            h = h.groupby(["flow", "week"], as_index=False)["n_items"].sum()
             fig = px.bar(
                 h,
-                x="day",
+                x="week",
                 y="n_items",
                 color="flow",
                 color_discrete_map=FLOW_COLORS,
-                labels={"day": "days", "n_items": "items", "flow": ""},
+                labels={"week": "days from order to payment", "n_items": "items", "flow": ""},
             )
+            fig.update_traces(width=7, hovertemplate="~%{x:.0f} days: %{y:,} items<extra></extra>")
+            for value, label, dash in (
+                (k["median_days"], "median", "solid"),
+                (k["p90_days"], "90%", "dot"),
+            ):
+                if value is not None:
+                    fig.add_vline(
+                        x=value,
+                        line_dash=dash,
+                        line_color="#1E1B4B",
+                        annotation_text=f"{label} {value:.0f} d",
+                        annotation_position="top right",
+                    )
             fig.update_layout(bargap=0)
             plot(fig, 360)
     with right:
         section(
             "What gets reworked",
-            "Items per kind of change; colour = median days to payment.",
+            "Items per kind of change, with their median days to payment.",
             False,
         )
-        rw = dd.load("kpi_rework").head(8)
-        fig = px.bar(
-            rw.iloc[::-1],
-            x="n_items",
-            y="activity",
-            orientation="h",
-            color="median_days_po_to_payment",
-            color_continuous_scale=[TEAL, AMBER, ROSE],
-            labels={"n_items": "items", "activity": "", "median_days_po_to_payment": "median days"},
+        rw = dd.load("kpi_rework").head(8).iloc[::-1]
+        fig = go.Figure(
+            go.Bar(
+                x=rw["n_items"],
+                y=rw["activity"],
+                orientation="h",
+                marker=dict(
+                    color=rw["median_days_po_to_payment"],
+                    colorscale=[TEAL, AMBER, ROSE],
+                    showscale=False,
+                ),
+                text=[
+                    f"{n:,} · {dd_:.0f} d" if pd.notna(dd_) else f"{n:,}"
+                    for n, dd_ in zip(rw["n_items"], rw["median_days_po_to_payment"], strict=True)
+                ],
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="%{y}: %{x:,} items<extra></extra>",
+            )
         )
+        fig.update_xaxes(title="items", range=[0, rw["n_items"].max() * 1.45])
         plot(fig, 360)
+    section(
+        "Where the extra rework comes from",
+        "Segments (spend area · flow) with more cases than the overall rate would give.",
+        True,
+    )
+    sec.drivers(cube, ["rework", "not_clean"], key="drivers_efficiency")
     section(
         "Payment blocks",
         "Paid 3-way items: invoice-to-payment time with and without a lifted block.",
