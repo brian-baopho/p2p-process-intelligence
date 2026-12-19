@@ -1,0 +1,82 @@
+# Interview questions and model answers
+
+Practise out loud. Short answers first; add detail only if they ask.
+
+**1. Tell me about this project in 60 seconds.**
+I analysed a real purchase-to-pay event log from a multinational coatings company, 1.6
+million ERP events, to answer the process owner's compliance questions. I built a pipeline
+in Python, dbt and DuckDB with tested KPIs. Three findings: 4.2% of order value was invoiced
+before the order existed, and ten vendors cause 57% of those cases; 9,473 items had a
+segregation-of-duties conflict; rework adds a median 14 days to payment. The numbers come
+from code and are checked by tests.
+
+**2. Why process mining instead of a normal dashboard?**
+A dashboard shows totals per step. Process mining shows the order of steps per item, so I can
+see an invoice that came before the order, or a payment before the goods receipt. Those are
+ordering problems; a sum per step cannot see them.
+
+**3. What is a case in this log, and why does it matter?**
+A purchase order item, not the whole order. 76,349 orders have 251,734 items, and each item
+can follow a different flow (3-way, 2-way, consignment). Counting per order would mix flows.
+
+**4. How do you know your SoD check is correct?**
+Three ways. A hand-made fixture with one conflict, one batch-user case that must not count,
+and clean cases; pytest compares the result with my hand calculation. Second, the rules are a
+seed table that a controller can read. Third, I checked candidate pairs in the real data and
+left out normal practice, like a requester creating their own order.
+
+**5. What surprised you in the data?**
+`Change Approval for Purchase Order` appeared in 100% of 2-way items. My first rule called it
+rework, which made every 2-way item look broken. It is the normal approval step for framework
+orders, so I changed the rule and wrote down why.
+
+**6. How did you handle bad data?**
+Some events are dated 1948 or 2020. Items with dates outside the extraction window are kept
+but excluded from KPIs, and the 88 excluded items are reported, so nothing is hidden.
+
+**7. The amounts: are they euros?**
+No. The data owner multiplied all amounts by a fixed factor. Shares are real, so I report
+"4.2% of order value", never an absolute euro figure.
+
+**8. Why dbt?**
+Layered SQL models with tests, documentation and lineage. KPI definitions live in one macro, so
+the same KPI cannot mean two things. It is also how analytics teams work in industry.
+
+**9. How long does it take to rebuild everything?**
+Download aside, about a minute: ingest about 35 seconds, dbt build with 36 data tests a few seconds.
+
+**10. What would you do differently with real SAP tables (EKKO, EKPO, EKBE, RBKP, BSEG)?**
+Build the event log myself: EKKO/EKPO for order header and items, EKBE for goods receipts and
+invoice history, RBKP/RSEG for invoices, BSEG/BSAK for clearing, CDHDR/CDPOS for change
+documents. I would also get payment terms, so I can separate agreed waiting from real delays.
+
+**11. Is the invoice-to-payment time a bottleneck?**
+Maybe not. Median 42 days could simply be payment terms, which the log does not contain. I would
+check terms before recommending automation; recommending to pay faster could cost cash.
+
+**12. What would you recommend first?**
+Talk to the top ten vendors with after-the-fact invoices: framework agreements or catalogues
+would remove most of those cases. And review the few users who hold most SoD conflicts.
+
+**13. How did you use AI?**
+Claude Code as a pair programmer. I owned the questions, the rule definitions, the review of
+every change and the validation. I can rewrite any KPI query by hand.
+
+**14. How would you stop an AI assistant from inventing numbers? (milestone 5)**
+It may only call read-only, tested queries over the KPI tables, must show the query it used,
+and is evaluated against a fixed set of questions with known answers in CI.
+
+**15. How does this relate to our company?**
+(Prepare per company.) Example for Siemens procurement: the same P2P controls exist in SAP;
+this shows I can turn ERP data into compliance and efficiency findings and explain them.
+
+## Auf Deutsch (kurz)
+
+**Stellen Sie Ihr Projekt kurz vor.**
+Ich habe einen echten Purchase-to-Pay-Prozess mit 1,6 Millionen ERP-Ereignissen analysiert.
+Mit Python, SQL und dbt habe ich Kennzahlen zu Compliance und Durchlaufzeit gebaut. Ein
+Ergebnis: Zehn Lieferanten verursachen 57 % der Rechnungen, die vor der Bestellung kamen.
+
+**Was ist Funktionstrennung?**
+Dass eine Person nicht zwei kritische Schritte allein macht, zum Beispiel bestellen und den
+Wareneingang buchen.

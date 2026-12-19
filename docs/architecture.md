@@ -1,0 +1,40 @@
+# Architecture
+
+```mermaid
+flowchart TB
+    subgraph Source
+      X["BPI_Challenge_2019.xes<br/>4TU.ResearchData"]
+    end
+    subgraph Python["src/p2p (Python)"]
+      D["download.py<br/>4TU API, MD5 check, licence record"]
+      I["ingest.py<br/>lxml iterparse → Parquet"]
+      E["export.py<br/>metrics.json, app tables, Power BI tables"]
+    end
+    subgraph dbt["dbt + DuckDB"]
+      S["staging<br/>stg_items, stg_events"]
+      M["intermediate<br/>milestones, variants, SoD conflicts"]
+      F["marts<br/>fct_items, fct_events, dims, kpi_*"]
+      T["36 data tests"]
+    end
+    X --> D --> I --> S --> M --> F --> E
+    F --- T
+    E --> A["Streamlit app"]
+    E --> P["Power BI"]
+    E --> R["README numbers"]
+```
+
+## Layers
+
+| Layer | Grain | Purpose |
+|---|---|---|
+| `stg_items` | one purchase order item | rename XES keys, readable flow names, flags for what each flow expects |
+| `stg_events` | one event | sequence number per item, resource kind (person / batch / none), date plausibility |
+| `int_item_milestones` | item | first time of each key step, counts of receipts, invoices, rework |
+| `int_item_variants` | item | the item's path with repeated steps collapsed |
+| `int_sod_conflicts` | rule × item × person | one named person doing both steps of a rule |
+| `fct_items` | item | every flag and duration; the table for analysis and Power BI |
+| `fct_events` | event | process mining and drill-down |
+| `kpi_*` | various | the same KPI macro grouped by flow, spend area, vendor, month; variants; process map |
+
+## Why these tools
+See the decision records in [`decisions/`](decisions).
