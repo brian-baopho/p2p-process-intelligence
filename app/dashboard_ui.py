@@ -81,6 +81,8 @@ CSS = """
 .callout .big { font-size: 2.0rem; font-weight: 800; color: var(--c); letter-spacing: -0.02em; }
 .callout h4 { margin: 2px 0 6px; font-size: 1.02rem; padding: 0; }
 .callout p { margin: 0; color: #475569; font-size: .9rem; line-height: 1.45; }
+.callout.act { min-height: 318px; margin-bottom: 6px; }
+@media (max-width: 640px) { .callout.act { min-height: 0; } }
 .section { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 750; margin: 22px 0 0; letter-spacing: -0.01em; }
 .scope { font-size: .68rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; letter-spacing: .03em; }
 .scope.f { background: #EEF2FF; color: #4338CA; } .scope.a { background: #F1F5F9; color: #475569; }
@@ -91,6 +93,31 @@ CSS = """
 .rail { background: #EEF0F6; height: 9px; border-radius: 6px; overflow: hidden; }
 .rail div { height: 100%; border-radius: 6px; animation: grow 1s ease both; }
 .foot { color: #64748B; font-size: .8rem; margin-top: 28px; border-top: 1px solid #E5E7EB; padding-top: 12px; }
+.notice { display: flex; gap: 10px; align-items: flex-start; background: #FFFBEB; border: 1px solid #FDE68A; color: #78350F;
+  border-radius: 14px; padding: 10px 14px; font-size: .86rem; line-height: 1.45; margin: 10px 0 2px; animation: rise .5s ease both; }
+.notice.info { background: #EEF2FF; border-color: #C7D2FE; color: #312E81; }
+.notice b { font-weight: 700; }
+.action { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #E2E8F0; display: grid; gap: 5px; }
+.action div { font-size: .84rem; color: #334155; line-height: 1.4; }
+.action span { display: inline-block; min-width: 74px; font-size: .66rem; font-weight: 750; letter-spacing: .08em;
+  text-transform: uppercase; color: #94A3B8; }
+.variants { display: grid; gap: 10px; margin-top: 4px; }
+.variant { background: white; border: 1px solid #EEF0F6; border-radius: 16px; padding: 12px 16px; animation: rise .5s ease both;
+  box-shadow: 0 6px 18px -14px rgba(30,27,75,.3); }
+.variant-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.variant-top b { font-size: 1.02rem; color: #1E1B4B; }
+.variant-top small { color: #64748B; font-size: .82rem; }
+.share { height: 6px; background: #EEF0F6; border-radius: 6px; margin: 8px 0 9px; overflow: hidden; }
+.share div { height: 100%; background: linear-gradient(90deg, #4F46E5, #0D9488); border-radius: 6px; animation: grow 1s ease both; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { font-size: .76rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--fill); color: #1E1B4B; white-space: nowrap; }
+.arrow { color: #94A3B8; font-size: .8rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
+.stat { background: white; border: 1px solid #EEF0F6; border-radius: 14px; padding: 10px 14px; }
+.stat .k { color: #64748B; font-size: .74rem; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; }
+.stat .v { font-size: 1.45rem; font-weight: 780; letter-spacing: -0.02em; color: var(--c, #1E1B4B); }
+.stat .n { color: #64748B; font-size: .8rem; }
 </style>
 """
 
@@ -150,15 +177,50 @@ def cards(items: list[tuple[str, str, str, str, str]]) -> None:
     html(f'<div class="kpis">{body}</div>')
 
 
+def callout_html(c: str, tag: str, big: str, head: str, text: str, action=None, i=0) -> str:
+    """One finding card; ``action`` = (owner, first step) turns it into an action card."""
+    extra = ""
+    if action:
+        owner, step = action
+        extra = (
+            f'<div class="action"><div><span>Owner</span>{escape(owner)}</div>'
+            f"<div><span>First step</span>{escape(step)}</div></div>"
+        )
+    kind = "callout act" if action else "callout"
+    return (
+        f'<div class="{kind}" style="--c:{c};animation-delay:{i * 0.08:.2f}s">'
+        f'<div class="eyebrow">{escape(tag)}</div><div class="big">{escape(big)}</div>'
+        f"<h4>{escape(head)}</h4><p>{escape(text)}</p>{extra}</div>"
+    )
+
+
 def callouts(items: list[tuple[str, str, str, str, str]]) -> None:
     """items: (colour, eyebrow, big number, headline, text)."""
-    body = "".join(
-        f'<div class="callout" style="--c:{c};animation-delay:{i * 0.08:.2f}s">'
-        f'<div class="eyebrow">{escape(tag)}</div><div class="big">{escape(big)}</div>'
-        f"<h4>{escape(head)}</h4><p>{escape(text)}</p></div>"
-        for i, (c, tag, big, head, text) in enumerate(items)
-    )
+    body = "".join(callout_html(*item, i=i) for i, item in enumerate(items))
     html(f'<div class="callouts">{body}</div>')
+
+
+def notice(text: str, tone: str = "warn") -> None:
+    """A one-line caveat. ``text`` may contain <b> only; everything else is escaped."""
+    safe = escape(text).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>")
+    symbol = "⚠" if tone == "warn" else "ℹ"
+    html(
+        f'<div class="notice {"info" if tone != "warn" else ""}"><div>{symbol}</div><div>{safe}</div></div>'
+    )
+
+
+def chip(text: str, fill: str, line: str) -> str:
+    return f'<span class="chip" style="--fill:{fill};--line:{line}">{escape(text)}</span>'
+
+
+def stats(items: list[tuple[str, str, str, str]]) -> None:
+    """Small number tiles: (label, value, note, colour)."""
+    body = "".join(
+        f'<div class="stat" style="--c:{c}"><div class="k">{escape(k)}</div>'
+        f'<div class="v">{escape(v)}</div><div class="n">{escape(n)}</div></div>'
+        for k, v, n, c in items
+    )
+    html(f'<div class="stat-row">{body}</div>')
 
 
 def section(title: str, sub: str, filtered: bool) -> None:
@@ -183,10 +245,10 @@ def bars(rows: list[tuple[str, float, str, str]]) -> None:
     html(f'<div class="bars">{body}</div>')
 
 
-def plot(fig: go.Figure, height: int = 360) -> None:
+def plot(fig: go.Figure, height: int = 360, top: int = 8) -> None:
     fig.update_layout(
         height=height,
-        margin=dict(l=8, r=12, t=8, b=8),
+        margin=dict(l=8, r=12, t=top, b=8),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, system-ui, sans-serif", color=INK, size=13),
