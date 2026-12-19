@@ -19,7 +19,11 @@ coatings company (BPI Challenge 2019), built with Python, SQL/dbt and DuckDB.
 
 Also measured: 82.2% of paid items went straight through with no rework or issue;
 the most common path covers 20.3% of items, and 38 of the 7,415 distinct paths cover 80%.
-The median order-to-payment time is 77 days (90% within 126 days). Every number on this
+The median order-to-payment time is 77 days (90% within 126 days). On the spend side, 222 of
+1,972 vendors (class A) hold 80% of order value, and a vendor watchlist scores the 568
+vendors with at least 30 invoiced items on after-the-fact invoices, rework and payment
+blocks (weights 50/30/20, see [ADR 0006](docs/decisions/0006-ideas-from-p2p-spend-analytics.md)).
+Every number on this
 page comes from [`reports/metrics.json`](reports/metrics.json), which the code writes, and a
 test fails if the README and that file disagree.
 
@@ -28,7 +32,7 @@ test fails if the README and that file disagree.
 ```mermaid
 flowchart LR
     A["4TU.ResearchData<br/>BPI_Challenge_2019.xes<br/>730 MB, MD5 checked"] -->|"p2p download"| B["Streaming XES parser<br/>(lxml, constant memory)"]
-    B -->|"items.parquet<br/>events.parquet"| C["dbt + DuckDB<br/>staging → intermediate → marts<br/>36 data tests"]
+    B -->|"items.parquet<br/>events.parquet"| C["dbt + DuckDB<br/>staging → intermediate → marts<br/>45 data tests"]
     C --> D["reports/metrics.json<br/>every headline number"]
     C --> E["Streamlit dashboard"]
     C --> F["Power BI star schema<br/>(fct_items, fct_events, dims)"]
@@ -45,6 +49,9 @@ flowchart LR
 * **Hand-checked tests**: an 11-item fixture log in the real XES layout, where each item is
   built to trigger one rule. Every KPI was worked out by hand first; pytest runs the full
   pipeline on it and compares ([`tests/test_kpis.py`](tests/test_kpis.py)).
+* **Spend analytics without invented numbers**: ABC classes, a spend cube and a weighted,
+  sample-size-guarded vendor risk score, all on the real log. Currency conversion, price
+  variance and on-time delivery are left out because the log has no data for them.
 * **Reproducible**: the [`Reproduce`](.github/workflows/reproduce.yml) workflow downloads the
   real log, rebuilds everything and fails if any number differs from the committed one.
 
@@ -75,6 +82,8 @@ make test           # pytest + ruff
 make powerbi        # star schema as Parquet/CSV for Power BI Desktop (see powerbi/)
 ```
 
+To put the dashboard online for free, follow [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ## Repository map
 
 ```text
@@ -91,6 +100,7 @@ tests/            fixture log + hand-checked KPI tests, app smoke test
 ## Roadmap
 
 - [x] MVP: ingest, dbt models, compliance and efficiency KPIs, dashboard, CI
+- [x] Spend analytics: ABC classes, spend cube, vendor watchlist with CSV export
 - [ ] Conformance checking per flow and bottleneck analysis by stage
 - [ ] Power BI report: overview, compliance, vendors (built from `make powerbi`)
 - [ ] AI assistant that answers KPI questions with traceable, read-only SQL, plus an MCP server

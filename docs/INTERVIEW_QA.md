@@ -43,7 +43,7 @@ Layered SQL models with tests, documentation and lineage. KPI definitions live i
 the same KPI cannot mean two things. It is also how analytics teams work in industry.
 
 **9. How long does it take to rebuild everything?**
-Download aside, about a minute: ingest about 35 seconds, dbt build with 36 data tests a few seconds.
+Download aside, about a minute: ingest about 35 seconds, dbt build with 45 data tests a few seconds.
 
 **10. What would you do differently with real SAP tables (EKKO, EKPO, EKBE, RBKP, BSEG)?**
 Build the event log myself: EKKO/EKPO for order header and items, EKBE for goods receipts and
@@ -69,6 +69,16 @@ and is evaluated against a fixed set of questions with known answers in CI.
 **15. How does this relate to our company?**
 (Prepare per company.) Example for Siemens procurement: the same P2P controls exist in SAP;
 this shows I can turn ERP data into compliance and efficiency findings and explain them.
+
+**16. How did you build the vendor risk score, and what are its limits?**
+Three signals the log really contains: invoices before the order (50%), rework (30%) and
+lifted payment blocks (20%), each rescaled from the lowest to the highest vendor. Only vendors
+with at least 30 invoiced items are scored. It ranks vendors for a conversation; it does not
+prove a vendor is bad, and the weights are a judgement that a procurement team should agree.
+
+**17. Why no savings figure?**
+I checked: the value field does not change when a price is changed, so a price variance would
+be invented. I prefer no number to a wrong one.
 
 ## Auf Deutsch (kurz)
 

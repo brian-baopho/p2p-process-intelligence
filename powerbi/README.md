@@ -20,6 +20,8 @@ alone are much smaller and Power BI reads them with *Get data → Parquet*).
 | `activity_catalog` | activity | dimension (stage, rework flag) |
 | `sod_rules` | rule | dimension |
 | `sod_conflicts` | rule × item × person | fact for the compliance page |
+| `kpi_vendor_pareto` | vendor | ABC class and cumulative share, for the vendor page |
+| `vendor_risk` | vendor | watchlist score and its three signals |
 
 In Power Query, filter `fct_items[in_scope] = true` (the KPIs in this repo do the same), and
 add a Date table from `po_month`.
@@ -31,6 +33,7 @@ add a Date table from `po_month`.
 - `activity_catalog[activity]` 1 → * `fct_events[activity]`
 - `sod_rules[rule_id]` 1 → * `sod_conflicts[rule_id]`
 - `fct_items[case_id]` 1 → * `sod_conflicts[case_id]`
+- `dim_vendor[vendor_id]` 1 → 1 `kpi_vendor_pareto[vendor_id]` and 1 → 0..1 `vendor_risk[vendor_id]`
 - `Date[Date]` 1 → * `fct_items[po_month]`
 
 ## 3. Measures (same definitions as `dbt/macros/kpi_columns.sql`)

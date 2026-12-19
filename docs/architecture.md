@@ -14,7 +14,7 @@ flowchart TB
       S["staging<br/>stg_items, stg_events"]
       M["intermediate<br/>milestones, variants, SoD conflicts"]
       F["marts<br/>fct_items, fct_events, dims, kpi_*"]
-      T["36 data tests"]
+      T["45 data tests"]
     end
     X --> D --> I --> S --> M --> F --> E
     F --- T
@@ -35,6 +35,8 @@ flowchart TB
 | `fct_items` | item | every flag and duration; the table for analysis and Power BI |
 | `fct_events` | event | process mining and drill-down |
 | `kpi_*` | various | the same KPI macro grouped by flow, spend area, vendor, month; variants; process map |
+| `kpi_vendor_pareto`, `kpi_spend_cube` | vendor; spend class × area | spend concentration and ABC classes |
+| `vendor_risk` | vendor | watchlist score from three signals, weights in dbt vars (ADR 0006) |
 
 ## Why these tools
 See the decision records in [`decisions/`](decisions).

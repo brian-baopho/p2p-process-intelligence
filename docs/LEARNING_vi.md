@@ -90,9 +90,9 @@ XES (XML 728 MB) → Parquet (items, events) → dbt trên DuckDB (staging → i
 
 ## 6. Kiểm thử: làm sao biết con số đúng
 
-- **dbt data tests (36)**: khóa không trùng, không rỗng, mọi activity đều có trong catalogue,
+- **dbt data tests (45)**: khóa không trùng, không rỗng, mọi activity đều có trong catalogue,
   không mất item nào khi join, tỷ lệ nằm trong 0 đến 1, item sạch không mang cờ lỗi.
-- **pytest (33)**: chạy toàn bộ pipeline trên **fixture 11 item tự tạo**. Mỗi item được thiết kế
+- **pytest (35)**: chạy toàn bộ pipeline trên **fixture 11 item tự tạo**. Mỗi item được thiết kế
   để kích hoạt đúng một quy tắc, và kết quả được tính tay trước khi viết SQL. Ví dụ thời gian
   thanh toán của 8 item đã trả là 5, 9, 10, 14, 15, 20, 30, 40 ngày nên trung vị phải là 14,5.
 - **README test**: mọi con số trong README phải khớp `reports/metrics.json`.
@@ -134,3 +134,47 @@ câu hỏi kinh doanh, định nghĩa từng quy tắc, đọc và duyệt mỗi
 có hợp lý không, và kết luận cho người quản lý. Cách nói gợi ý: *"I used Claude Code as a
 pair programmer. I owned the questions, the rule definitions and the validation; every
 number is tested against hand-calculated cases."*
+
+## 10. Đi qua một dòng hàng thật từ đầu đến cuối
+
+Dòng hàng `4507001369_00010` (luồng 3-way, hóa đơn trước GR; nhóm Trading & End Products):
+
+| # | Bước | Ai làm | Thời điểm (UTC) |
+|---|---|---|---|
+| 1 | Vendor creates invoice | NONE (phía nhà cung cấp) | 2017-12-04 |
+| 2 | Create Purchase Order Item | user_134 | 2018-01-08 |
+| 3 | Record Goods Receipt | batch_02 | 2018-01-11 |
+| 4 | Record Invoice Receipt | user_007 | 2018-01-11 |
+| 5 | Clear Invoice | user_002 | 2018-01-25 |
+
+Đọc như một người kiểm soát:
+- Hóa đơn đề ngày **34 ngày trước** khi có đơn hàng, nên `invoice_before_po = true`, item này
+  **không sạch** dù không có bước làm lại nào. Đây là kiểu "mua trước, hợp thức hóa sau".
+- Nhà cung cấp là `vendorID_0550`, nhà cung cấp chiếm khoảng một phần ba tất cả ca hóa đơn
+  trước đơn hàng. Một ca lẻ thì là sai sót; cả nghìn ca cùng một nhà cung cấp là một **thói quen
+  mua hàng** nên sửa bằng hợp đồng khung.
+- Ba người khác nhau tạo đơn, nhập hóa đơn và thanh toán, còn nhận hàng là tác vụ tự động: không
+  có xung đột SoD.
+- Từ đơn hàng đến thanh toán mất 17 ngày, nhanh hơn trung vị 77 ngày.
+
+Tự làm: viết truy vấn SQL lấy đúng bảng trên từ `fct_events`.
+
+## 11. Phân tích chi tiêu và danh sách theo dõi nhà cung cấp
+
+- **Phân loại ABC (Pareto):** xếp nhà cung cấp theo giá trị đơn hàng. Nhóm A là những nhà cung
+  cấp tạo thành 80% giá trị đầu tiên, B là 15% tiếp theo, C là phần còn lại. Ở đây 222 trên
+  1.972 nhà cung cấp là nhóm A. Ý nghĩa: phòng mua hàng nên dồn sức đàm phán vào nhóm A.
+- **Spend class:** PR là hàng phục vụ sản xuất (nguyên liệu, bao bì), NPR là hàng không phục vụ
+  sản xuất (dịch vụ, văn phòng). PR chiếm khoảng 70% giá trị.
+- **Điểm rủi ro nhà cung cấp (0 đến 100):** cộng có trọng số ba tín hiệu đo được trong log:
+  hóa đơn trước đơn hàng (50%), làm lại (30%), phải gỡ chặn thanh toán (20%). Mỗi tín hiệu được
+  quy về thang 0 đến 1 giữa nhà cung cấp thấp nhất và cao nhất. Chỉ chấm nhà cung cấp có ít nhất
+  30 dòng hàng có hóa đơn, để một nhà cung cấp nhỏ có 1 ca xấu không đứng đầu do may rủi.
+  Trọng số và ngưỡng là biến dbt nên đổi được trong một chỗ.
+- Vì sao **không** có tỷ giá ECB, chênh lệch giá (PPV) hay giao hàng đúng hạn như dự án cũ:
+  log thật không có các dữ liệu đó (ADR 0006). Nói được điều này khi phỏng vấn là điểm cộng:
+  bạn biết giới hạn của dữ liệu.
+
+**Tự kiểm tra:** Vì sao dùng thang min-max thay vì phần trăm thứ hạng (percentile)? Gợi ý: phần
+lớn nhà cung cấp có tỷ lệ hóa đơn trước đơn hàng bằng 0, nên với percentile một nhà cung cấp chỉ
+1,7% đã bị đẩy lên rất cao, còn nhà cung cấp 96% không nổi bật hơn bao nhiêu.
