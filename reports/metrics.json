@@ -1,0 +1,188 @@
+{
+  "generated_at": "2026-12-19T16:54:56+00:00",
+  "dataset": {
+    "name": "BPI Challenge 2019",
+    "author": "Boudewijn van Dongen",
+    "publisher": "4TU.ResearchData",
+    "year": 2019,
+    "doi": "10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1",
+    "licence": "CC BY 4.0"
+  },
+  "overview": {
+    "n_items": 251646,
+    "n_purchase_orders": 76330,
+    "value_units": 987447508.0,
+    "n_invoiced_items": 237148,
+    "n_completed": 183593,
+    "clean_rate": 0.8222263376054643,
+    "n_invoice_before_po": 3619,
+    "invoice_before_po_rate": 0.01526051242262216,
+    "invoice_before_po_value_units": 41247539.0,
+    "n_paid_before_goods_receipt": 655,
+    "paid_before_goods_receipt_rate": 0.00357357193518468,
+    "n_rework": 43185,
+    "rework_rate": 0.17161011897665768,
+    "n_sod_conflict_items": 9473,
+    "median_days_po_to_payment": 76.96944444444445,
+    "p90_days_po_to_payment": 126.18055555555556,
+    "median_days_invoice_to_payment": 42.05763888888889,
+    "n_items_excluded_bad_dates": 88,
+    "n_events": 1595923,
+    "n_people": 607,
+    "n_companies": 4,
+    "n_vendors": 1975,
+    "median_days_po_to_payment_rework": 87.10833333333333,
+    "median_days_po_to_payment_no_rework": 73.26805555555555
+  },
+  "derived": {
+    "invoice_before_po_value_share": 0.041771880191934216,
+    "rework_extra_median_days": 13.840277777777786,
+    "sod_item_share": 0.03764415091040589
+  },
+  "variants": {
+    "n_variants": 7415,
+    "variants_for_80pct": 38,
+    "top_variant_share": 0.20318224807865018,
+    "top2_variant_share": 0.32686790173497693
+  },
+  "by_flow": [
+    {
+      "flow": "3-way, invoice before GR",
+      "n_items": 220946,
+      "n_completed": 173635,
+      "clean_rate": 0.8330463328246034,
+      "invoice_before_po_rate": 0.012079874720519947,
+      "n_invoice_before_po": 2669,
+      "median_days_po_to_payment": 76.97013888888888
+    },
+    {
+      "flow": "3-way, invoice after GR",
+      "n_items": 15160,
+      "n_completed": 9655,
+      "clean_rate": 0.6493008803728638,
+      "invoice_before_po_rate": 0.022757255936675463,
+      "n_invoice_before_po": 345,
+      "median_days_po_to_payment": 77.6375
+    },
+    {
+      "flow": "Consignment",
+      "n_items": 14498,
+      "n_completed": 0,
+      "clean_rate": null,
+      "invoice_before_po_rate": null,
+      "n_invoice_before_po": 0,
+      "median_days_po_to_payment": null
+    },
+    {
+      "flow": "2-way",
+      "n_items": 1042,
+      "n_completed": 303,
+      "clean_rate": 0.132013201320132,
+      "invoice_before_po_rate": 0.5806142034548945,
+      "n_invoice_before_po": 605,
+      "median_days_po_to_payment": 7.0472222222222225
+    }
+  ],
+  "sod_rules": [
+    {
+      "rule_id": "SOD-1",
+      "n_items": 5145,
+      "n_people": 47,
+      "value_units": 77011324.0
+    },
+    {
+      "rule_id": "SOD-2",
+      "n_items": 949,
+      "n_people": 15,
+      "value_units": 6083451.0
+    },
+    {
+      "rule_id": "SOD-3",
+      "n_items": 1424,
+      "n_people": 2,
+      "value_units": 16812162.0
+    },
+    {
+      "rule_id": "SOD-4",
+      "n_items": 2503,
+      "n_people": 15,
+      "value_units": 88372370.0
+    }
+  ],
+  "top_sod_person": {
+    "person": "user_000",
+    "rule_id": "SOD-1",
+    "n_items": 1320
+  },
+  "n_sod_people": 73,
+  "sod_top_person_by_rule": [
+    {
+      "rule_id": "SOD-1",
+      "person": "user_000",
+      "n_items": 1320
+    },
+    {
+      "rule_id": "SOD-2",
+      "person": "user_045",
+      "n_items": 429
+    },
+    {
+      "rule_id": "SOD-3",
+      "person": "user_015",
+      "n_items": 1074
+    },
+    {
+      "rule_id": "SOD-4",
+      "person": "user_015",
+      "n_items": 781
+    }
+  ],
+  "top_rework": [
+    {
+      "activity": "Change Quantity",
+      "n_items": 17584,
+      "median_days_po_to_payment": 97.87291666666667
+    },
+    {
+      "activity": "Change Price",
+      "n_items": 11208,
+      "median_days_po_to_payment": 87.47083333333333
+    },
+    {
+      "activity": "Delete Purchase Order Item",
+      "n_items": 8839,
+      "median_days_po_to_payment": 80.89166666666667
+    },
+    {
+      "activity": "Cancel Invoice Receipt",
+      "n_items": 6444,
+      "median_days_po_to_payment": 73.89930555555554
+    },
+    {
+      "activity": "Vendor creates debit memo",
+      "n_items": 5961,
+      "median_days_po_to_payment": 71.05277777777778
+    }
+  ],
+  "invoice_before_po_vendors": {
+    "top_vendor": "vendorID_0550",
+    "top_vendor_n_invoice_before_po": 1215,
+    "top_vendor_n_items": 1263,
+    "top_vendor_share": 0.3357281016855485,
+    "top10_vendor_share": 0.5656258634982039
+  },
+  "payment_blocks": [
+    {
+      "flow": "3-way, invoice after GR",
+      "blocked_share": 0.21066804764370792,
+      "median_days_invoice_to_payment_blocked": 29.02326388888889,
+      "median_days_invoice_to_payment_unblocked": 24.140277777777776
+    },
+    {
+      "flow": "3-way, invoice before GR",
+      "blocked_share": 0.2793791574279379,
+      "median_days_invoice_to_payment_blocked": 52.14930555555556,
+      "median_days_invoice_to_payment_unblocked": 38.03819444444444
+    }
+  ]
+}
