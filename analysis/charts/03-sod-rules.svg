@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d" viewBox="0 0 920 267">
-<title id="t">Segregation-of-duties conflicts per rule</title><desc id="d">SOD-1 Order and receive 5,145 items · 47 people · SOD-2 Order and approve 949 items · 15 people · SOD-3 Book invoice and release block 1,424 items · 2 people · SOD-4 Book and clear invoice 2,503 items · 15 people</desc>
+<title id="t">Segregation-of-duties conflicts per rule</title><desc id="d">Order and receive 5,145 · 47 people · Order and approve 949 · 15 people · Book invoice and release block 1,424 · 2 people · Book and clear invoice 2,503 · 15 people</desc>
 <rect width="920" height="267" rx="16" fill="#F7F8FC"/>
 <g font-family="Inter, Arial, Helvetica, sans-serif" fill="#1E1B4B">
 <text x="26" y="34" font-size="21" font-weight="700">Segregation-of-duties conflicts per rule</text>
 <text x="26" y="59" font-size="14" fill="#64748B">Items where one named user did both steps · batch jobs excluded</text>
-<text x="26" y="100" font-size="15">SOD-1 Order and receive</text>
-<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="86" width="430.00" height="17" rx="5" fill="#E11D48"/>
-<text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">5,145 items · 47 people</text>
-<text x="26" y="139" font-size="15">SOD-2 Order and approve</text>
-<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="125" width="79.31" height="17" rx="5" fill="#E11D48"/>
-<text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">949 items · 15 people</text>
-<text x="26" y="178" font-size="15">SOD-3 Book invoice and release block</text>
-<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="164" width="119.01" height="17" rx="5" fill="#E11D48"/>
-<text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">1,424 items · 2 people</text>
-<text x="26" y="217" font-size="15">SOD-4 Book and clear invoice</text>
-<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="203" width="209.19" height="17" rx="5" fill="#E11D48"/>
-<text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">2,503 items · 15 people</text>
+<text x="26" y="100" font-size="15">Order and receive</text>
+<rect x="330" y="86" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="86" width="350.00" height="17" rx="5" fill="#E11D48"/>
+<text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">5,145 · 47 people</text>
+<text x="26" y="139" font-size="15">Order and approve</text>
+<rect x="330" y="125" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="125" width="64.56" height="17" rx="5" fill="#E11D48"/>
+<text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">949 · 15 people</text>
+<text x="26" y="178" font-size="15">Book invoice and release block</text>
+<rect x="330" y="164" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="164" width="96.87" height="17" rx="5" fill="#E11D48"/>
+<text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">1,424 · 2 people</text>
+<text x="26" y="217" font-size="15">Book and clear invoice</text>
+<rect x="330" y="203" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="203" width="170.27" height="17" rx="5" fill="#E11D48"/>
+<text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">2,503 · 15 people</text>
 </g></svg>

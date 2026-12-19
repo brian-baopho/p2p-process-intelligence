@@ -56,8 +56,8 @@ def bar_chart(
         y = 86 + i * 39
         svg += [
             f'<text x="26" y="{y + 14}" font-size="15">{escape(label)}</text>',
-            f'<rect x="300" y="{y}" width="430" height="17" rx="5" fill="#E5E7F0"/>',
-            f'<rect x="300" y="{y}" width="{430 * value / top:.2f}" height="17" rx="5" '
+            f'<rect x="330" y="{y}" width="350" height="17" rx="5" fill="#E5E7F0"/>',
+            f'<rect x="330" y="{y}" width="{350 * value / top:.2f}" height="17" rx="5" '
             f'fill="{color}"/>',
             f'<text x="894" y="{y + 14}" text-anchor="end" font-weight="700" font-size="15">'
             f"{escape(text)}</text>",
@@ -108,9 +108,9 @@ def build(reports: Path, out: Path) -> str:
         "Items where one named user did both steps · batch jobs excluded",
         [
             (
-                f"{r.rule_id} {r.rule_name}",
+                r.rule_name,
                 r.n_items,
-                f"{r.n_items:,} items · {r.n_people} people",
+                f"{r.n_items:,} · {r.n_people} people",
                 ROSE,
             )
             for r in sod.itertuples()

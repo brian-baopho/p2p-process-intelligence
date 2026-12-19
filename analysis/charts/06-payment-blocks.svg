@@ -5,19 +5,19 @@
 <text x="26" y="34" font-size="21" font-weight="700">Invoices with a lifted payment block wait longer</text>
 <text x="26" y="59" font-size="14" fill="#64748B">Median days from booking the invoice to paying it · paid 3-way items</text>
 <text x="26" y="100" font-size="15">3-way, invoice after GR · block</text>
-<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="86" width="239.31" height="17" rx="5" fill="#D97706"/>
+<rect x="330" y="86" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="86" width="194.79" height="17" rx="5" fill="#D97706"/>
 <text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">29 d</text>
 <text x="26" y="139" font-size="15">3-way, invoice after GR · no block</text>
-<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="125" width="199.05" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="125" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="125" width="162.02" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">24 d</text>
 <text x="26" y="178" font-size="15">3-way, invoice before GR · block</text>
-<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="164" width="430.00" height="17" rx="5" fill="#D97706"/>
+<rect x="330" y="164" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="164" width="350.00" height="17" rx="5" fill="#D97706"/>
 <text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">52 d</text>
 <text x="26" y="217" font-size="15">3-way, invoice before GR · no block</text>
-<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="203" width="313.65" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="203" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="203" width="255.29" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">38 d</text>
 </g></svg>

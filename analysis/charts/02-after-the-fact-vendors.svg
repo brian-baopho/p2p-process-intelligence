@@ -5,23 +5,23 @@
 <text x="26" y="34" font-size="21" font-weight="700">A few vendors cause most after-the-fact invoices</text>
 <text x="26" y="59" font-size="14" fill="#64748B">Cumulative share of invoice-before-order items, vendors ranked by count</text>
 <text x="26" y="100" font-size="15">Top 1 vendor</text>
-<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="86" width="144.36" height="17" rx="5" fill="#D97706"/>
+<rect x="330" y="86" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="86" width="117.50" height="17" rx="5" fill="#D97706"/>
 <text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">34%</text>
 <text x="26" y="139" font-size="15">Top 3 vendors</text>
-<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="125" width="191.41" height="17" rx="5" fill="#D97706"/>
+<rect x="330" y="125" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="125" width="155.80" height="17" rx="5" fill="#D97706"/>
 <text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">45%</text>
 <text x="26" y="178" font-size="15">Top 5 vendors</text>
-<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="164" width="214.11" height="17" rx="5" fill="#D97706"/>
+<rect x="330" y="164" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="164" width="174.27" height="17" rx="5" fill="#D97706"/>
 <text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">50%</text>
 <text x="26" y="217" font-size="15">Top 10 vendors</text>
-<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="203" width="243.22" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="203" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="203" width="197.97" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">57%</text>
 <text x="26" y="256" font-size="15">Top 25 vendors</text>
-<rect x="300" y="242" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="242" width="283.50" height="17" rx="5" fill="#64748B"/>
+<rect x="330" y="242" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="242" width="230.75" height="17" rx="5" fill="#64748B"/>
 <text x="894" y="256" text-anchor="end" font-weight="700" font-size="15">66%</text>
 </g></svg>

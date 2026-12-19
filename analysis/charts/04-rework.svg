@@ -5,27 +5,27 @@
 <text x="26" y="34" font-size="21" font-weight="700">What gets reworked, and how long those items take</text>
 <text x="26" y="59" font-size="14" fill="#64748B">Items per rework activity · label = median days from order to payment</text>
 <text x="26" y="100" font-size="15">Change Quantity</text>
-<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="86" width="430.00" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="86" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="86" width="350.00" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">17,584 · 98 d</text>
 <text x="26" y="139" font-size="15">Change Price</text>
-<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="125" width="274.08" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="125" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="125" width="223.09" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">11,208 · 87 d</text>
 <text x="26" y="178" font-size="15">Delete Purchase Order Item</text>
-<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="164" width="216.15" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="164" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="164" width="175.94" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">8,839 · 81 d</text>
 <text x="26" y="217" font-size="15">Cancel Invoice Receipt</text>
-<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="203" width="157.58" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="203" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="203" width="128.26" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">6,444 · 74 d</text>
 <text x="26" y="256" font-size="15">Vendor creates debit memo</text>
-<rect x="300" y="242" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="242" width="145.77" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="242" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="242" width="118.65" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="256" text-anchor="end" font-weight="700" font-size="15">5,961 · 71 d</text>
 <text x="26" y="295" font-size="15">Change Delivery Indicator</text>
-<rect x="300" y="281" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="281" width="72.73" height="17" rx="5" fill="#4F46E5"/>
+<rect x="330" y="281" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="281" width="59.20" height="17" rx="5" fill="#4F46E5"/>
 <text x="894" y="295" text-anchor="end" font-weight="700" font-size="15">2,974 · 90 d</text>
 </g></svg>

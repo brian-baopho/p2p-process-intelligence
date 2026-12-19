@@ -5,27 +5,27 @@
 <text x="26" y="34" font-size="21" font-weight="700">How standard is the process?</text>
 <text x="26" y="59" font-size="14" fill="#64748B">Cumulative share of items covered by the most common paths · 7,415 paths</text>
 <text x="26" y="100" font-size="15">Top 1 path</text>
-<rect x="300" y="86" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="86" width="87.37" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="86" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="86" width="71.11" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="100" text-anchor="end" font-weight="700" font-size="15">20.3%</text>
 <text x="26" y="139" font-size="15">Top 2 paths</text>
-<rect x="300" y="125" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="125" width="140.55" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="125" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="125" width="114.40" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="139" text-anchor="end" font-weight="700" font-size="15">32.7%</text>
 <text x="26" y="178" font-size="15">Top 5 paths</text>
-<rect x="300" y="164" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="164" width="199.52" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="164" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="164" width="162.40" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="178" text-anchor="end" font-weight="700" font-size="15">46.4%</text>
 <text x="26" y="217" font-size="15">Top 10 paths</text>
-<rect x="300" y="203" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="203" width="260.58" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="203" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="203" width="212.10" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="217" text-anchor="end" font-weight="700" font-size="15">60.6%</text>
 <text x="26" y="256" font-size="15">Top 25 paths</text>
-<rect x="300" y="242" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="242" width="323.89" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="242" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="242" width="263.63" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="256" text-anchor="end" font-weight="700" font-size="15">75.3%</text>
 <text x="26" y="295" font-size="15">Top 50 paths</text>
-<rect x="300" y="281" width="430" height="17" rx="5" fill="#E5E7F0"/>
-<rect x="300" y="281" width="356.46" height="17" rx="5" fill="#0D9488"/>
+<rect x="330" y="281" width="350" height="17" rx="5" fill="#E5E7F0"/>
+<rect x="330" y="281" width="290.14" height="17" rx="5" fill="#0D9488"/>
 <text x="894" y="295" text-anchor="end" font-weight="700" font-size="15">82.9%</text>
 </g></svg>
