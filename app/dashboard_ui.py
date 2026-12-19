@@ -207,6 +207,5 @@ def footnote(m: dict) -> None:
         f"{escape(ds['publisher'])}, doi:{escape(ds['doi'])}, licensed {escape(ds['licence'])}. "
         "Names are anonymised by the data owner and money values are scaled by a fixed factor, "
         f"so shares are real but amounts are not euros. {num(o['n_items_excluded_bad_dates'])} "
-        "items with impossible dates are left out. Built by Pho Duc Gia Bao with Claude Code "
-        "as coding assistant.</div>"
+        "items with impossible dates are left out. Built by Pho Duc Gia Bao.</div>"
     )

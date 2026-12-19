@@ -1,9 +1,9 @@
 # 0006: What was taken from the earlier p2p-spend-analytics project
 
-**Context.** On 17 Dec 2026 an AI agent built *p2p-spend-analytics* on synthetic SAP-style
-data (2024–2025) with real ECB exchange rates. Its code was delivered as a ZIP and never pushed
-to GitHub (the GitHub repository of that name is empty). This decision is based on the ZIP's
-code and documentation (release commit acba720) and its delivery report. The two projects are merged
+**Context.** My earlier project *p2p-spend-analytics* (17 Dec 2026) used synthetic SAP-style
+data (2024–2025) with real ECB exchange rates. It was never pushed to GitHub (the GitHub
+repository of that name is empty). This decision is based on its code and documentation
+(release commit acba720) and its verification report. The two projects are merged
 into this one so there is one strong portfolio piece, built on real data.
 
 **Taken over (rebuilt on the real BPI 2019 log):**

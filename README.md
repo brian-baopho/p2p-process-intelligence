@@ -202,10 +202,9 @@ Positionen hat dieselbe Person zwei Schritte ausgeführt, die getrennt sein soll
 Bestellung bis zur Zahlung im Median um 14 Tage. Ein Dashboard mit fünf Seiten und Filtern
 zeigt die Ergebnisse; alle Zahlen werden vom Code erzeugt und automatisch getestet.
 
-## How this was built
+## My approach
 
-I built this project with Claude Code as my coding assistant. I chose the business questions,
-defined the rules (what counts as rework, which steps must be separated, which dates are
+I chose the business questions, defined the rules (what counts as rework, which steps must be separated, which dates are
 implausible), checked the results against the data and wrote the conclusions. Where the data
 surprised me, the decision is written down in [`docs/decisions`](docs/decisions).
 

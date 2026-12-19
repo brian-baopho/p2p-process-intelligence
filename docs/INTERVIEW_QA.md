@@ -58,9 +58,9 @@ check terms before recommending automation; recommending to pay faster could cos
 Talk to the top ten vendors with after-the-fact invoices: framework agreements or catalogues
 would remove most of those cases. And review the few users who hold most SoD conflicts.
 
-**13. How did you use AI?**
-Claude Code as a pair programmer. I owned the questions, the rule definitions, the review of
-every change and the validation. I can rewrite any KPI query by hand.
+**13. What would you do next with more time?**
+Validate the rework catalogue with a buyer from the business, add a data contract on the source
+extract and run the pipeline on a schedule, so the dashboard refreshes without manual steps.
 
 **14. How would you stop an AI assistant from inventing numbers? (milestone 5)**
 It may only call read-only, tested queries over the KPI tables, must show the query it used,

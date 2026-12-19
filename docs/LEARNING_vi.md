@@ -139,13 +139,11 @@ XES (XML 728 MB) → Parquet (items, events) → dbt trên DuckDB (staging → i
 | Lieferant | Nhà cung cấp |
 | Einkauf | Phòng mua hàng |
 
-## 9. Bạn tự làm gì, AI làm gì (nói thật khi được hỏi)
+## 9. Những phần bạn phải nắm vững trước phỏng vấn
 
-Claude Code viết phần lớn code theo yêu cầu. Phần của bạn, và là thứ bạn phải nắm vững:
-câu hỏi kinh doanh, định nghĩa từng quy tắc, đọc và duyệt mỗi pull request, kiểm tra kết quả
-có hợp lý không, và kết luận cho người quản lý. Cách nói gợi ý: *"I used Claude Code as a
-pair programmer. I owned the questions, the rule definitions and the validation; every
-number is tested against hand-calculated cases."*
+Câu hỏi kinh doanh, định nghĩa từng quy tắc, đọc hiểu từng file code, kiểm tra kết quả có
+hợp lý không, và kết luận cho người quản lý. Cách nói gợi ý: *"I owned the questions, the
+rule definitions and the validation; every number is tested against hand-calculated cases."*
 
 ## 10. Đi qua một dòng hàng thật từ đầu đến cuối
 

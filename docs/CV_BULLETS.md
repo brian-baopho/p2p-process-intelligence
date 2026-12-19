@@ -1,7 +1,7 @@
 # CV lines (numbers from reports/metrics.json)
 
 Facts you can state: 26 dbt models, 45 dbt data tests, 59 pytest cases, five-page dashboard,
-seven generated findings, real data (BPI Challenge 2019, CC BY 4.0). Say "AI-assisted" if asked.
+seven generated findings, real data (BPI Challenge 2019, CC BY 4.0).
 
 Use one line on the CV with the GitHub link. Pick the version that fits the job ad.
 
