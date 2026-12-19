@@ -20,6 +20,26 @@ receipts, invoices and payments (a rent contract has twelve). Never join `fct_ev
 | ABC class | vendors sorted by order value; class by cumulative share *before* the vendor | — | Below 80% A, below 95% B, else C; the vendor that crosses 80% stays A |
 | Vendor risk score | 50 × after-the-fact rate + 30 × rework rate + 20 × payment-block rate, each rescaled 0–1 between the lowest and highest scored vendor | vendors with ≥ 30 invoiced items | A review priority, not a probability; weights are dbt vars |
 
+## Measures behind the decision features
+
+These are computed in the app and the AI tools from the exported aggregates
+([`app/kpi_core.py`](../app/kpi_core.py)), not in dbt, because they depend on the user's filters.
+
+| Measure | Definition | Notes |
+|---|---|---|
+| Paid share of an order month | items paid by the end of the log ÷ items that expect an invoice | Per order month, on the filtered flows and spend areas |
+| Open month | paid share < 0.9 × the median month's paid share | Its times and rates look too good; ADR 0007 |
+| Settled months only | first month up to the last settled month before the first open one | Sidebar switch; applies to every filtered number |
+| Expected cases (drivers) | segment base × overall rate of the issue | Base = the issue's denominator, e.g. invoiced items |
+| Excess cases (drivers) | observed cases − expected cases | Sums to zero over all segments; positive = where extra cases come from |
+| Framework what-if | items avoided = invoice-before-order items × share held by the top N vendors × adoption | N ∈ {1, 3, 5, 10, 25}; an assumption to discuss, not a forecast |
+| Score points | weight × rescaled signal (0–1) per signal | The three points add up to the vendor's risk score |
+
+**Worked example (drivers).** Two spend areas: A with 10 of 100 items reworked, B with 10 of
+300. Overall rate 20 / 400 = 5%. Expected: A 100 × 5% = 5, B 300 × 5% = 15. Excess: A +5,
+B −5, sum 0. B has as many reworked items as A but is not a driver: it is simply bigger.
+`tests/test_insights.py` asserts these values.
+
 ## Worked example (the test fixture)
 
 The 11-item fixture in `tests/fixtures/make_fixture.py` has eight paid items with 5, 9, 10, 14,

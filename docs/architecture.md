@@ -41,9 +41,22 @@ flowchart TB
 
 ## Dashboard
 
-`app/streamlit_app.py` (navigation and filters) → `app/dashboard_views.py` (five pages) →
-`app/dashboard_ui.py` (cards, callouts, charts; every value HTML-escaped) and
-`app/dashboard_data.py` (loading, filtering, KPI arithmetic). It reads only `reports/`.
+`app/streamlit_app.py` (navigation, filters, filters kept in the address bar) →
+`app/dashboard_views.py` (five pages) → `app/dashboard_sections.py` (month chart with open
+months, control trend, drivers, process explorer, score breakdown) → `app/dashboard_ui.py`
+(cards, callouts, charts; every value HTML-escaped) and `app/process_map.py` (process map as
+DOT, slowest hand-overs). `app/dashboard_data.py` is a thin facade over `app/kpi_core.py`,
+which holds all KPI arithmetic and has no Streamlit import. Everything reads only `reports/`.
+
+## AI tools (MCP)
+
+```text
+reports/ ──► app/kpi_core.py ──┬──► dashboard (Streamlit)
+                               └──► app/kpi_tools.py ──► app/mcp_server.py ──► any MCP client
+```
+
+Ten read-only tools return aggregates with their caveats; no SQL, no files, no item-level rows
+(ADR 0008). `make mcp` starts the server over stdio.
 
 ## Why these tools
 See the decision records in [`decisions/`](decisions).

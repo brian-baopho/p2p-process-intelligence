@@ -18,12 +18,15 @@ dependencies = [
   "pyarrow>=15",
   "pandas>=2.2",
   "plotly>=5.20",
-  "streamlit>=1.45",
+  "streamlit>=1.50",
+  "pyyaml>=6",
   "requests>=2.31",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+# Optional: the MCP server that lets AI assistants query the KPIs (make mcp, ADR 0008).
+mcp = ["mcp>=2,<3"]
 
 [project.scripts]
 p2p = "p2p.cli:main"
@@ -47,4 +50,13 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 "app/*" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["p2p", "dashboard_data", "dashboard_ui", "dashboard_views"]
+known-first-party = [
+  "p2p",
+  "dashboard_data",
+  "dashboard_sections",
+  "dashboard_ui",
+  "dashboard_views",
+  "kpi_core",
+  "kpi_tools",
+  "process_map",
+]
