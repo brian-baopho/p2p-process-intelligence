@@ -26,7 +26,8 @@ gcloud run services update p2p --region europe-west3 --max-instances 1 --update-
 running instance and starts again after a restart, which is why this uses one instance and why
 the workspace limit is the one that really protects the bill.
 
-**Without Google Cloud.** The build is static. In GitHub, choose Settings → Pages → Source:
+**Without Google Cloud (live now).** The build is static, and https://brian-baopho.github.io/p2p-process-intelligence/
+runs this way. In GitHub, choose Settings → Pages → Source:
 GitHub Actions, then run the workflow *Publish the web app on GitHub Pages*. Any web space that
 can serve the folder `web/dist` works too.
 
