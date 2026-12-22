@@ -10,7 +10,7 @@ can read item-level rows.
 
 - `app/kpi_core.py` holds the KPI arithmetic without Streamlit. The dashboard, the tools and the
   tests all call it, so a number cannot mean one thing on screen and another in an answer.
-- `app/kpi_tools.py` offers ten read-only tools (KPIs for a slice, drivers of an issue, month
+- `app/kpi_tools.py` offers eleven read-only tools (KPIs for a slice, automatic findings, drivers of an issue, month
   trend with open months, vendor watchlist and profile, framework what-if, top paths, SoD rules,
   slowest hand-overs). Every answer is an aggregate, money is a share of value, and caveats
   travel with the numbers. Wrong arguments come back with the list of allowed values.
@@ -20,7 +20,7 @@ can read item-level rows.
 - `tests/test_kpi_tools.py` checks that tool numbers equal the exported metrics, that no tool
   returns money amounts or item identifiers, and that the server lists the same tools.
 
-**Why no chat inside the app (yet).** A chat in the public dashboard needs an API key, costs
+**Why no chat inside the dashboard.** (Version 2 has one, see ADR 0009.) A chat in the public dashboard needs an API key, costs
 money per question and needs an evaluation set before anyone should trust its answers. The
 tools are the part that has to be right first; a chat on top of them is a small step later.
 

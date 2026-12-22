@@ -1,6 +1,6 @@
 """Command line entry point: ``p2p <step>`` or ``python -m p2p.cli <step>``.
 
-Steps: download, ingest, build, export, all, demo (runs everything on the small test
+Steps: download, ingest, build, export, web, all, demo (runs everything on the small test
 fixture, so the app and the tests work without downloading 700 MB).
 """
 
@@ -16,6 +16,7 @@ from pathlib import Path
 from p2p import download as dl
 from p2p import export as ex
 from p2p import ingest as ing
+from p2p import webdata
 from p2p.paths import DBT_DIR, ROOT, processed_dir, raw_dir, warehouse_path
 
 FIXTURE = ROOT / "tests" / "fixtures" / "mini_bpic2019.xes"
@@ -45,7 +46,9 @@ def run_dbt(
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="p2p", description=__doc__)
-    parser.add_argument("step", choices=["download", "ingest", "build", "export", "all", "demo"])
+    parser.add_argument(
+        "step", choices=["download", "ingest", "build", "export", "web", "all", "demo"]
+    )
     parser.add_argument("--powerbi", action="store_true", help="also export the Power BI tables")
     args = parser.parse_args(argv)
 
@@ -57,6 +60,8 @@ def main(argv: list[str] | None = None) -> None:
         run_dbt(processed_dir(), warehouse_path())
     if args.step in ("export", "all"):
         ex.export(powerbi=args.powerbi)
+    if args.step == "web":
+        print(f"Wrote {webdata.write()}")
     if args.step == "demo":
         demo_dir = ROOT / "data" / "demo"
         ing.ingest(FIXTURE, demo_dir)

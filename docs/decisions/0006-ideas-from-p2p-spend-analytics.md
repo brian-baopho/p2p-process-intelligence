@@ -12,7 +12,7 @@ into this one so there is one strong portfolio piece, built on real data.
 - A transparent, weighted vendor risk score with a minimum sample size (`vendor_risk`); the
   idea of 50/30/20 weights is kept, the signals are ones this log really contains.
 - A CSV export of exceptions (watchlist download in the app), a Streamlit deploy guide,
-  a GitHub profile README draft, and a walk-through of one real item in the learning notes.
+  a GitHub profile README draft, and a walk-through of one real item (now in METRICS.md).
 - Dashboard details: line icons in the KPI cards (same embedding trick, because Streamlit
   strips inline SVG), escaping every value that goes into HTML, short eyebrow labels on the
   findings, and charts without the Plotly toolbar.

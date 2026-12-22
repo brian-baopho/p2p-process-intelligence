@@ -19,6 +19,7 @@ flowchart TB
     X --> D --> I --> S --> M --> F --> E
     F --- T
     E --> A["Streamlit app"]
+    E --> W["Web app (version 2)<br/>web/src/data/p2p.json"]
     E --> P["Power BI"]
     E --> R["README numbers"]
 ```
@@ -48,6 +49,20 @@ months, control trend, drivers, process explorer, score breakdown) → `app/dash
 DOT, slowest hand-overs). `app/dashboard_data.py` is a thin facade over `app/kpi_core.py`,
 which holds all KPI arithmetic and has no Streamlit import. Everything reads only `reports/`.
 
+## Web app (version 2)
+
+```text
+reports/ ──► p2p web ──► web/src/data/p2p.json ──┐
+own CSV/XES ──► web/src/engine (web worker) ─────┴─► web/src/core ──┬──► pages and charts
+                                                                    ├──► findings and plan
+                                                                    └──► web/src/ask/tools.ts ──► question box
+```
+
+`engine` is the dbt logic in TypeScript, `core` is `app/kpi_core.py` and `app/signals.py` in
+TypeScript, and `ask/tools.ts` mirrors `app/kpi_tools.py`. Golden files written by
+`tests/make_golden.py` keep both sides equal. `web/server` serves the built app and, when a key
+is set, the `/api/ask` route. Reasons: ADR 0009.
+
 ## AI tools (MCP)
 
 ```text
@@ -55,7 +70,7 @@ reports/ ──► app/kpi_core.py ──┬──► dashboard (Streamlit)
                                └──► app/kpi_tools.py ──► app/mcp_server.py ──► any MCP client
 ```
 
-Ten read-only tools return aggregates with their caveats; no SQL, no files, no item-level rows
+Eleven read-only tools return aggregates with their caveats; no SQL, no files, no item-level rows
 (ADR 0008). `make mcp` starts the server over stdio.
 
 ## Why these tools

@@ -1,0 +1,2893 @@
+{
+ "slices": [
+  {
+   "flows": [],
+   "areas": [],
+   "months": null,
+   "kpis": {
+    "n_items": 251646,
+    "value_units": 987447508.0,
+    "n_completed": 183593,
+    "clean_rate": 0.8222263376054643,
+    "n_invoice_before_po": 3619,
+    "invoice_before_po_rate": 0.01526051242262216,
+    "invoice_before_po_value_share": 0.041771880191934216,
+    "n_paid_before_goods_receipt": 655,
+    "paid_before_goods_receipt_rate": 0.00357357193518468,
+    "n_rework": 43185,
+    "rework_rate": 0.17161011897665768,
+    "n_sod_conflict_items": 9473,
+    "sod_item_share": 0.03764415091040589,
+    "median_days": 76.93423551756885,
+    "p90_days": 126.51559466019418
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 113311,
+    "value_units": 406611580.0,
+    "n_completed": 99218,
+    "clean_rate": 0.8154165574794896,
+    "n_invoice_before_po": 1739,
+    "invoice_before_po_rate": 0.016290245524632086,
+    "invoice_before_po_value_share": 0.04223380947488018,
+    "n_paid_before_goods_receipt": 375,
+    "paid_before_goods_receipt_rate": 0.003782224553193206,
+    "n_rework": 20796,
+    "rework_rate": 0.18353028390888793,
+    "n_sod_conflict_items": 4688,
+    "sod_item_share": 0.041372858769228055,
+    "median_days": 79.12585616438356,
+    "p90_days": 129.1017793594306
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 35776,
+    "value_units": 152340920.0,
+    "n_completed": 6598,
+    "clean_rate": 0.8257047590178842,
+    "n_invoice_before_po": 502,
+    "invoice_before_po_rate": 0.014939142338481683,
+    "invoice_before_po_value_share": 0.023025592861064512,
+    "n_paid_before_goods_receipt": 74,
+    "paid_before_goods_receipt_rate": 0.011421515665997839,
+    "n_rework": 4809,
+    "rework_rate": 0.13441972271914132,
+    "n_sod_conflict_items": 1251,
+    "sod_item_share": 0.03496757602862254,
+    "median_days": 50.125,
+    "p90_days": 64.63783783783784
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Packaging"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 109194,
+    "value_units": 158198153.0,
+    "n_completed": 76638,
+    "clean_rate": 0.8623789764868603,
+    "n_invoice_before_po": 349,
+    "invoice_before_po_rate": 0.003468150650899334,
+    "invoice_before_po_value_share": 0.003653620406048609,
+    "n_paid_before_goods_receipt": 115,
+    "paid_before_goods_receipt_rate": 0.0015005610793601086,
+    "n_rework": 17214,
+    "rework_rate": 0.15764602450684104,
+    "n_sod_conflict_items": 917,
+    "sod_item_share": 0.008397897320365588,
+    "median_days": 98.72016129032258,
+    "p90_days": 131.47748691099474
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 49835,
+    "value_units": 69523764.0,
+    "n_completed": 43624,
+    "clean_rate": 0.8605584082156611,
+    "n_invoice_before_po": 221,
+    "invoice_before_po_rate": 0.004817228676678946,
+    "invoice_before_po_value_share": 0.005656080415899231,
+    "n_paid_before_goods_receipt": 72,
+    "paid_before_goods_receipt_rate": 0.001650467632495874,
+    "n_rework": 8122,
+    "rework_rate": 0.16297782682853415,
+    "n_sod_conflict_items": 552,
+    "sod_item_share": 0.011076552623658071,
+    "median_days": 99.51066098081023,
+    "p90_days": 132.33016453382083
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 13808,
+    "value_units": 21890225.0,
+    "n_completed": 884,
+    "clean_rate": 0.8902714932126696,
+    "n_invoice_before_po": 34,
+    "invoice_before_po_rate": 0.002696272799365583,
+    "invoice_before_po_value_share": 0.0036248599546144455,
+    "n_paid_before_goods_receipt": 18,
+    "paid_before_goods_receipt_rate": 0.020361990950226245,
+    "n_rework": 1708,
+    "rework_rate": 0.12369640787949016,
+    "n_sod_conflict_items": 50,
+    "sod_item_share": 0.0036210892236384707,
+    "median_days": 60.0,
+    "p90_days": 65.90857142857143
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 88093,
+    "value_units": 164391021.0,
+    "n_completed": 72584,
+    "clean_rate": 0.8140774826408024,
+    "n_invoice_before_po": 1868,
+    "invoice_before_po_rate": 0.02125408185324671,
+    "invoice_before_po_value_share": 0.010865654274390084,
+    "n_paid_before_goods_receipt": 430,
+    "paid_before_goods_receipt_rate": 0.005924252235371919,
+    "n_rework": 15306,
+    "rework_rate": 0.1737481979271906,
+    "n_sod_conflict_items": 4453,
+    "sod_item_share": 0.050548851781639856,
+    "median_days": 56.75974025974026,
+    "p90_days": 107.3
+   },
+   "open": [
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-10"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 40028,
+    "value_units": 77921340.0,
+    "n_completed": 37633,
+    "clean_rate": 0.796561528445779,
+    "n_invoice_before_po": 903,
+    "invoice_before_po_rate": 0.022562026834570124,
+    "invoice_before_po_value_share": 0.011612454303275585,
+    "n_paid_before_goods_receipt": 254,
+    "paid_before_goods_receipt_rate": 0.006749395477373582,
+    "n_rework": 7849,
+    "rework_rate": 0.19608773858299192,
+    "n_sod_conflict_items": 2118,
+    "sod_item_share": 0.05291296092735086,
+    "median_days": 57.56962663975782,
+    "p90_days": 129.8010309278351
+   },
+   "open": [
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-10"
+   ]
+  },
+  {
+   "flows": [],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 13124,
+    "value_units": 27072991.0,
+    "n_completed": 4371,
+    "clean_rate": 0.851063829787234,
+    "n_invoice_before_po": 142,
+    "invoice_before_po_rate": 0.010977118119975263,
+    "invoice_before_po_value_share": 0.007906034468079274,
+    "n_paid_before_goods_receipt": 46,
+    "paid_before_goods_receipt_rate": 0.01052390757263784,
+    "n_rework": 1604,
+    "rework_rate": 0.12221883572081682,
+    "n_sod_conflict_items": 778,
+    "sod_item_share": 0.05928070710149345,
+    "median_days": 51.266891891891895,
+    "p90_days": 64.31370967741935
+   },
+   "open": [
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-10"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [],
+   "months": null,
+   "kpis": {
+    "n_items": 15160,
+    "value_units": 190757535.0,
+    "n_completed": 9655,
+    "clean_rate": 0.6493008803728638,
+    "n_invoice_before_po": 345,
+    "invoice_before_po_rate": 0.022757255936675463,
+    "invoice_before_po_value_share": 0.14588950837512132,
+    "n_paid_before_goods_receipt": 1,
+    "paid_before_goods_receipt_rate": 0.00010357327809425168,
+    "n_rework": 3048,
+    "rework_rate": 0.20105540897097626,
+    "n_sod_conflict_items": 2706,
+    "sod_item_share": 0.17849604221635884,
+    "median_days": 77.47443181818181,
+    "p90_days": 118.9375
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 6759,
+    "value_units": 41161615.0,
+    "n_completed": 5282,
+    "clean_rate": 0.6845891707686482,
+    "n_invoice_before_po": 165,
+    "invoice_before_po_rate": 0.024411895250776743,
+    "invoice_before_po_value_share": 0.22573939336442458,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": 0.0,
+    "n_rework": 1331,
+    "rework_rate": 0.19692262168959906,
+    "n_sod_conflict_items": 1143,
+    "sod_item_share": 0.16910785619174434,
+    "median_days": 78.82352941176471,
+    "p90_days": 120.3906976744186
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 2201,
+    "value_units": 33160853.0,
+    "n_completed": 321,
+    "clean_rate": 0.5109034267912772,
+    "n_invoice_before_po": 40,
+    "invoice_before_po_rate": 0.01817355747387551,
+    "invoice_before_po_value_share": 0.0318425463904683,
+    "n_paid_before_goods_receipt": 1,
+    "paid_before_goods_receipt_rate": 0.003115264797507788,
+    "n_rework": 402,
+    "rework_rate": 0.18264425261244888,
+    "n_sod_conflict_items": 342,
+    "sod_item_share": 0.15538391640163562,
+    "median_days": 52.875,
+    "p90_days": 65.11176470588235
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 4332,
+    "value_units": 6046029.0,
+    "n_completed": 3451,
+    "clean_rate": 0.8029556650246306,
+    "n_invoice_before_po": 28,
+    "invoice_before_po_rate": 0.006463527239150508,
+    "invoice_before_po_value_share": 0.010116061302385416,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": 0.0,
+    "n_rework": 898,
+    "rework_rate": 0.20729455216989842,
+    "n_sod_conflict_items": 56,
+    "sod_item_share": 0.012927054478301015,
+    "median_days": 85.93859649122807,
+    "p90_days": 125.07435897435897
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 2178,
+    "value_units": 2352331.0,
+    "n_completed": 2108,
+    "clean_rate": 0.8088235294117647,
+    "n_invoice_before_po": 21,
+    "invoice_before_po_rate": 0.009641873278236915,
+    "invoice_before_po_value_share": 0.023716050164708964,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": 0.0,
+    "n_rework": 426,
+    "rework_rate": 0.19559228650137742,
+    "n_sod_conflict_items": 46,
+    "sod_item_share": 0.021120293847566574,
+    "median_days": 84.71875,
+    "p90_days": 125.77058823529411
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 527,
+    "value_units": 764487.0,
+    "n_completed": 43,
+    "clean_rate": 0.9534883720930233,
+    "n_invoice_before_po": 2,
+    "invoice_before_po_rate": 0.003795066413662239,
+    "invoice_before_po_value_share": 0.0018953886724038472,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": 0.0,
+    "n_rework": 110,
+    "rework_rate": 0.20872865275142316,
+    "n_sod_conflict_items": 0,
+    "sod_item_share": 0.0,
+    "median_days": 58.638888888888886,
+    "p90_days": 65.71333333333334
+   },
+   "open": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-08"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 3466,
+    "value_units": 5295270.0,
+    "n_completed": 2775,
+    "clean_rate": 0.609009009009009,
+    "n_invoice_before_po": 23,
+    "invoice_before_po_rate": 0.006635891517599538,
+    "invoice_before_po_value_share": 0.05813962271989908,
+    "n_paid_before_goods_receipt": 1,
+    "paid_before_goods_receipt_rate": 0.00036036036036036037,
+    "n_rework": 854,
+    "rework_rate": 0.2463935372186959,
+    "n_sod_conflict_items": 859,
+    "sod_item_share": 0.24783612233121755,
+    "median_days": 59.12352941176471,
+    "p90_days": 106.0625
+   },
+   "open": [
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-09"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 1587,
+    "value_units": 2699142.0,
+    "n_completed": 1397,
+    "clean_rate": 0.6406585540443808,
+    "n_invoice_before_po": 11,
+    "invoice_before_po_rate": 0.006931316950220542,
+    "invoice_before_po_value_share": 0.0924641978821418,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": 0.0,
+    "n_rework": 415,
+    "rework_rate": 0.26149968494013864,
+    "n_sod_conflict_items": 325,
+    "sod_item_share": 0.20478890989287965,
+    "median_days": 61.72222222222222,
+    "p90_days": 114.14999999999999
+   },
+   "open": [
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-09"
+   ]
+  },
+  {
+   "flows": [
+    "3-way, invoice after GR"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 459,
+    "value_units": 593071.0,
+    "n_completed": 170,
+    "clean_rate": 0.5647058823529412,
+    "n_invoice_before_po": 3,
+    "invoice_before_po_rate": 0.006535947712418301,
+    "invoice_before_po_value_share": 0.006503437193860432,
+    "n_paid_before_goods_receipt": 1,
+    "paid_before_goods_receipt_rate": 0.0058823529411764705,
+    "n_rework": 99,
+    "rework_rate": 0.21568627450980393,
+    "n_sod_conflict_items": 127,
+    "sod_item_share": 0.2766884531590414,
+    "median_days": 53.8,
+    "p90_days": 64.52631578947368
+   },
+   "open": [
+    "2018-10",
+    "2018-11",
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-09"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [],
+   "months": null,
+   "kpis": {
+    "n_items": 15540,
+    "value_units": 13187005.0,
+    "n_completed": 303,
+    "clean_rate": 0.132013201320132,
+    "n_invoice_before_po": 605,
+    "invoice_before_po_rate": 0.5806142034548945,
+    "invoice_before_po_value_share": 0.7106357357110277,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 1979,
+    "rework_rate": 0.12734877734877734,
+    "n_sod_conflict_items": 57,
+    "sod_item_share": 0.003667953667953668,
+    "median_days": 7.060975609756097,
+    "p90_days": 37.849999999999994
+   },
+   "open": [
+    "2018-03",
+    "2018-04",
+    "2018-10",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-02"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 6838,
+    "value_units": 6217231.0,
+    "n_completed": 70,
+    "clean_rate": 0.12857142857142856,
+    "n_invoice_before_po": 257,
+    "invoice_before_po_rate": 0.9244604316546763,
+    "invoice_before_po_value_share": 0.948714950433722,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 874,
+    "rework_rate": 0.12781515062883883,
+    "n_sod_conflict_items": 18,
+    "sod_item_share": 0.0026323486399532025,
+    "median_days": 8.0,
+    "p90_days": 58.0
+   },
+   "open": [
+    "2018-03",
+    "2018-04",
+    "2018-10",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-02"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 2684,
+    "value_units": 4076596.0,
+    "n_completed": 119,
+    "clean_rate": 0.06722689075630252,
+    "n_invoice_before_po": 229,
+    "invoice_before_po_rate": 0.4481409001956947,
+    "invoice_before_po_value_share": 0.49036352878725287,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 336,
+    "rework_rate": 0.12518628912071536,
+    "n_sod_conflict_items": 5,
+    "sod_item_share": 0.0018628912071535022,
+    "median_days": 6.395833333333333,
+    "p90_days": 21.35
+   },
+   "open": [
+    "2018-03",
+    "2018-04",
+    "2018-10",
+    "2018-12",
+    "2019-01"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-02"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 8564,
+    "value_units": 0.0,
+    "n_completed": 0,
+    "clean_rate": null,
+    "n_invoice_before_po": 0,
+    "invoice_before_po_rate": null,
+    "invoice_before_po_value_share": null,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 1021,
+    "rework_rate": 0.11921999065857077,
+    "n_sod_conflict_items": 1,
+    "sod_item_share": 0.00011676786548341896,
+    "median_days": null,
+    "p90_days": null
+   },
+   "open": [],
+   "settled": [
+    "2018-01",
+    "2018-12"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 3958,
+    "value_units": 0.0,
+    "n_completed": 0,
+    "clean_rate": null,
+    "n_invoice_before_po": 0,
+    "invoice_before_po_rate": null,
+    "invoice_before_po_value_share": null,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 451,
+    "rework_rate": 0.11394643759474482,
+    "n_sod_conflict_items": 1,
+    "sod_item_share": 0.00025265285497726126,
+    "median_days": null,
+    "p90_days": null
+   },
+   "open": [],
+   "settled": [
+    "2018-01",
+    "2018-12"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Packaging"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 1198,
+    "value_units": 0.0,
+    "n_completed": 0,
+    "clean_rate": null,
+    "n_invoice_before_po": 0,
+    "invoice_before_po_rate": null,
+    "invoice_before_po_value_share": null,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 207,
+    "rework_rate": 0.17278797996661102,
+    "n_sod_conflict_items": 0,
+    "sod_item_share": 0.0,
+    "median_days": null,
+    "p90_days": null
+   },
+   "open": [],
+   "settled": [
+    "2018-01",
+    "2018-12"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": null,
+   "kpis": {
+    "n_items": 210,
+    "value_units": 145613.0,
+    "n_completed": 1,
+    "clean_rate": 0.0,
+    "n_invoice_before_po": 1,
+    "invoice_before_po_rate": 0.16666666666666666,
+    "invoice_before_po_value_share": 0.12774271527954234,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 31,
+    "rework_rate": 0.14761904761904762,
+    "n_sod_conflict_items": 1,
+    "sod_item_share": 0.004761904761904762,
+    "median_days": 5.5,
+    "p90_days": 5.9
+   },
+   "open": [
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-11"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-02",
+    "2018-06"
+   ],
+   "kpis": {
+    "n_items": 5,
+    "value_units": 0.0,
+    "n_completed": 0,
+    "clean_rate": null,
+    "n_invoice_before_po": 0,
+    "invoice_before_po_rate": null,
+    "invoice_before_po_value_share": null,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 1,
+    "rework_rate": 0.2,
+    "n_sod_conflict_items": 0,
+    "sod_item_share": 0.0,
+    "median_days": null,
+    "p90_days": null
+   },
+   "open": [
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-11"
+   ]
+  },
+  {
+   "flows": [
+    "2-way",
+    "Consignment"
+   ],
+   "areas": [
+    "Trading & End Products",
+    "Sales"
+   ],
+   "months": [
+    "2018-11",
+    "2019-01"
+   ],
+   "kpis": {
+    "n_items": 193,
+    "value_units": 127012.0,
+    "n_completed": 0,
+    "clean_rate": null,
+    "n_invoice_before_po": 0,
+    "invoice_before_po_rate": 0.0,
+    "invoice_before_po_value_share": 0.0,
+    "n_paid_before_goods_receipt": 0,
+    "paid_before_goods_receipt_rate": null,
+    "n_rework": 22,
+    "rework_rate": 0.11398963730569948,
+    "n_sod_conflict_items": 0,
+    "sod_item_share": 0.0,
+    "median_days": null,
+    "p90_days": null
+   },
+   "open": [
+    "2018-12"
+   ],
+   "settled": [
+    "2018-01",
+    "2018-11"
+   ]
+  }
+ ],
+ "drivers": {
+  "not_clean": [
+   [
+    "Trading & End Products",
+    "3-way, invoice before GR",
+    6759,
+    16531,
+    3820.22358695593
+   ],
+   [
+    "Sales",
+    "3-way, invoice after GR",
+    936,
+    2291,
+    528.7205394541186
+   ],
+   [
+    "Logistics",
+    "3-way, invoice after GR",
+    801,
+    1616,
+    513.7177615704302
+   ],
+   [
+    "Latex & Monomers",
+    "3-way, invoice before GR",
+    808,
+    2743,
+    320.36684405178846
+   ],
+   [
+    "Enterprise Services",
+    "3-way, invoice before GR",
+    291,
+    319,
+    234.2902016961431
+   ],
+   [
+    "(blank)",
+    "3-way, invoice before GR",
+    475,
+    1417,
+    223.09472038694287
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice before GR",
+    1064,
+    5138,
+    150.59892261687537
+   ],
+   [
+    "Real Estate",
+    "2-way",
+    189,
+    223,
+    149.3564732860185
+   ],
+   [
+    "Marketing",
+    "3-way, invoice after GR",
+    187,
+    262,
+    140.42330045263162
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice after GR",
+    142,
+    151,
+    115.15617697842511
+   ],
+   [
+    "Specialty Resins",
+    "3-way, invoice before GR",
+    379,
+    1518,
+    109.13958048509477
+   ],
+   [
+    "Titanium Dioxides",
+    "3-way, invoice before GR",
+    207,
+    570,
+    105.66901243511462
+   ]
+  ],
+  "rework": [
+   [
+    "Trading & End Products",
+    "3-way, invoice before GR",
+    7114,
+    21409,
+    3439.998962828736
+   ],
+   [
+    "(blank)",
+    "3-way, invoice before GR",
+    1169,
+    2935,
+    665.3243008035097
+   ],
+   [
+    "Latex & Monomers",
+    "3-way, invoice before GR",
+    1006,
+    3436,
+    416.34763119620425
+   ],
+   [
+    "Sales",
+    "3-way, invoice after GR",
+    684,
+    2598,
+    238.15691089864333
+   ],
+   [
+    "Pigments & Colorants",
+    "3-way, invoice before GR",
+    570,
+    2306,
+    174.26706563982742
+   ],
+   [
+    "Packaging",
+    "3-way, invoice after GR",
+    898,
+    4332,
+    154.5849645931189
+   ],
+   [
+    "Specialty Resins",
+    "3-way, invoice before GR",
+    471,
+    1860,
+    151.80517870341674
+   ],
+   [
+    "Additives",
+    "3-way, invoice before GR",
+    2795,
+    15497,
+    135.557986218736
+   ],
+   [
+    "Titanium Dioxides",
+    "3-way, invoice before GR",
+    292,
+    920,
+    134.11869054147493
+   ],
+   [
+    "Solvents",
+    "3-way, invoice before GR",
+    444,
+    2125,
+    79.32849717460243
+   ],
+   [
+    "Latex & Monomers",
+    "3-way, invoice after GR",
+    131,
+    385,
+    64.93010419398679
+   ],
+   [
+    "(blank)",
+    "3-way, invoice after GR",
+    106,
+    296,
+    55.20340478290933
+   ]
+  ],
+  "invoice_before_po": [
+   [
+    "Trading & End Products",
+    "3-way, invoice before GR",
+    1460,
+    21409,
+    1133.2876895440822
+   ],
+   [
+    "Real Estate",
+    "2-way",
+    305,
+    581,
+    296.13364228245655
+   ],
+   [
+    "Others",
+    "2-way",
+    209,
+    241,
+    205.32221650614807
+   ],
+   [
+    "Logistics",
+    "3-way, invoice after GR",
+    213,
+    4600,
+    142.80164285593807
+   ],
+   [
+    "Others",
+    "3-way, invoice before GR",
+    156,
+    2119,
+    123.66297417646365
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice before GR",
+    152,
+    6262,
+    56.43867120954003
+   ],
+   [
+    "Enterprise Services",
+    "2-way",
+    40,
+    122,
+    38.1382174844401
+   ],
+   [
+    "CAPEX & SOCS",
+    "2-way",
+    25,
+    44,
+    24.328537453404625
+   ],
+   [
+    "Logistics",
+    "3-way, invoice before GR",
+    34,
+    640,
+    24.233272049521815
+   ],
+   [
+    "Others",
+    "3-way, invoice after GR",
+    20,
+    243,
+    16.291695481302817
+   ],
+   [
+    "Energy",
+    "2-way",
+    15,
+    15,
+    14.771092313660668
+   ],
+   [
+    "Workforce Services",
+    "3-way, invoice after GR",
+    12,
+    102,
+    10.44342773289254
+   ]
+  ],
+  "sod": [
+   [
+    "Trading & End Products",
+    "3-way, invoice before GR",
+    1765,
+    21409,
+    959.0763731591203
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice before GR",
+    1064,
+    6262,
+    828.2723269990383
+   ],
+   [
+    "Logistics",
+    "3-way, invoice after GR",
+    919,
+    4600,
+    745.836905812133
+   ],
+   [
+    "Sales",
+    "3-way, invoice after GR",
+    564,
+    2598,
+    466.2004959347655
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice after GR",
+    424,
+    462,
+    406.60840227939246
+   ],
+   [
+    "Trading & End Products",
+    "3-way, invoice after GR",
+    295,
+    868,
+    262.3248770097677
+   ],
+   [
+    "Enterprise Services",
+    "3-way, invoice before GR",
+    275,
+    371,
+    261.0340200122394
+   ],
+   [
+    "Marketing",
+    "3-way, invoice after GR",
+    228,
+    450,
+    211.06013209031735
+   ],
+   [
+    "Others",
+    "3-way, invoice before GR",
+    198,
+    2119,
+    118.23204422084991
+   ],
+   [
+    "Workforce Services",
+    "3-way, invoice after GR",
+    79,
+    102,
+    75.1602966071386
+   ],
+   [
+    "Enterprise Services",
+    "3-way, invoice after GR",
+    57,
+    170,
+    50.600494345231
+   ],
+   [
+    "Latex & Monomers",
+    "3-way, invoice after GR",
+    47,
+    385,
+    32.50700189949373
+   ]
+  ],
+  "paid_before_gr": [
+   [
+    "Trading & End Products",
+    "3-way, invoice before GR",
+    278,
+    16531,
+    218.92528233946206
+   ],
+   [
+    "CAPEX & SOCS",
+    "3-way, invoice before GR",
+    71,
+    5138,
+    52.63898739702111
+   ],
+   [
+    "Enterprise Services",
+    "3-way, invoice before GR",
+    4,
+    319,
+    2.860030552676087
+   ],
+   [
+    "Marketing",
+    "3-way, invoice before GR",
+    6,
+    1042,
+    2.2763380435375637
+   ]
+  ]
+ },
+ "findings": [
+  {
+   "id": "segment|Trading & End Products|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Trading & End Products",
+   "flow": "3-way, invoice before GR",
+   "extra": 4720.330611842906,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 5778,
+     "base": 15639,
+     "rate": 0.36946096297717246,
+     "rest_rate": 0.16372780252829672,
+     "ratio": 2.256556047732451,
+     "extra": 2931.409499445723
+    },
+    {
+     "issue": "invoice_before_po",
+     "cases": 1084,
+     "base": 15639,
+     "rate": 0.06931389475030372,
+     "rest_rate": 0.009897162813326846,
+     "ratio": 7.003410579137927,
+     "extra": 841.5078101423209
+    },
+    {
+     "issue": "sod",
+     "cases": 1381,
+     "base": 15639,
+     "rate": 0.0883048788285696,
+     "rest_rate": 0.034012204709670174,
+     "ratio": 2.5962703559602893,
+     "extra": 773.5945936727211
+    },
+    {
+     "issue": "paid_before_gr",
+     "cases": 220,
+     "base": 13654,
+     "rate": 0.016112494507104145,
+     "rest_rate": 0.002130922127754541,
+     "ratio": 7.561277954386201,
+     "extra": 173.8187085821409
+    }
+   ]
+  },
+  {
+   "id": "person|SOD-1",
+   "kind": "person",
+   "rule_id": "SOD-1",
+   "person": "user_000",
+   "cases": 1320,
+   "base": 5145,
+   "n_people": 47,
+   "share": 0.2565597667638484,
+   "extra": 1320.0
+  },
+  {
+   "id": "vendor|vendorID_0550",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0550",
+   "cases": 1215,
+   "base": 1263,
+   "rate": 0.9619952494061758,
+   "share": 0.3357281016855485,
+   "extra": 1195.7259728102283
+  },
+  {
+   "id": "person|SOD-3",
+   "kind": "person",
+   "rule_id": "SOD-3",
+   "person": "user_015",
+   "cases": 1074,
+   "base": 1424,
+   "n_people": 2,
+   "share": 0.7542134831460674,
+   "extra": 1074.0
+  },
+  {
+   "id": "person|SOD-4",
+   "kind": "person",
+   "rule_id": "SOD-4",
+   "person": "user_015",
+   "cases": 781,
+   "base": 2503,
+   "n_people": 15,
+   "share": 0.3120255693168198,
+   "extra": 781.0
+  },
+  {
+   "id": "segment|CAPEX & SOCS|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "CAPEX & SOCS",
+   "flow": "3-way, invoice before GR",
+   "extra": 680.9345442205533,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 762,
+     "base": 4278,
+     "rate": 0.17812061711079943,
+     "rest_rate": 0.035367395572957636,
+     "ratio": 5.036294423867409,
+     "extra": 595.8461328558028
+    },
+    {
+     "issue": "paid_before_gr",
+     "cases": 57,
+     "base": 3719,
+     "rate": 0.015326700726001613,
+     "rest_rate": 0.0030838069899625105,
+     "ratio": 4.970058364835582,
+     "extra": 44.42139865365329
+    },
+    {
+     "issue": "invoice_before_po",
+     "cases": 107,
+     "base": 4278,
+     "rate": 0.02501168770453483,
+     "rest_rate": 0.015253649228024089,
+     "ratio": 1.6397182949889277,
+     "extra": 40.66701271109716
+    }
+   ]
+  },
+  {
+   "id": "segment|Logistics|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice after GR",
+   "extra": 608.4004982552981,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 608,
+     "base": 2992,
+     "rate": 0.20320855614973263,
+     "rest_rate": 0.03599498013451852,
+     "ratio": 5.645469323508791,
+     "extra": 491.79327477900006
+    },
+    {
+     "issue": "invoice_before_po",
+     "cases": 163,
+     "base": 2992,
+     "rate": 0.05447860962566845,
+     "rest_rate": 0.014788862253365296,
+     "ratio": 3.6837593516209477,
+     "extra": 116.60722347629797
+    }
+   ]
+  },
+  {
+   "id": "person|SOD-2",
+   "kind": "person",
+   "rule_id": "SOD-2",
+   "person": "user_045",
+   "cases": 429,
+   "base": 949,
+   "n_people": 15,
+   "share": 0.4520547945205479,
+   "extra": 429.0
+  },
+  {
+   "id": "segment|(blank)|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "(blank)",
+   "flow": "3-way, invoice before GR",
+   "extra": 298.72207725761064,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 551,
+     "base": 1386,
+     "rate": 0.39754689754689754,
+     "rest_rate": 0.18030701528200369,
+     "ratio": 2.2048332225184164,
+     "extra": 298.72207725761064
+    }
+   ]
+  },
+  {
+   "id": "segment|Latex & Monomers|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Latex & Monomers",
+   "flow": "3-way, invoice before GR",
+   "extra": 293.4402717375856,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 719,
+     "base": 2338,
+     "rate": 0.3075278015397776,
+     "rest_rate": 0.18032805775291386,
+     "ratio": 1.7053796584508956,
+     "extra": 293.4402717375856
+    }
+   ]
+  },
+  {
+   "id": "segment|CAPEX & SOCS|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "CAPEX & SOCS",
+   "flow": "3-way, invoice after GR",
+   "extra": 283.6879906767858,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 296,
+     "base": 317,
+     "rate": 0.9337539432176656,
+     "rest_rate": 0.0372235004670023,
+     "ratio": 25.08506538887752,
+     "extra": 283.6879906767858
+    }
+   ]
+  },
+  {
+   "id": "segment|Sales|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Sales",
+   "flow": "3-way, invoice after GR",
+   "extra": 263.1573974588556,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 334,
+     "base": 1824,
+     "rate": 0.18311403508771928,
+     "rest_rate": 0.037327451014183055,
+     "ratio": 4.905613164374463,
+     "extra": 263.1573974588556
+    }
+   ]
+  },
+  {
+   "id": "segment|Others|2-way",
+   "kind": "segment",
+   "spend_area": "Others",
+   "flow": "2-way",
+   "extra": 193.88337296749194,
+   "checks": [
+    {
+     "issue": "invoice_before_po",
+     "cases": 197,
+     "base": 201,
+     "rate": 0.9800995024875622,
+     "rest_rate": 0.014333971875925333,
+     "ratio": 68.37598894230365,
+     "extra": 193.88337296749194
+    }
+   ]
+  },
+  {
+   "id": "segment|Marketing|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Marketing",
+   "flow": "3-way, invoice after GR",
+   "extra": 185.27637076831246,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 151,
+     "base": 284,
+     "rate": 0.5316901408450704,
+     "rest_rate": 0.038042147579161946,
+     "ratio": 13.976343994215252,
+     "extra": 139.9696824990762
+    },
+    {
+     "issue": "rework",
+     "cases": 97,
+     "base": 284,
+     "rate": 0.3415492957746479,
+     "rest_rate": 0.18176072337590607,
+     "ratio": 1.8791149673644132,
+     "extra": 45.30668826923623
+    }
+   ]
+  },
+  {
+   "id": "segment|Enterprise Services|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Enterprise Services",
+   "flow": "3-way, invoice before GR",
+   "extra": 182.4455700520167,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 192,
+     "base": 246,
+     "rate": 0.7804878048780488,
+     "rest_rate": 0.037800511217757134,
+     "ratio": 20.647546282691742,
+     "extra": 182.4455700520167
+    }
+   ]
+  },
+  {
+   "id": "segment|Others|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Others",
+   "flow": "3-way, invoice before GR",
+   "extra": 180.9612170234276,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 153,
+     "base": 1528,
+     "rate": 0.10013089005235602,
+     "rest_rate": 0.038302069653681395,
+     "ratio": 2.6142422839736015,
+     "extra": 93.65378471333959
+    },
+    {
+     "issue": "invoice_before_po",
+     "cases": 111,
+     "base": 1528,
+     "rate": 0.07264397905759162,
+     "rest_rate": 0.014973744167062637,
+     "ratio": 4.85142381538645,
+     "extra": 87.307432310088
+    }
+   ]
+  },
+  {
+   "id": "segment|Trading & End Products|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Trading & End Products",
+   "flow": "3-way, invoice after GR",
+   "extra": 178.774190614252,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 202,
+     "base": 598,
+     "rate": 0.3377926421404682,
+     "rest_rate": 0.037819368308167955,
+     "ratio": 8.931736759535305,
+     "extra": 178.774190614252
+    }
+   ]
+  },
+  {
+   "id": "vendor|vendorID_0108",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0108",
+   "cases": 217,
+   "base": 3902,
+   "rate": 0.05561250640697078,
+   "share": 0.059961315280464215,
+   "extra": 157.45348052692833
+  },
+  {
+   "id": "segment|Titanium Dioxides|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Titanium Dioxides",
+   "flow": "3-way, invoice before GR",
+   "extra": 139.04746880418406,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 261,
+     "base": 670,
+     "rate": 0.3895522388059702,
+     "rest_rate": 0.18122521185836163,
+     "ratio": 2.149547708132512,
+     "extra": 139.04746880418406
+    }
+   ]
+  },
+  {
+   "id": "vendor|vendorID_0246",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0246",
+   "cases": 179,
+   "base": 3182,
+   "rate": 0.0562539283469516,
+   "share": 0.04946117712075159,
+   "extra": 130.44104947121627
+  },
+  {
+   "id": "month|Logistics|3-way, invoice after GR|rework|2018-01",
+   "kind": "month",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice after GR",
+   "issue": "rework",
+   "month": "2018-01",
+   "cases": 193,
+   "base": 551,
+   "rate": 0.3502722323049002,
+   "usual_rate": 0.13135026737967914,
+   "ratio": 2.6667036108301816,
+   "extra": 120.62600267379679
+  },
+  {
+   "id": "segment|Specialty Resins|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Specialty Resins",
+   "flow": "3-way, invoice before GR",
+   "extra": 119.1081720246724,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 351,
+     "base": 1274,
+     "rate": 0.2755102040816326,
+     "rest_rate": 0.1813366469870756,
+     "ratio": 1.519329979125891,
+     "extra": 119.1081720246724
+    }
+   ]
+  },
+  {
+   "id": "vendor|vendorID_0660",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0660",
+   "cases": 110,
+   "base": 157,
+   "rate": 0.7006369426751592,
+   "share": 0.030395136778115502,
+   "extra": 107.60409954964832
+  },
+  {
+   "id": "segment|Real Estate|2-way",
+   "kind": "segment",
+   "spend_area": "Real Estate",
+   "flow": "2-way",
+   "extra": 101.64314771671033,
+   "checks": [
+    {
+     "issue": "invoice_before_po",
+     "cases": 104,
+     "base": 152,
+     "rate": 0.6842105263157895,
+     "rest_rate": 0.014891560442215913,
+     "ratio": 45.94619408561973,
+     "extra": 101.64314771671033
+    }
+   ]
+  },
+  {
+   "id": "segment|Latex & Monomers|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Latex & Monomers",
+   "flow": "3-way, invoice after GR",
+   "extra": 95.30092947898012,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 116,
+     "base": 302,
+     "rate": 0.3841059602649007,
+     "rest_rate": 0.1816711559597501,
+     "ratio": 2.1142924876307867,
+     "extra": 61.03035161024416
+    },
+    {
+     "issue": "sod",
+     "cases": 46,
+     "base": 302,
+     "rate": 0.152317880794702,
+     "rest_rate": 0.03864398672004465,
+     "ratio": 3.9415674655455426,
+     "extra": 34.27057786873597
+    }
+   ]
+  },
+  {
+   "id": "month|Packaging|3-way, invoice after GR|rework|2018-01",
+   "kind": "month",
+   "spend_area": "Packaging",
+   "flow": "3-way, invoice after GR",
+   "issue": "rework",
+   "month": "2018-01",
+   "cases": 169,
+   "base": 449,
+   "rate": 0.37639198218262804,
+   "usual_rate": 0.21569839307787392,
+   "ratio": 1.7449920549326423,
+   "extra": 72.15142150803462
+  },
+  {
+   "id": "vendor|vendorID_0524",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0524",
+   "cases": 81,
+   "base": 1910,
+   "rate": 0.042408376963350786,
+   "share": 0.02238187344570323,
+   "extra": 51.85242127279167
+  },
+  {
+   "id": "vendor|vendorID_0411",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0411",
+   "cases": 54,
+   "base": 208,
+   "rate": 0.25961538461538464,
+   "share": 0.014921248963802156,
+   "extra": 50.82581341609459
+  },
+  {
+   "id": "vendor|vendorID_1690",
+   "kind": "vendor",
+   "vendor_id": "vendorID_1690",
+   "cases": 51,
+   "base": 57,
+   "rate": 0.8947368421052632,
+   "share": 0.014092290688035369,
+   "extra": 50.13015079191054
+  },
+  {
+   "id": "vendor|vendorID_0539",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0539",
+   "cases": 46,
+   "base": 71,
+   "rate": 0.647887323943662,
+   "share": 0.012710693561757391,
+   "extra": 44.916503617993826
+  },
+  {
+   "id": "month|Sales|3-way, invoice after GR|sod|2018-07",
+   "kind": "month",
+   "spend_area": "Sales",
+   "flow": "3-way, invoice after GR",
+   "issue": "sod",
+   "month": "2018-07",
+   "cases": 81,
+   "base": 230,
+   "rate": 0.3521739130434783,
+   "usual_rate": 0.18311403508771928,
+   "ratio": 1.923249153866181,
+   "extra": 38.88377192982456
+  },
+  {
+   "id": "vendor|vendorID_0167",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0167",
+   "cases": 60,
+   "base": 1621,
+   "rate": 0.03701418877236274,
+   "share": 0.01657916551533573,
+   "extra": 35.26270936292948
+  },
+  {
+   "id": "segment|(blank)|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "(blank)",
+   "flow": "3-way, invoice after GR",
+   "extra": 32.69057730024729,
+   "checks": [
+    {
+     "issue": "rework",
+     "cases": 66,
+     "base": 183,
+     "rate": 0.36065573770491804,
+     "rest_rate": 0.18183266750890612,
+     "ratio": 1.9834485334559215,
+     "extra": 32.69057730024729
+    }
+   ]
+  },
+  {
+   "id": "vendor|vendorID_0421",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0421",
+   "cases": 34,
+   "base": 203,
+   "rate": 0.16748768472906403,
+   "share": 0.009394860458690245,
+   "extra": 30.902115978207704
+  },
+  {
+   "id": "vendor|vendorID_0540",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0540",
+   "cases": 31,
+   "base": 51,
+   "rate": 0.6078431372549019,
+   "share": 0.00856590218292346,
+   "extra": 30.22171386644627
+  },
+  {
+   "id": "vendor|vendorID_0537",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0537",
+   "cases": 29,
+   "base": 48,
+   "rate": 0.6041666666666666,
+   "share": 0.00801326333241227,
+   "extra": 28.267495403714136
+  },
+  {
+   "id": "vendor|vendorID_0534",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0534",
+   "cases": 28,
+   "base": 51,
+   "rate": 0.5490196078431373,
+   "share": 0.007736943907156673,
+   "extra": 27.22171386644627
+  },
+  {
+   "id": "vendor|vendorID_0467",
+   "kind": "vendor",
+   "vendor_id": "vendorID_0467",
+   "cases": 22,
+   "base": 74,
+   "rate": 0.2972972972972973,
+   "share": 0.0060790273556231,
+   "extra": 20.87072208072596
+  },
+  {
+   "id": "segment|Logistics|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice before GR",
+   "extra": 20.301577721176713,
+   "checks": [
+    {
+     "issue": "invoice_before_po",
+     "cases": 27,
+     "base": 432,
+     "rate": 0.0625,
+     "rest_rate": 0.015382753403933434,
+     "ratio": 4.062991738788355,
+     "extra": 20.301577721176713
+    }
+   ]
+  },
+  {
+   "id": "vendor|vendorID_1687",
+   "kind": "vendor",
+   "vendor_id": "vendorID_1687",
+   "cases": 21,
+   "base": 46,
+   "rate": 0.45652173913043476,
+   "share": 0.005802707930367505,
+   "extra": 20.298016428559382
+  }
+ ],
+ "findings_filtered": [
+  {
+   "id": "segment|Logistics|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice after GR",
+   "extra": 612.1825904042357,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 608,
+     "base": 2992,
+     "rate": 0.20320855614973263,
+     "rest_rate": 0.032109184413529376,
+     "ratio": 6.328673862675553,
+     "extra": 480.3434722537273
+    },
+    {
+     "issue": "invoice_before_po",
+     "cases": 163,
+     "base": 2992,
+     "rate": 0.05447860962566845,
+     "rest_rate": 0.007516979141481856,
+     "ratio": 7.247407316196016,
+     "extra": 131.83911815050837
+    }
+   ]
+  },
+  {
+   "id": "segment|Sales|3-way, invoice after GR",
+   "kind": "segment",
+   "spend_area": "Sales",
+   "flow": "3-way, invoice after GR",
+   "extra": 497.48353370589564,
+   "checks": [
+    {
+     "issue": "sod",
+     "cases": 334,
+     "base": 1824,
+     "rate": 0.18311403508771928,
+     "rest_rate": 0.03717671259294178,
+     "ratio": 4.925503690783153,
+     "extra": 256.17730394077495
+    },
+    {
+     "issue": "rework",
+     "cases": 475,
+     "base": 1824,
+     "rate": 0.2604166666666667,
+     "rest_rate": 0.12295099530737749,
+     "ratio": 2.118052529917509,
+     "extra": 241.30622976512072
+    }
+   ]
+  },
+  {
+   "id": "month|Logistics|3-way, invoice after GR|rework|2018-01",
+   "kind": "month",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice after GR",
+   "issue": "rework",
+   "month": "2018-01",
+   "cases": 193,
+   "base": 551,
+   "rate": 0.3502722323049002,
+   "usual_rate": 0.13135026737967914,
+   "ratio": 2.6667036108301816,
+   "extra": 120.62600267379679
+  },
+  {
+   "id": "month|Sales|3-way, invoice after GR|sod|2018-07",
+   "kind": "month",
+   "spend_area": "Sales",
+   "flow": "3-way, invoice after GR",
+   "issue": "sod",
+   "month": "2018-07",
+   "cases": 81,
+   "base": 230,
+   "rate": 0.3521739130434783,
+   "usual_rate": 0.18311403508771928,
+   "ratio": 1.923249153866181,
+   "extra": 38.88377192982456
+  },
+  {
+   "id": "segment|Logistics|3-way, invoice before GR",
+   "kind": "segment",
+   "spend_area": "Logistics",
+   "flow": "3-way, invoice before GR",
+   "extra": 22.50083524098249,
+   "checks": [
+    {
+     "issue": "invoice_before_po",
+     "cases": 27,
+     "base": 432,
+     "rate": 0.0625,
+     "rest_rate": 0.009946521838649936,
+     "ratio": 6.283603556485356,
+     "extra": 22.50083524098249
+    }
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "n_vendors": 1,
+   "adoption": 0.0,
+   "share_of_cases_at_these_vendors": 0.3357281016855485,
+   "items_today": 3619,
+   "items_avoided": 0.0,
+   "items_after": 3619.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01526051242262216
+  },
+  {
+   "n_vendors": 1,
+   "adoption": 0.5,
+   "share_of_cases_at_these_vendors": 0.3357281016855485,
+   "items_today": 3619,
+   "items_avoided": 607.5,
+   "items_after": 3011.5,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.012698820989424325
+  },
+  {
+   "n_vendors": 1,
+   "adoption": 1.0,
+   "share_of_cases_at_these_vendors": 0.3357281016855485,
+   "items_today": 3619,
+   "items_avoided": 1215.0,
+   "items_after": 2404.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.010137129556226492
+  },
+  {
+   "n_vendors": 3,
+   "adoption": 0.0,
+   "share_of_cases_at_these_vendors": 0.4451505940867643,
+   "items_today": 3619,
+   "items_avoided": 0.0,
+   "items_after": 3619.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01526051242262216
+  },
+  {
+   "n_vendors": 3,
+   "adoption": 0.5,
+   "share_of_cases_at_these_vendors": 0.4451505940867643,
+   "items_today": 3619,
+   "items_avoided": 805.5,
+   "items_after": 2813.5,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01186389933712281
+  },
+  {
+   "n_vendors": 3,
+   "adoption": 1.0,
+   "share_of_cases_at_these_vendors": 0.4451505940867643,
+   "items_today": 3619,
+   "items_avoided": 1611.0,
+   "items_after": 2008.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.008467286251623459
+  },
+  {
+   "n_vendors": 5,
+   "adoption": 0.0,
+   "share_of_cases_at_these_vendors": 0.497927604310583,
+   "items_today": 3619,
+   "items_avoided": 0.0,
+   "items_after": 3619.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01526051242262216
+  },
+  {
+   "n_vendors": 5,
+   "adoption": 0.5,
+   "share_of_cases_at_these_vendors": 0.497927604310583,
+   "items_today": 3619,
+   "items_avoided": 901.0,
+   "items_after": 2718.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.011461197227048088
+  },
+  {
+   "n_vendors": 5,
+   "adoption": 1.0,
+   "share_of_cases_at_these_vendors": 0.497927604310583,
+   "items_today": 3619,
+   "items_avoided": 1802.0,
+   "items_after": 1817.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.007661882031474016
+  },
+  {
+   "n_vendors": 10,
+   "adoption": 0.0,
+   "share_of_cases_at_these_vendors": 0.5656258634982039,
+   "items_today": 3619,
+   "items_avoided": 0.0,
+   "items_after": 3619.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01526051242262216
+  },
+  {
+   "n_vendors": 10,
+   "adoption": 0.5,
+   "share_of_cases_at_these_vendors": 0.5656258634982039,
+   "items_today": 3619,
+   "items_avoided": 1023.4999999999999,
+   "items_after": 2595.5,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.010944642164386797
+  },
+  {
+   "n_vendors": 10,
+   "adoption": 1.0,
+   "share_of_cases_at_these_vendors": 0.5656258634982039,
+   "items_today": 3619,
+   "items_avoided": 2046.9999999999998,
+   "items_after": 1572.0000000000002,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.006628771906151434
+  },
+  {
+   "n_vendors": 25,
+   "adoption": 0.0,
+   "share_of_cases_at_these_vendors": 0.6592981486598508,
+   "items_today": 3619,
+   "items_avoided": 0.0,
+   "items_after": 3619.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.01526051242262216
+  },
+  {
+   "n_vendors": 25,
+   "adoption": 0.5,
+   "share_of_cases_at_these_vendors": 0.6592981486598508,
+   "items_today": 3619,
+   "items_avoided": 1193.0,
+   "items_after": 2426.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.010229898628704437
+  },
+  {
+   "n_vendors": 25,
+   "adoption": 1.0,
+   "share_of_cases_at_these_vendors": 0.6592981486598508,
+   "items_today": 3619,
+   "items_avoided": 2386.0,
+   "items_after": 1233.0,
+   "rate_today": 0.01526051242262216,
+   "rate_after": 0.005199284834786716
+  }
+ ],
+ "tools": {
+  "get_kpis": {
+   "filters": {
+    "flows": [],
+    "spend_areas": [],
+    "months": "all"
+   },
+   "n_items": 251646,
+   "n_paid_items": 183593,
+   "straight_through_rate": 0.8222,
+   "invoice_before_order_rate": 0.0153,
+   "invoice_before_order_value_share": 0.0418,
+   "paid_before_goods_receipt_rate": 0.0036,
+   "rework_rate": 0.1716,
+   "sod_conflict_item_share": 0.0376,
+   "median_days_order_to_payment": 77.0,
+   "p90_days_order_to_payment": 126.2,
+   "caveats": [
+    "Order months 2018-09 to 2019-01 were still open when the log ended: many items were not yet paid or reworked, so times and rates there look better than they will end up. Pass settled_only=true to leave them out."
+   ],
+   "source": "BPI Challenge 2019 event log (van Dongen, 4TU.ResearchData), CC BY 4.0. Values are anonymised by a fixed factor: shares are meaningful, amounts are not."
+  },
+  "get_kpis_settled": {
+   "filters": {
+    "flows": [],
+    "spend_areas": [
+     "Packaging"
+    ],
+    "months": [
+     "2018-01",
+     "2018-08"
+    ]
+   },
+   "n_items": 78012,
+   "n_paid_items": 68061,
+   "straight_through_rate": 0.8598,
+   "invoice_before_order_rate": 0.0039,
+   "invoice_before_order_value_share": 0.004,
+   "paid_before_goods_receipt_rate": 0.0014,
+   "rework_rate": 0.1647,
+   "sod_conflict_item_share": 0.0103,
+   "median_days_order_to_payment": 100.1,
+   "p90_days_order_to_payment": 132.9,
+   "caveats": [],
+   "source": "BPI Challenge 2019 event log (van Dongen, 4TU.ResearchData), CC BY 4.0. Values are anonymised by a fixed factor: shares are meaningful, amounts are not."
+  },
+  "issue_drivers": {
+   "issue": "Rework",
+   "overall_rate": 0.182,
+   "segments": [
+    {
+     "segment": "Trading & End Products",
+     "cases": 5919,
+     "base": 16240,
+     "rate": 0.3645,
+     "expected_cases": 2956.0,
+     "excess_cases": 2963.0,
+     "share_of_all_excess": 0.6896
+    },
+    {
+     "segment": "(blank)",
+     "cases": 619,
+     "base": 1571,
+     "rate": 0.394,
+     "expected_cases": 286.0,
+     "excess_cases": 333.0,
+     "share_of_all_excess": 0.0775
+    },
+    {
+     "segment": "Latex & Monomers",
+     "cases": 963,
+     "base": 3474,
+     "rate": 0.2772,
+     "expected_cases": 632.3,
+     "excess_cases": 330.7,
+     "share_of_all_excess": 0.077
+    },
+    {
+     "segment": "Pigments & Colorants",
+     "cases": 518,
+     "base": 1892,
+     "rate": 0.2738,
+     "expected_cases": 344.4,
+     "excess_cases": 173.6,
+     "share_of_all_excess": 0.0404
+    },
+    {
+     "segment": "Titanium Dioxides",
+     "cases": 355,
+     "base": 1313,
+     "rate": 0.2704,
+     "expected_cases": 239.0,
+     "excess_cases": 116.0,
+     "share_of_all_excess": 0.027
+    },
+    {
+     "segment": "Solvents",
+     "cases": 442,
+     "base": 1874,
+     "rate": 0.2359,
+     "expected_cases": 341.1,
+     "excess_cases": 100.9,
+     "share_of_all_excess": 0.0235
+    },
+    {
+     "segment": "Additives",
+     "cases": 2408,
+     "base": 12694,
+     "rate": 0.1897,
+     "expected_cases": 2310.5,
+     "excess_cases": 97.5,
+     "share_of_all_excess": 0.0227
+    },
+    {
+     "segment": "Specialty Resins",
+     "cases": 401,
+     "base": 1678,
+     "rate": 0.239,
+     "expected_cases": 305.4,
+     "excess_cases": 95.6,
+     "share_of_all_excess": 0.0222
+    }
+   ],
+   "method": "excess = observed - base x overall rate; sums to zero over all segments",
+   "caveats": []
+  },
+  "month_trend": {
+   "months": [
+    {
+     "month": "2018-01",
+     "n_items": 21239,
+     "paid_share": 0.9213,
+     "is_open": false,
+     "straight_through_rate": 0.8017,
+     "invoice_before_order_rate": 0.0145,
+     "rework_rate": 0.1948
+    },
+    {
+     "month": "2018-02",
+     "n_items": 20812,
+     "paid_share": 0.9324,
+     "is_open": false,
+     "straight_through_rate": 0.7932,
+     "invoice_before_order_rate": 0.016,
+     "rework_rate": 0.1953
+    },
+    {
+     "month": "2018-03",
+     "n_items": 24692,
+     "paid_share": 0.9182,
+     "is_open": false,
+     "straight_through_rate": 0.8059,
+     "invoice_before_order_rate": 0.0143,
+     "rework_rate": 0.2041
+    },
+    {
+     "month": "2018-04",
+     "n_items": 22388,
+     "paid_share": 0.9295,
+     "is_open": false,
+     "straight_through_rate": 0.8202,
+     "invoice_before_order_rate": 0.0179,
+     "rework_rate": 0.1866
+    },
+    {
+     "month": "2018-05",
+     "n_items": 23019,
+     "paid_share": 0.9339,
+     "is_open": false,
+     "straight_through_rate": 0.8284,
+     "invoice_before_order_rate": 0.0164,
+     "rework_rate": 0.1681
+    },
+    {
+     "month": "2018-06",
+     "n_items": 22400,
+     "paid_share": 0.9344,
+     "is_open": false,
+     "straight_through_rate": 0.8284,
+     "invoice_before_order_rate": 0.0171,
+     "rework_rate": 0.1628
+    },
+    {
+     "month": "2018-07",
+     "n_items": 21128,
+     "paid_share": 0.9132,
+     "is_open": false,
+     "straight_through_rate": 0.8393,
+     "invoice_before_order_rate": 0.0144,
+     "rework_rate": 0.1643
+    },
+    {
+     "month": "2018-08",
+     "n_items": 20227,
+     "paid_share": 0.8873,
+     "is_open": false,
+     "straight_through_rate": 0.8346,
+     "invoice_before_order_rate": 0.0134,
+     "rework_rate": 0.1786
+    },
+    {
+     "month": "2018-09",
+     "n_items": 17916,
+     "paid_share": 0.7603,
+     "is_open": true,
+     "straight_through_rate": null,
+     "invoice_before_order_rate": null,
+     "rework_rate": null
+    },
+    {
+     "month": "2018-10",
+     "n_items": 22049,
+     "paid_share": 0.5458,
+     "is_open": true,
+     "straight_through_rate": null,
+     "invoice_before_order_rate": null,
+     "rework_rate": null
+    },
+    {
+     "month": "2018-11",
+     "n_items": 21217,
+     "paid_share": 0.2935,
+     "is_open": true,
+     "straight_through_rate": null,
+     "invoice_before_order_rate": null,
+     "rework_rate": null
+    },
+    {
+     "month": "2018-12",
+     "n_items": 14179,
+     "paid_share": 0.0512,
+     "is_open": true,
+     "straight_through_rate": null,
+     "invoice_before_order_rate": null,
+     "rework_rate": null
+    },
+    {
+     "month": "2019-01",
+     "n_items": 380,
+     "paid_share": 0.1326,
+     "is_open": true,
+     "straight_through_rate": null,
+     "invoice_before_order_rate": null,
+     "rework_rate": null
+    }
+   ],
+   "open_rule": "paid share < 0.9 x median month"
+  },
+  "vendor_watchlist": {
+   "vendors": [
+    {
+     "rank": 1,
+     "vendor_id": "vendorID_0534",
+     "score": 55.5,
+     "n_items": 51,
+     "invoice_before_order_rate": 0.549,
+     "rework_rate": 0.8039,
+     "payment_block_lifted_rate": 0.1176,
+     "points": {
+      "after_the_fact": 28.5,
+      "rework": 24.1,
+      "payment_block": 2.9
+     }
+    },
+    {
+     "rank": 2,
+     "vendor_id": "vendorID_0550",
+     "score": 52.8,
+     "n_items": 1263,
+     "invoice_before_order_rate": 0.962,
+     "rework_rate": 0.0119,
+     "payment_block_lifted_rate": 0.1013,
+     "points": {
+      "after_the_fact": 50.0,
+      "rework": 0.4,
+      "payment_block": 2.5
+     }
+    },
+    {
+     "rank": 3,
+     "vendor_id": "vendorID_1690",
+     "score": 47.0,
+     "n_items": 57,
+     "invoice_before_order_rate": 0.8947,
+     "rework_rate": 0.0175,
+     "payment_block_lifted_rate": 0.0,
+     "points": {
+      "after_the_fact": 46.5,
+      "rework": 0.5,
+      "payment_block": 0.0
+     }
+    }
+   ],
+   "n_scored_vendors": 568,
+   "weights": {
+    "after_the_fact": 50.0,
+    "rework": 30.0,
+    "payment_block": 20.0
+   },
+   "caveats": [
+    "Only vendors with at least 30 items are scored.",
+    "A review priority, not a verdict: a high score means look first, not misconduct."
+   ]
+  },
+  "vendor_profile": {
+   "vendor_id": "vendorID_0550",
+   "rank": 2,
+   "of_scored_vendors": 568,
+   "score": 52.8,
+   "n_items": 1263,
+   "points": {
+    "after_the_fact": 50.0,
+    "rework": 0.4,
+    "payment_block": 2.5
+   },
+   "signals": {
+    "after_the_fact_rate": 0.962,
+    "rework_rate": 0.0119,
+    "payment_block_rate": 0.1013
+   },
+   "median_scored_vendor": {
+    "after_the_fact_rate": 0.0,
+    "rework_rate": 0.1725,
+    "payment_block_rate": 0.1468
+   }
+  },
+  "framework_what_if": {
+   "n_vendors": 5,
+   "adoption": 0.6,
+   "share_of_cases_at_these_vendors": 0.4979,
+   "items_today": 3619,
+   "items_avoided": 1081,
+   "rate_today": 0.0153,
+   "rate_after": 0.0107,
+   "caveats": [
+    "Arithmetic on exported shares; it assumes nothing else changes."
+   ]
+  },
+  "top_paths": {
+   "paths": [
+    {
+     "rank": 1,
+     "steps": [
+      "Create Purchase Order Item",
+      "Vendor creates invoice",
+      "Record Goods Receipt",
+      "Record Invoice Receipt",
+      "Clear Invoice"
+     ],
+     "share_of_items": 0.2032,
+     "cumulative_share": 0.2032,
+     "straight_through_rate": 0.9956,
+     "avg_days_order_to_payment": 70.7
+    },
+    {
+     "rank": 2,
+     "steps": [
+      "Create Purchase Order Item",
+      "Record Goods Receipt",
+      "Vendor creates invoice",
+      "Record Invoice Receipt",
+      "Clear Invoice"
+     ],
+     "share_of_items": 0.1237,
+     "cumulative_share": 0.3269,
+     "straight_through_rate": 0.9942,
+     "avg_days_order_to_payment": 84.6
+    },
+    {
+     "rank": 3,
+     "steps": [
+      "Create Purchase Order Item",
+      "Record Goods Receipt"
+     ],
+     "share_of_items": 0.0517,
+     "cumulative_share": 0.3786,
+     "straight_through_rate": null,
+     "avg_days_order_to_payment": null
+    }
+   ],
+   "n_variants": 7415
+  },
+  "sod_rules": {
+   "rules": [
+    {
+     "rule_id": "SOD-1",
+     "rule": "Order and receive",
+     "why_it_matters": "One person could order goods and confirm a delivery that never came",
+     "n_items": 5145,
+     "n_people": 47,
+     "share_of_items": 0.0204,
+     "share_of_value": 0.078
+    },
+    {
+     "rule_id": "SOD-2",
+     "rule": "Order and approve",
+     "why_it_matters": "One person could approve their own purchase",
+     "n_items": 949,
+     "n_people": 15,
+     "share_of_items": 0.0038,
+     "share_of_value": 0.0062
+    },
+    {
+     "rule_id": "SOD-3",
+     "rule": "Book invoice and release block",
+     "why_it_matters": "One person could book an invoice and lift the block that stops it being paid",
+     "n_items": 1424,
+     "n_people": 2,
+     "share_of_items": 0.0057,
+     "share_of_value": 0.017
+    },
+    {
+     "rule_id": "SOD-4",
+     "rule": "Book and clear invoice",
+     "why_it_matters": "One person could book an invoice and settle it without a second check",
+     "n_items": 2503,
+     "n_people": 15,
+     "share_of_items": 0.0099,
+     "share_of_value": 0.0895
+    }
+   ],
+   "caveats": [
+    "One item can break several rules, so rule counts overlap."
+   ]
+  },
+  "slowest_handovers": {
+   "handovers": [
+    {
+     "from": "Record Invoice Receipt",
+     "to": "Clear Invoice",
+     "n_items": 132661,
+     "median_days": 36.1
+    },
+    {
+     "from": "Remove Payment Block",
+     "to": "Clear Invoice",
+     "n_items": 49106,
+     "median_days": 25.3
+    },
+    {
+     "from": "Create Purchase Order Item",
+     "to": "Record Goods Receipt",
+     "n_items": 77151,
+     "median_days": 12.8
+    },
+    {
+     "from": "Record Goods Receipt",
+     "to": "Record Invoice Receipt",
+     "n_items": 111530,
+     "median_days": 12.8
+    },
+    {
+     "from": "Record Invoice Receipt",
+     "to": "Remove Payment Block",
+     "n_items": 37144,
+     "median_days": 8.0
+    }
+   ],
+   "caveats": [
+    "Waits include agreed payment terms: a long wait before payment is not always a delay."
+   ]
+  },
+  "list_findings": {
+   "findings": [
+    {
+     "id": "segment|Trading & End Products|3-way, invoice before GR",
+     "kind": "segment",
+     "spend_area": "Trading & End Products",
+     "flow": "3-way, invoice before GR",
+     "extra": 4720.3306,
+     "checks": [
+      {
+       "issue": "rework",
+       "cases": 5778,
+       "base": 15639,
+       "rate": 0.3695,
+       "rest_rate": 0.1637,
+       "ratio": 2.2566,
+       "extra": 2931.4095
+      },
+      {
+       "issue": "invoice_before_po",
+       "cases": 1084,
+       "base": 15639,
+       "rate": 0.0693,
+       "rest_rate": 0.0099,
+       "ratio": 7.0034,
+       "extra": 841.5078
+      },
+      {
+       "issue": "sod",
+       "cases": 1381,
+       "base": 15639,
+       "rate": 0.0883,
+       "rest_rate": 0.034,
+       "ratio": 2.5963,
+       "extra": 773.5946
+      },
+      {
+       "issue": "paid_before_gr",
+       "cases": 220,
+       "base": 13654,
+       "rate": 0.0161,
+       "rest_rate": 0.0021,
+       "ratio": 7.5613,
+       "extra": 173.8187
+      }
+     ]
+    },
+    {
+     "id": "person|SOD-1",
+     "kind": "person",
+     "rule_id": "SOD-1",
+     "cases": 1320,
+     "base": 5145,
+     "n_people": 47,
+     "share": 0.2566,
+     "extra": 1320.0
+    },
+    {
+     "id": "vendor|vendorID_0550",
+     "kind": "vendor",
+     "vendor_id": "vendorID_0550",
+     "cases": 1215,
+     "base": 1263,
+     "rate": 0.962,
+     "share": 0.3357,
+     "extra": 1195.726
+    },
+    {
+     "id": "person|SOD-3",
+     "kind": "person",
+     "rule_id": "SOD-3",
+     "cases": 1074,
+     "base": 1424,
+     "n_people": 2,
+     "share": 0.7542,
+     "extra": 1074.0
+    },
+    {
+     "id": "person|SOD-4",
+     "kind": "person",
+     "rule_id": "SOD-4",
+     "cases": 781,
+     "base": 2503,
+     "n_people": 15,
+     "share": 0.312,
+     "extra": 781.0
+    }
+   ],
+   "n_findings": 40,
+   "method": "extra = cases beyond the overall rate; minimum effect and z-score, ADR 0009",
+   "caveats": [
+    "A finding says where to look first, not why it happens or who is at fault.",
+    "One item can fail several checks, so extra cases of a segment can overlap."
+   ]
+  },
+  "list_dimensions": {
+   "flows": [
+    "2-way",
+    "3-way, invoice after GR",
+    "3-way, invoice before GR",
+    "Consignment"
+   ],
+   "spend_areas": [
+    "(blank)",
+    "Additives",
+    "CAPEX & SOCS",
+    "Chemicals & Intermediates",
+    "Commodity Resins",
+    "Energy",
+    "Enterprise Services",
+    "Latex & Monomers",
+    "Logistics",
+    "Marketing",
+    "Others",
+    "Packaging",
+    "Pigments & Colorants",
+    "Real Estate",
+    "Sales",
+    "Solvents",
+    "Specialty Resins",
+    "Spend Area Unidentified",
+    "Titanium Dioxides",
+    "Trading & End Products",
+    "Workforce Services"
+   ],
+   "order_months": [
+    "2018-01",
+    "2018-02",
+    "2018-03",
+    "2018-04",
+    "2018-05",
+    "2018-06",
+    "2018-07",
+    "2018-08",
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "open_months": [
+    "2018-09",
+    "2018-10",
+    "2018-11",
+    "2018-12",
+    "2019-01"
+   ],
+   "issues": {
+    "not_clean": "Not straight through",
+    "rework": "Rework",
+    "invoice_before_po": "Invoice before order",
+    "sod": "SoD conflict",
+    "paid_before_gr": "Paid before receipt"
+   },
+   "framework_vendor_counts": [
+    1,
+    3,
+    5,
+    10,
+    25
+   ],
+   "source": "BPI Challenge 2019 event log (van Dongen, 4TU.ResearchData), CC BY 4.0. Values are anonymised by a fixed factor: shares are meaningful, amounts are not."
+  }
+ }
+}

@@ -4,16 +4,17 @@ I mined **1,595,923 real ERP events** from the purchase-to-pay process of a mult
 coatings company to show its procurement lead where the process breaks its own controls,
 which vendors to talk to first, and what rework costs in days.
 
-[**Live dashboard**](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
+[**Web app (version 2)**](#the-web-app-version-2) · [Live dashboard (version 1)](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
 [Metric definitions](docs/METRICS.md) · [Run it](#run-it) · [Kurzfassung](#kurzfassung-deutsch)
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
 [![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-React-1C2BB3)
 ![Python](https://img.shields.io/badge/Python-3.12-4F46E5)
 ![dbt](https://img.shields.io/badge/dbt-DuckDB-0D9488)
 ![Data](https://img.shields.io/badge/data-real%20ERP%20log%2C%20CC%20BY%204.0-D97706)
 
-[![Dashboard overview page](docs/img/dashboard.jpg)](https://p2p-process-intelligence.streamlit.app)
+[![The web app: 82 of 100 paid items go straight through, the other 18 take a detour](docs/img/web-briefing.jpg)](#the-web-app-version-2)
 
 **251,646 purchase order items** · **76,330 purchase orders** · **1,972 vendors** ·
 **607 people** · **42 activities** · four matching flows
@@ -34,7 +35,34 @@ at least 30 invoiced items on after-the-fact invoices, rework and payment blocks
 50/30/20). Every number on this page comes from [`reports/metrics.json`](reports/metrics.json),
 which the code writes, and a test fails if the README and that file disagree.
 
-## The dashboard
+## The web app (version 2)
+
+Version 2 opens with the answer: how many items go straight through, which groups of items
+do not, and what to do first. It runs entirely in the browser, in English and German, on a
+phone or a large screen.
+
+| Page | What it does |
+|---|---|
+| Briefing | Lists what stands out, found by fixed statistical rules on every load. Each finding has its evidence and a drafted action with owner, first step and goal, ready to copy or email. |
+| Process | A process map with adjustable detail. Items move along their real paths and slow down where they wait; a click on a path follows it. |
+| Controls | One check at a time as a heat map of spend area by flow, with its drivers, its trend and the duty rules behind it |
+| Vendors | The watchlist, and for each vendor the figures and questions for the conversation |
+| Plan | Three measures with sliders, the effect in cases, and a one-page plan to copy or print |
+| Your log | Reads a CSV or XES export from another system, recognises its columns and steps, and shows the same analysis for it. The file stays in the browser tab. |
+
+[![Process map with the most common paths](docs/img/web-process.jpg)](#the-web-app-version-2)
+
+**Ask a question** takes questions such as "Where does rework come from?" or "Wie lange dauert
+es bis zur Zahlung?". The built-in answers use no language model. For open questions Claude can
+be switched on: it may only call the same eleven read-only tools as the MCP server, and every
+figure in its answer is compared with what those tools returned. A figure that cannot be traced is
+marked. The reasons and the limits are in
+[ADR 0009](docs/decisions/0009-web-app-in-the-browser.md).
+
+The browser computes the same KPIs as dbt and Python. Tests rebuild the fixture log from the raw
+XES file in TypeScript and compare every number with the dbt result.
+
+## The dashboard (version 1)
 
 Five pages, three filters (flow, spend area, order month) and nothing hidden: every section
 says whether it follows the filters or shows all items.
@@ -95,6 +123,7 @@ flowchart LR
     B -->|"items.parquet<br/>events.parquet"| C["dbt + DuckDB<br/>staging → intermediate → marts<br/>45 data tests"]
     C --> D["reports/metrics.json<br/>every headline number"]
     C --> E["Five-page Streamlit dashboard"]
+    C --> W["Web app: findings, map, plan,<br/>own logs, questions"]
     C --> F["Power BI star schema"]
     D --> G["analysis/insights.md<br/>generated findings + SVG charts"]
 ```
@@ -157,6 +186,8 @@ make app      # dashboard on http://localhost:8501
 | `make test` | pytest (pipeline on the fixture, every dashboard page, README numbers) + ruff |
 | `make ci` | What CI runs: lint, tests and a check that the report is up to date |
 | `make powerbi` | Star schema as Parquet/CSV for Power BI Desktop ([guide](powerbi/README.md)) |
+| `make web` | Start the web app (version 2) on http://localhost:5173, needs Node 22.18 or newer |
+| `make web-test` | Web app: types, unit tests, build, browser and accessibility tests |
 | `make app` | Start the five-page dashboard |
 | `make mcp` | Start the MCP server: read-only KPI tools for AI assistants (ADR 0008) |
 
@@ -173,7 +204,7 @@ claude mcp add p2p-kpis -- .venv/bin/python app/mcp_server.py
 ```
 
 Any other MCP client starts the same command (`python app/mcp_server.py`, stdio). The assistant
-then gets ten read-only tools, such as `get_kpis`, `issue_drivers` and `vendor_profile`, that
+then gets eleven read-only tools, such as `get_kpis`, `issue_drivers` and `vendor_profile`, that
 return the dashboard's numbers with their caveats and never item-level data.
 
 ## Project structure
@@ -183,9 +214,10 @@ return the dashboard's numbers with their caveats and never item-level data.
 | [`src/p2p/`](src/p2p) | download (4TU API + MD5), ingest (XES → Parquet), export, report, compare, CLI |
 | [`dbt/`](dbt) | staging → intermediate → marts, seeds (activity catalogue, SoD rules), macros, tests |
 | [`app/`](app) | Streamlit dashboard (five pages), the shared KPI core, and the MCP server with its read-only tools |
+| [`web/`](web) | Web app (version 2): KPI core, findings and own-log engine in TypeScript, pages, question box, small server, tests |
 | [`reports/`](reports) | `metrics.json` and the aggregates the app reads |
 | [`analysis/`](analysis) | generated findings with SVG charts |
-| [`docs/`](docs) | metrics, architecture, decisions, deploy guide, learning notes, interview prep, CV lines |
+| [`docs/`](docs) | metrics, architecture, decisions, deploy guide |
 | [`powerbi/`](powerbi) | how to build the management report in Power BI Desktop |
 | [`tests/`](tests) | fixture log, hand-checked KPI tests, dashboard and report tests |
 
@@ -215,8 +247,8 @@ licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 1. Agree the KPI definitions with purchasing, goods receipt and accounts payable, then rebuild
    the event log from SAP tables (EKKO/EKPO, EKBE, RBKP/RSEG, BSAK, CDHDR/CDPOS) with payment terms.
 2. Build the management report in Power BI from the exported star schema.
-3. Put a chat on top of the read-only KPI tools (the MCP server exists), with an evaluation
-   set of questions and expected answers in CI before anyone relies on it.
+3. Build an evaluation set of real questions with expected answers for the Claude mode and run it
+   in CI before anyone relies on it.
 4. Rebuild the log as an object-centric event log (order, item, invoice, vendor as objects),
    so invoices that cover several items are no longer copied onto each item.
 
@@ -228,8 +260,10 @@ und Python. Drei Ergebnisse: 4,2 % des Bestellwerts wurden in Rechnung gestellt,
 Bestellung angelegt war, und zehn Lieferanten verursachen 57 % dieser Fälle. Bei 9.473
 Positionen hat dieselbe Person zwei Schritte ausgeführt, die getrennt sein sollten
 (Funktionstrennung). Nacharbeit wie Mengen- oder Preisänderungen verlängert die Zeit von der
-Bestellung bis zur Zahlung im Median um 14 Tage. Ein Dashboard mit fünf Seiten und Filtern
-zeigt die Ergebnisse; alle Zahlen werden vom Code erzeugt und automatisch getestet.
+Bestellung bis zur Zahlung im Median um 14 Tage. Eine Web-App auf
+Deutsch und Englisch findet Auffälligkeiten selbst, entwirft Maßnahmen, beantwortet Fragen und
+analysiert auch eigene Ereignisprotokolle direkt im Browser. Alle Zahlen werden vom Code erzeugt
+und automatisch getestet.
 
 ## My approach
 

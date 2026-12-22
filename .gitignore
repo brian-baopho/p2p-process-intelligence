@@ -17,3 +17,10 @@ __pycache__/
 .DS_Store
 data/demo/
 data/powerbi/
+
+# Web app
+web/node_modules/
+web/dist/
+web/dist-single/
+web/test-results/
+web/playwright-report/

@@ -38,6 +38,7 @@ def _sample_calls() -> list[dict]:
         tools.get_kpis(flows=dims["flows"][:1], settled_only=True),
         *(tools.issue_drivers(issue) for issue in core.ISSUES),
         tools.month_trend(),
+        tools.list_findings(),
         tools.vendor_watchlist(),
         tools.framework_what_if(10, 0.8),
         tools.top_paths(),

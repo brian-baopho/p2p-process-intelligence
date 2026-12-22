@@ -1,7 +1,7 @@
 # One command per step. `make all` rebuilds every number from the raw log.
 PY ?= python
 
-.PHONY: install data ingest model export powerbi report all demo test lint ci app mcp docs clean
+.PHONY: install data ingest model export powerbi report all demo test lint ci app web web-test mcp docs clean
 
 install:            ## install the project, dev tools and the MCP server
 	$(PY) -m pip install -e ".[dev,mcp]"
@@ -44,6 +44,12 @@ ci: lint test         ## what CI runs, plus: the committed report must match the
 
 app:                ## start the dashboard on http://localhost:8501
 	streamlit run app/streamlit_app.py
+
+web:                ## web app (version 2) on http://localhost:5173, needs Node 22.18 or newer
+	cd web && npm ci && npm run dev
+
+web-test:           ## web app: types, unit tests, build and browser tests
+	cd web && npm ci && npm test && npm run build && npx playwright install chromium && npm run e2e
 
 mcp:                ## MCP server (stdio): read-only KPI tools for AI assistants (ADR 0008)
 	$(PY) app/mcp_server.py

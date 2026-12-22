@@ -20,6 +20,7 @@ from __future__ import annotations
 import pandas as pd
 
 import kpi_core as core
+import signals
 from process_map import bottlenecks
 
 DRIVER_DIMENSIONS = ("spend_area", "flow", "segment")
@@ -195,6 +196,43 @@ def issue_drivers(
     }
 
 
+def list_findings(
+    flows: list[str] | None = None, spend_areas: list[str] | None = None, limit: int = 8
+) -> dict:
+    """What stands out, found automatically: weak segments, unusual months, vendors, SoD rules.
+
+    Start here for open questions such as "what should we look at first?". Settled order months
+    only. Vendor and segregation-of-duties findings cover all items, so they are left out when
+    flows or spend_areas are given. No user is named, only how much of a rule one user holds.
+    """
+    f, _ = _filters(flows, spend_areas, None, None, True)
+    everything = not (f.flows or f.spend_areas)
+    found = signals.find(
+        core.apply(_table("kpi_cube"), f),
+        _table("vendor_risk") if everything else None,
+        _metrics() if everything else None,
+    )
+    rows = []
+    for x in found[: max(1, min(limit, 40))]:
+        row = {k: (_r(v) if isinstance(v, float) else v) for k, v in x.items()}
+        row.pop("person", None)
+        if "checks" in row:
+            row["checks"] = [
+                {k: (_r(v) if isinstance(v, float) else v) for k, v in c.items()}
+                for c in row["checks"]
+            ]
+        rows.append(row)
+    return {
+        "findings": rows,
+        "n_findings": len(found),
+        "method": "extra = cases beyond the overall rate; minimum effect and z-score, ADR 0009",
+        "caveats": [
+            "A finding says where to look first, not why it happens or who is at fault.",
+            "One item can fail several checks, so extra cases of a segment can overlap.",
+        ],
+    }
+
+
 def month_trend(flows: list[str] | None = None, spend_areas: list[str] | None = None) -> dict:
     """Per order month: items, paid share, open flag and the main rates (settled months only)."""
     f, _ = _filters(flows, spend_areas, None, None, False)
@@ -353,6 +391,7 @@ def slowest_handovers(limit: int = 5) -> dict:
 TOOLS = (
     list_dimensions,
     get_kpis,
+    list_findings,
     issue_drivers,
     month_trend,
     vendor_watchlist,

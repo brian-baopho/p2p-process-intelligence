@@ -33,6 +33,10 @@ These are computed in the app and the AI tools from the exported aggregates
 | Expected cases (drivers) | segment base × overall rate of the issue | Base = the issue's denominator, e.g. invoiced items |
 | Excess cases (drivers) | observed cases − expected cases | Sums to zero over all segments; positive = where extra cases come from |
 | Framework what-if | items avoided = invoice-before-order items × share held by the top N vendors × adoption | N ∈ {1, 3, 5, 10, 25}; an assumption to discuss, not a forecast |
+| Finding, extra cases | cases − base × overall rate (for a month: × the group's usual rate), for groups that pass the limits in ADR 0009 | Findings are sorted by this number |
+| Times as high (finding) | rate of the group ÷ rate of all other groups | Unlike the drivers, the group itself is not in the comparison |
+| Plan: rework | excess cases of the chosen groups × share that goes away | Never below the overall rate; measures are not added up, because one item can be in several |
+| Plan: duties | conflicts of the busiest person for each chosen rule | Capped at all conflict items, because rules overlap |
 | Score points | weight × rescaled signal (0–1) per signal | The three points add up to the vendor's risk score |
 
 **Worked example (drivers).** Two spend areas: A with 10 of 100 items reworked, B with 10 of
