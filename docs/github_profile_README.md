@@ -20,6 +20,6 @@ segregation-of-duties conflicts and rework, with tested KPIs, a five-page dashbo
 Background: B.A. in Industrial Management with an excellent degree (HCMUT, rank 4 of 69) ·
 SQL and Excel at LPBank · Power BI in a student organisation · business
 processes in BPMN · partnership and sales lead in student organisations ·
-English (IELTS 7.5) · Deutsch A2, learning.
+English C1 (IELTS 8.0) · Deutsch A2, learning.
 
 📫 LinkedIn: add your link · 📍 Nürnberg
