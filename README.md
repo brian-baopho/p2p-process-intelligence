@@ -4,7 +4,7 @@ I mined **1,595,923 real ERP events** from the purchase-to-pay process of a mult
 coatings company to show its procurement lead where the process breaks its own controls,
 which vendors to talk to first, and what rework costs in days.
 
-[**Open the web app (GitHub Pages)**](https://brian-baopho.github.io/p2p-process-intelligence/) · [**Frankfurt (Cloud Run)**](https://p2p-process-intelligence-169729417523.europe-west3.run.app/) · [Auf Deutsch öffnen](https://brian-baopho.github.io/p2p-process-intelligence/?lang=de) · [Dashboard (version 1)](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
+[**Open the web app**](https://p2p-intelligence.cloud.run/) · [**Auf Deutsch öffnen**](https://p2p-intelligence.cloud.run/?lang=de) · [Dashboard (version 1)](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
 [Metric definitions](docs/METRICS.md) · [Run it](#run-it) · [Kurzfassung](#kurzfassung-deutsch)
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
@@ -14,7 +14,7 @@ which vendors to talk to first, and what rework costs in days.
 ![dbt](https://img.shields.io/badge/dbt-DuckDB-0D9488)
 ![Data](https://img.shields.io/badge/data-real%20ERP%20log%2C%20CC%20BY%204.0-D97706)
 
-[![The web app: 82 of 100 paid items go straight through, the other 18 take a detour](docs/img/web-briefing.jpg)](https://brian-baopho.github.io/p2p-process-intelligence/)
+[![The web app: 82 of 100 paid items go straight through, the other 18 take a detour](docs/img/web-briefing.jpg)](https://p2p-intelligence.cloud.run/)
 
 **251,646 purchase order items** · **76,330 purchase orders** · **1,972 vendors** ·
 **607 people** · **42 activities** · four matching flows
@@ -39,8 +39,8 @@ which the code writes, and a test fails if the README and that file disagree.
 
 Version 2 opens with the answer: how many items go straight through, which groups of items
 do not, and what to do first. It runs entirely in the browser, in English and German, on a
-phone or a large screen: [GitHub Pages](https://brian-baopho.github.io/p2p-process-intelligence/)
-or [Cloud Run in Frankfurt](https://p2p-process-intelligence-169729417523.europe-west3.run.app/)
+phone or a large screen: [p2p-intelligence.cloud.run](https://p2p-intelligence.cloud.run/), hosted on
+Google Cloud Run in Frankfurt, with a mirror on [GitHub Pages](https://brian-baopho.github.io/p2p-process-intelligence/)
 ([deploy notes](docs/DEPLOY.md)).
 
 | Page | What it does |
@@ -52,7 +52,7 @@ or [Cloud Run in Frankfurt](https://p2p-process-intelligence-169729417523.europe
 | Plan | Three measures with sliders, the effect in cases, and a one-page plan to copy or print |
 | Your log | Reads a CSV or XES export from another system, recognises its columns and steps, and shows the same analysis for it. The file stays in the browser tab. |
 
-[![Process map with the most common paths](docs/img/web-process.jpg)](https://brian-baopho.github.io/p2p-process-intelligence/#process)
+[![Process map with the most common paths](docs/img/web-process.jpg)](https://p2p-intelligence.cloud.run/#process)
 
 **Ask a question** takes questions such as "Where does rework come from?" or "Wie lange dauert
 es bis zur Zahlung?". The built-in answers use no language model. For open questions Claude can
