@@ -1,0 +1,838 @@
+[
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 22281
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 250383
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 10641
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 1533
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 54209
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 1710
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 199950
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 949
+ },
+ {
+  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.20543143940297084
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 51696
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.411870166976005
+ },
+ {
+  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.44118307077779273
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 50478
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 10641
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 0.7841226601526212
+ },
+ {
+  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 0.1290560608017119
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 775
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 199950
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 1
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.17161011897665768
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and has_rework",
+  "value": 43185
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.3671619696872029
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and has_rework",
+  "value": 7285
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 250383
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0.867772171907696
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 0.1898238747553816
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and has_rework",
+  "value": 6100
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 1710
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 0.3361433087460485
+ },
+ {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 0.01526051242262216
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice\n  and invoice_before_po",
+  "value": 3619
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 237148
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.041771880191934216
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and expects_invoice",
+  "value": 22277
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 0.0412606036778284
+ },
+ {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 0.06911993769470405
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'\n  and expects_invoice\n  and invoice_before_po",
+  "value": 677
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and expects_invoice",
+  "value": 51157
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 0.00116003163722647
+ },
+ {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and expects_invoice\n  and invoice_before_po",
+  "value": 31
+ },
+ {
+  "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.03764415091040589
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and has_sod_conflict",
+  "value": 9473
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.12399421742223891
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.18613382621965605
+ },
+ {
+  "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 0.0377781239141635
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and has_sod_conflict",
+  "value": 2003
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 1533
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 0.08648950426004196
+ },
+ {
+  "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 0.13099415204678364
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and has_sod_conflict",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 949
+ },
+ {
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 0.00357357193518468
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 655
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 183290
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.001776081245627084
+ },
+ {
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 0.01633852483103144
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 655
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 7664
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 0.00013669294208775687
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 40
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 150915
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 0.8222263376054643
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed\n  and is_clean",
+  "value": 150955
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 183593
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.43362696500926307
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed\n  and is_clean",
+  "value": 10107
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and is_completed",
+  "value": 182364
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'\n  and is_completed",
+  "value": 0.23388305847076463
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and is_completed\n  and is_clean",
+  "value": 37979
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null\n  and is_completed",
+  "value": 1710
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0.7372980261512624
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and is_completed",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 0.7741705601565267
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice\n  and is_completed",
+  "value": 183593
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 237148
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.7365562261361239
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and expects_invoice",
+  "value": 22277
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 0.7364240133751889
+ },
+ {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 0.7482476635514018
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'\n  and expects_invoice\n  and is_completed",
+  "value": 667
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and expects_invoice",
+  "value": 51157
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 1
+ },
+ {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 0.8054154995331466
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and expects_invoice\n  and is_completed",
+  "value": 341
+ },
+ {
+  "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 0.22582943984347328
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 53555
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 237148
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.26344377386387613
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.2912416131070593
+ },
+ {
+  "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and expects_invoice",
+  "value": 0.2268944612841003
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 2586
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'\n  and expects_invoice",
+  "value": 1533
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 0.1207070510843693
+ },
+ {
+  "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null\n  and expects_invoice",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 36470
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and expects_invoice",
+  "value": 949
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 0.2354310388449407
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
+  "value": 55832
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
+  "value": 237148
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.2758478175226708
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and expects_invoice",
+  "value": 0.15868384432374197
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
+  "value": 55704
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 10272
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 0.2697080641005834
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and expects_invoice",
+  "value": 0.25961256524033854
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
+  "value": 582
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "value": 187425
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 0.26108947043380476
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.020445387568250636
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "value": 5145
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.0779902965738205
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "value": 1239
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 250383
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0.1409125976625066
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 0.037834311806914545
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "value": 523
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 1710
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 0.006322444678609062
+ },
+ {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.015855606685582127
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and has_rework and has_sod_conflict",
+  "value": 3990
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework and has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.09289167804553312
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 22281
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework and has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 0.0929426983135602
+ },
+ {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0.10948219152335306
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'\n  and has_rework and has_sod_conflict",
+  "value": 101
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 54209
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework and has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 0.22986669477311733
+ },
+ {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and has_rework and has_sod_conflict",
+  "value": 319
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 0.10518347202021888
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 26469
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope",
+  "value": 251646
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.2245882724937719
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.3902066590279103
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'",
+  "value": 0.10566611950491847
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 5134
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "value": 1533
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 < 14",
+  "value": 0.17391346381394018
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440 >= 91\n  and first_cleared_at is not null",
+  "value": 0.3339181286549708
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
+  "value": 949
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 76.96944444444445
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed",
+  "value": 62.40277777777778
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 79.95139771728829
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed",
+  "value": 77.56152185979742
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 126.18055555555556
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed",
+  "value": 148.57791666666677
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
+  "value": 183593
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed",
+  "value": 17015
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_goods_receipt_at >= po_created_at",
+  "value": 10.015972222222222
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_goods_receipt_at >= po_created_at",
+  "value": 6.728472222222222
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_goods_receipt_at >= po_created_at",
+  "value": 15.480415027089572
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_goods_receipt_at >= po_created_at",
+  "value": 22.26600054815288
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and first_goods_receipt_at >= po_created_at",
+  "value": 34.11527777777778
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_goods_receipt_at >= po_created_at",
+  "value": 64.80277777777778
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and first_goods_receipt_at >= po_created_at",
+  "value": 234393
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_goods_receipt_at >= po_created_at",
+  "value": 19662
+ },
+ {
+  "sql": "select median(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 11.27361111111111
+ },
+ {
+  "sql": "select median(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 20.814583333333335
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 20.566294719974557
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 28.14112577606165
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 47.94638888888892
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_goods_receipt_at, first_invoice_booked_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 54.08819444444445
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 193929
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= first_goods_receipt_at",
+  "value": 18004
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= po_created_at",
+  "value": 23.744444444444444
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= po_created_at",
+  "value": 33.178472222222226
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= po_created_at",
+  "value": 33.348250760274205
+ },
+ {
+  "sql": "select avg(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= po_created_at",
+  "value": 47.78906991409606
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= po_created_at",
+  "value": 68.80069444444445
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', po_created_at, first_invoice_booked_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= po_created_at",
+  "value": 117.12569444444472
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and first_invoice_booked_at >= po_created_at",
+  "value": 211291
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_invoice_booked_at >= po_created_at",
+  "value": 18897
+ },
+ {
+  "sql": "select median(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 42.05763888888889
+ },
+ {
+  "sql": "select median(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 26.92013888888889
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 48.17231850087936
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 34.02093643210225
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 97.11319444444445
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 67.65347222222222
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 183185
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_invoice_booked_at",
+  "value": 16745
+ },
+ {
+  "sql": "select median(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 63.58958333333333
+ },
+ {
+  "sql": "select median(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 56.550694444444446
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 66.68967242794615
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 60.269220339206335
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 106.36041666666667
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_vendor_invoice_at, first_cleared_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 96.55833333333334
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 183201
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and first_cleared_at >= first_vendor_invoice_at",
+  "value": 16758
+ },
+ {
+  "sql": "select median(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 12.347916666666666
+ },
+ {
+  "sql": "select median(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 15.34375
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 25.644377091584523
+ },
+ {
+  "sql": "select avg(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 16.005718842561066
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 56.67777777777778
+ },
+ {
+  "sql": "select quantile_cont(date_diff('minute', first_vendor_invoice_at, po_created_at) / 1440.0, 0.9)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 33.40902777777778
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 3619
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and po_created_at >= first_vendor_invoice_at",
+  "value": 1463
+ }
+]

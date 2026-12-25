@@ -1,11 +1,14 @@
 // Every number in the app comes from here. The rules match dbt/macros/kpi_columns.sql, and
 // tests/engine.test.ts checks them against reports/metrics.json and the dbt results.
 
-import { ANY_CHECK, BIT, NEVER, PAID, type Check, type DimensionId, type Items, type Milestone } from '../data/items.ts'
+import { ANY_CHECK, BIT, NEVER, PAID, RULE_SHIFT, type Check, type DimensionId, type Items, type Milestone } from '../data/items.ts'
 import { DAY, flowNeeds, monthIndex, monthName, pathsWith, times } from './select.ts'
 
-/** Shares: how many of the items that could have the property do have it. */
-export type ShareId = 'problem' | Check | 'clean' | 'paid' | 'blocked' | `step:${string}`
+/**
+ * Shares: how many of the items that could have the property do have it.
+ * `all:changed+duties` = both at once, `rule:1` = one duties rule, `step:A|B` = one of these steps.
+ */
+export type ShareId = 'problem' | Check | 'clean' | 'paid' | 'unpaid' | 'blocked' | `rule:${number}` | `all:${string}` | `step:${string}`
 
 /** Whole-process times, as [from, to]. */
 export const SPANS = {
@@ -53,12 +56,19 @@ export function property(items: Items, id: ShareId): Property {
     const base = new Uint8Array(n).fill(1)
     const hit = new Uint8Array(n)
     if (id.startsWith('step:') || id === 'blocked') {
-      const yes = pathsWith(items, id === 'blocked' ? BLOCK_LIFTED : id.slice(5))
+      const lists = (id === 'blocked' ? BLOCK_LIFTED : id.slice(5)).split('|').map((a) => pathsWith(items, a))
       const of = items.paths!.of
       for (let i = 0; i < n; i++) {
         if (id === 'blocked' && !need[flow[i]].invoice) base[i] = 0
-        else hit[i] = yes[of[i]]
+        else hit[i] = lists.some((yes) => yes[of[i]]) ? 1 : 0
       }
+      return { base, hit }
+    }
+    if (id.startsWith('all:') || id.startsWith('rule:')) {
+      const mask = id.startsWith('all:')
+        ? id.slice(4).split('+').reduce((m, c) => m | BIT[c as Check], 0)
+        : 1 << (RULE_SHIFT + Number(id.slice(5)) - 1)
+      for (let i = 0; i < n; i++) hit[i] = (bits[i] & mask) === mask ? 1 : 0
       return { base, hit }
     }
     for (let i = 0; i < n; i++) {
@@ -68,9 +78,9 @@ export function property(items: Items, id: ShareId): Property {
       else if (id === 'clean') {
         base[i] = invoice && b & PAID ? 1 : 0
         hit[i] = base[i] && !(b & ANY_CHECK) ? 1 : 0
-      } else if (id === 'paid') {
+      } else if (id === 'paid' || id === 'unpaid') {
         base[i] = invoice ? 1 : 0
-        hit[i] = invoice && b & PAID ? 1 : 0
+        hit[i] = invoice && b & PAID ? Number(id === 'paid') : Number(invoice && id === 'unpaid')
       } else {
         const check = id as Check
         if (check === 'early') base[i] = invoice ? 1 : 0
