@@ -16,7 +16,7 @@ from pathlib import Path
 from p2p import download as dl
 from p2p import export as ex
 from p2p import ingest as ing
-from p2p import webdata
+from p2p import itempack, webdata
 from p2p.paths import DBT_DIR, ROOT, processed_dir, raw_dir, warehouse_path
 
 FIXTURE = ROOT / "tests" / "fixtures" / "mini_bpic2019.xes"
@@ -62,6 +62,7 @@ def main(argv: list[str] | None = None) -> None:
         ex.export(powerbi=args.powerbi)
     if args.step == "web":
         print(f"Wrote {webdata.write()}")
+        print(f"Wrote {itempack.write()}")
     if args.step == "demo":
         demo_dir = ROOT / "data" / "demo"
         ing.ingest(FIXTURE, demo_dir)
