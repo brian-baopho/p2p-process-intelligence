@@ -1,0 +1,98 @@
+// From a plan to an answer. A question can have several parts; each part becomes its own piece
+// with its own picture, told one after the other.
+
+import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
+import { isSpan, partsFor, type Part } from '../engine/query.ts'
+import type { Condition, Filter } from '../engine/select.ts'
+import { format, type Lang } from '../text/format.ts'
+import { first, fix, why } from './causes.ts'
+import { compare, count, half, profile, rank, type Piece } from './counts.ts'
+import { about, define, item, missing, orders, paths } from './facts.ts'
+import { write } from './letters.ts'
+import { time, trend } from './times.ts'
+import type { Answer, Ctx, Plan, Step } from './types.ts'
+
+export interface Told {
+  question: string
+  /** Said when the question could be read in more than one way. */
+  reading?: string
+  parts: Answer[]
+}
+
+export const context = (items: Items, sketch: Sketch, facts: CompanyFacts | undefined, lang: Lang): Ctx => ({ items, sketch, facts, lang, f: format[lang] })
+
+export function make(c: Ctx, s: Step): Piece {
+  switch (s.kind) {
+    case 'count':
+      return count(c, s)
+    case 'rank':
+      return rank(c, s)
+    case 'compare':
+      return compare(c, s)
+    case 'half':
+      return half(c, s)
+    case 'trend':
+      return trend(c, s)
+    case 'time':
+      return time(c, s)
+    case 'why':
+      return why(c, s)
+    case 'fix':
+      return fix(c, s)
+    case 'first':
+      return first(c)
+    case 'profile':
+      return profile(c, s)
+    case 'orders':
+      return orders(c, s)
+    case 'paths':
+      return paths(c, s)
+    case 'item':
+      return item(c, s)
+    case 'define':
+      return define(c, s)
+    case 'about':
+      return about(c, s)
+    case 'missing':
+      return missing(c, s)
+    case 'write':
+      return write(c, s)
+  }
+}
+
+/** Stands for "the one that came out on top of the step before". */
+export const WINNER = '*'
+const fill = (where: Filter, w: Piece['winner']): Filter =>
+  where.flatMap((x): Condition[] => ('by' in x && x.is.includes(WINNER) ? (w ? [{ by: w.by as 'vendor', is: [w.name] }] : []) : [x]))
+
+export function tell(c: Ctx, question: string, plan: Plan): Told {
+  let winner: Piece['winner']
+  const parts: Answer[] = []
+  for (const s of plan.steps) {
+    const step = structuredClone(s)
+    if ('where' in step && step.where) step.where = fill(step.where, winner)
+    if (step.kind === 'fix') step.fixes = step.fixes.map((x) => ({ ...x, where: fill(x.where, winner) }))
+    if (step.kind === 'compare') step.sides = step.sides.map((x) => fill(x, winner))
+    const piece = make(c, step)
+    if (piece.winner) winner = piece.winner
+    parts.push(piece)
+  }
+  return { question, reading: plan.reading, parts }
+}
+
+/** Which data files must have arrived before a plan can be answered. */
+export function needsOf(plan: Plan): Set<Part> {
+  const out = new Set<Part>()
+  const all = (...p: Part[]) => p.forEach((x) => out.add(x))
+  for (const s of plan.steps) {
+    if (s.kind === 'about' || s.kind === 'define') all('paths', 'times')
+    else if (s.kind === 'missing') all('paths', 'times', ...(s.topic === 'money' ? (['values'] as const) : []))
+    else all('paths', 'times')
+    if (s.kind === 'orders' || s.kind === 'item' || (s.kind === 'define' && s.term === 'item')) all('steps')
+    if (s.kind === 'write' && s.what === 'mail') all('steps')
+    if (s.kind === 'why' && !isSpan(s.measure)) all('steps')
+    if (s.kind === 'rank' && s.by === 'check') all('values')
+    if ((s.kind === 'rank' || s.kind === 'count') && s.stat === 'value') for (const p of partsFor({ measure: s.measure, stat: s.stat, where: s.where })) out.add(p)
+  }
+  return out
+}

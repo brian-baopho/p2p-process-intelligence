@@ -1,0 +1,194 @@
+// Answers about time: how long, where the days go, how something developed over the months.
+
+import { ANY_CHECK } from '../data/items.ts'
+import { days, groups, openMonths, property, rate, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
+import { isSpan, run } from '../engine/query.ts'
+import { legs } from '../engine/why.ts'
+import type { Filter } from '../engine/select.ts'
+import { daysScene } from '../stage/pictures.ts'
+import { INK } from '../crowd/formation.ts'
+import { r, type Rich } from '../text/rich.ts'
+import type { Piece } from './counts.ts'
+import { barsPicture, maskOf, paint, shown, type Row } from './kit.ts'
+import { inScope } from './phrases.ts'
+import type { Ctx, PictureSpec, Step } from './types.ts'
+import { asks, askSlow } from './questions.ts'
+import { cap, measureWords, say, SPAN_WORDS } from './words.ts'
+
+export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: string; day: number; text: Rich; small?: Rich }[], last: number): PictureSpec {
+  const { items, sketch, f, lang } = c
+  const de = lang === 'de'
+  const labels: PictureSpec['labels'] = {}
+  for (const m of marks) labels[m.id] = { text: m.text, small: m.small }
+  for (let d = 0; d <= last; d += 5) labels[`day:${d}`] = { text: [d === 0 ? (de ? 'Tag 0' : 'Day 0') : f.int(d)] }
+  const d = days(items, id)
+  return {
+    build: (room) => daysScene(items, sketch, room, d, maskOf(c, where), last, (i) => items.bits[i] & ANY_CHECK, marks),
+    labels,
+    alt: de
+      ? `Jeder Punkt steht bei dem Tag, an dem die Position fertig war. ${marks.map((m) => `${m.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; ')}.`
+      : `Every dot stands at the day the item was done. ${marks.map((m) => `${m.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; ')}.`,
+  }
+}
+
+/** How long it takes, the slowest tenth, and which part of the way takes the time. */
+export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
+  const { lang, items, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const id = s.span ?? 'order_paid'
+  const w = SPAN_WORDS[id]
+  const median = shown(c, id, 'median', where)
+  const p90 = shown(c, id, 'p90', where)
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const headline = de
+    ? r`${cap(say(w.from, lang))} dauert es${scope} im Median ${median}, bei den langsamsten 10 % sind es ${p90} oder mehr.`
+    : r`${cap(say(w.from, lang))} takes ${median}${scope}; the slowest 10% need ${p90} or more.`
+  const body: Rich[] = []
+  let guess: Rich | undefined
+  if (id === 'order_paid') {
+    const parts = legs(items, where)
+    const value = (k: number) => parts[k].inside
+    const slow = where.length ? parts.slice(1).reduce((a, b) => (b.inside - b.outside > a.inside - a.outside ? b : a)) : parts.slice(1).reduce((a, b) => (b.inside > a.inside ? b : a))
+    body.push(
+      de
+        ? r`Die Etappen: ${f.days(value(1))} bis zur Ware, danach ${f.days(value(2))} bis zur gebuchten Rechnung und ${f.days(value(3))} bis zur Zahlung.`
+        : r`The legs: ${f.days(value(1))} until the goods arrive, then ${f.days(value(2))} until the invoice is booked and ${f.days(value(3))} until it is paid.`,
+    )
+    if (where.length)
+      body.push(
+        de
+          ? r`Überall sonst dauert der ganze Weg ${f.days(parts[0].outside)}. Der größte Unterschied liegt ${legWhere(slow.id, 'de')}: ${f.days(slow.inside)} statt ${f.days(slow.outside)}.`
+          : r`Everywhere else the whole way takes ${f.days(parts[0].outside)}. The biggest difference is ${legWhere(slow.id, 'en')}: ${f.days(slow.inside)} instead of ${f.days(slow.outside)}.`,
+      )
+    guess = [de ? 'Vereinbarte Zahlungsziele stehen nicht in den Daten. Eine lange Zeit nach der Rechnung kann also so gewollt sein.' : 'Agreed payment terms are not in the data, so a long time after the invoice may be exactly as intended.']
+  } else body.push([say(w.means, lang)])
+  body.push(de ? r`Der Durchschnitt liegt bei ${shown(c, id, 'mean', where)}. ${id === 'order_paid' ? 'Gezählt werden nur bezahlte Positionen.' : ''}` : r`The average is ${shown(c, id, 'mean', where)}. ${id === 'order_paid' ? 'Only paid items are counted.' : ''}`)
+  const mid = run(items, { measure: id, stat: 'median', where })
+  const slowest = run(items, { measure: id, stat: 'p90', where })
+  const last = Math.max(10, Math.ceil((slowest * 1.35) / 10) * 10)
+  return {
+    headline,
+    body,
+    guess,
+    picture: daysPicture(
+      c,
+      id,
+      where,
+      [
+        { id: 'median', day: mid, text: r`${median}`, small: [de ? 'die Hälfte ist fertig' : 'half are done'] },
+        { id: 'p90', day: slowest, text: r`${p90}`, small: [de ? '9 von 10 sind fertig' : '9 in 10 are done'] },
+      ],
+      last,
+    ),
+    next: [askSlow(where, lang), ...asks(lang, 'slowest')],
+  }
+}
+
+export const legWhere = (id: SpanId, lang: Ctx['lang']): string =>
+  ({
+    order_goods: ['before the goods arrive', 'vor dem Wareneingang'],
+    goods_booked: ['between the goods and the booked invoice', 'zwischen Wareneingang und gebuchter Rechnung'],
+    booked_paid: ['after the invoice is booked', 'nach der Buchung der Rechnung'],
+  })[id as 'order_goods']?.[lang === 'de' ? 1 : 0] ?? say(SPAN_WORDS[id].from, lang)
+
+const SUMMER = ['07', '08']
+
+export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { measure: m, where } = s
+  const mask = maskOf(c, where)
+  const g = groups(items, 'month')
+  const open = openMonths(items, mask)
+  const months = isSpan(m)
+    ? spanBy(items, m, g, mask).map((x) => ({ name: x.name, key: x.key, value: x.median, size: x.n, hit: x.n }))
+    : shareBy(items, m === 'items' ? 'problem' : (m as ShareId), g, mask).map((x) => ({ name: x.name, key: x.key, value: m === 'items' ? x.items : rate(x), size: x.items, hit: m === 'items' ? x.items : x.hit }))
+  const usual = months.reduce((a, x) => a + x.size, 0) / Math.max(1, months.length)
+  // A month with a handful of orders (the log ends in mid-January) says nothing.
+  const rows = months.filter((x) => x.size >= Math.max(20, usual * 0.05) && x.value === x.value)
+  const dropped = months.filter((x) => x.size > 0 && !rows.includes(x))
+  const where1 = (name: string): Filter => [...where, { ordered: [name, name] }]
+  const val = (x: (typeof rows)[number]) => shown(c, m, isSpan(m) ? 'median' : m === 'items' ? 'count' : 'share', where1(x.name), x.value)
+  const settled = rows.filter((x) => !open.has(x.name))
+  const first = settled[0] ?? rows[0]
+  const last = settled[settled.length - 1] ?? rows[rows.length - 1]
+  const high = rows.reduce((a, b) => (b.value > a.value ? b : a))
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const w = measureWords(m)
+  const topic = say(isSpan(m) ? w.title : w.topic, lang)
+  const month = (x: { name: string }) => f.month(x.name).replace(/ \d{4}$/, '')
+  const paid = shareBy(items, 'paid', g, mask)
+  const paidShare = (name: string) => f.pct(rate(paid.find((x) => x.name === name)!), 0)
+  const lateOnes = rows.filter((x) => open.has(x.name))
+  let headline: Rich
+  const body: Rich[] = []
+  let guess: Rich | undefined
+  if (m === 'items') {
+    const full = rows.filter((x) => x.size > usual * 0.2)
+    const mean = full.reduce((a, x) => a + x.value, 0) / full.length
+    const low = full.reduce((a, b) => (b.value < a.value ? b : a))
+    const second = full.filter((x) => x !== low).reduce((a, b) => (b.value < a.value ? b : a))
+    const summer = full.filter((x) => SUMMER.includes(x.name.slice(5)))
+    const spring = full.filter((x) => Number(x.name.slice(5)) <= 6)
+    const before = spring.reduce((a, x) => a + x.value, 0) / Math.max(1, spring.length)
+    if (s.focus === 'summer' && summer.length) {
+      const dip = summer.reduce((a, x) => a + x.value, 0) / summer.length / before - 1
+      const real = dip < -0.2
+      headline = de
+        ? r`${real ? 'Ja' : 'Nein, höchstens eine kleine Delle'}: ${summer.flatMap((x, k): Rich => [...(k ? [' und '] : []), `im ${month(x)} `, val(x)])} Positionen, von Januar bis Juni waren es im Schnitt rund ${f.int(Math.round(before / 100) * 100)} pro Monat.`
+        : r`${real ? 'Yes' : 'No, a small dip at most'}: ${summer.flatMap((x, k): Rich => [...(k ? [' and '] : []), val(x), ` items in ${month(x)}`])}, against about ${f.int(Math.round(before / 100) * 100)} a month from January to June.`
+      body.push(
+        de
+          ? r`Am schwächsten waren ${month(low)} (${val(low)}) und ${month(second)} (${val(second)}), nicht der Sommer.`
+          : r`The weakest months were ${month(low)} (${val(low)}) and ${month(second)} (${val(second)}), not the summer.`,
+      )
+    } else {
+      headline = de
+        ? r`Im Schnitt ${f.int(mean)} Positionen pro Monat${scope}, am meisten im ${month(high)} (${val(high)}), am wenigsten im ${month(low)} (${val(low)}).`
+        : r`On average ${f.int(mean)} items a month${scope}, most in ${month(high)} (${val(high)}), fewest in ${month(low)} (${val(low)}).`
+    }
+  } else if (isSpan(m) && s.focus === 'end') {
+    const e = lateOnes.slice(-2)
+    headline = de
+      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten: Am Jahresende sind erst die schnellen Bestellungen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
+      : [`That is not a real improvement but an effect of the data: at the end of the year only the fast orders are paid, and only paid ones have a duration.`]
+    if (e.length)
+      body.push(
+        de
+          ? r`${e.flatMap((x, k): Rich => [...(k ? ['; '] : []), `Bestellungen aus dem ${month(x)}: ${val(x).text}, aber erst ${paidShare(x.name)} sind bezahlt`])}. Im ${month(first)} waren es ${val(first)}.`
+          : r`${e.flatMap((x, k): Rich => [...(k ? ['; '] : []), `orders from ${month(x)}: ${val(x).text}, but only ${paidShare(x.name)} are paid`])}. In ${month(first)} it was ${val(first)}.`,
+      )
+    body.push([de ? 'Die Daten enden im Januar 2019. Fair vergleichen lassen sich nur Monate, in denen fast alles bezahlt ist.' : 'The data ends in January 2019. Only months in which nearly everything is paid can be compared fairly.'])
+  } else {
+    const change = first.value ? last.value / first.value - 1 : 0
+    const better = m === 'clean' || m === 'paid' ? change > 0 : change < 0
+    const flat = Math.abs(change) < 0.05
+    const word = flat ? (de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
+    headline = de
+      ? r`${word}: ${topic}${scope} ging von ${val(first)} im ${month(first)} auf ${val(last)} im ${month(last)} 2018.`
+      : r`${word}: ${topic}${scope} went from ${val(first)} in ${month(first)} to ${val(last)} in ${month(last)} 2018.`
+    if (high !== first && !open.has(high.name)) body.push(de ? r`Am höchsten war der Wert im ${month(high)} mit ${val(high)}.` : r`The highest month was ${month(high)} with ${val(high)}.`)
+    if (lateOnes.length)
+      body.push(
+        de
+          ? r`Danach sieht es noch besser aus (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}), doch Vorsicht: Viele dieser Bestellungen sind noch nicht fertig, im ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
+          : r`After that it looks even better (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}), but be careful: many of these orders are not finished yet, only ${paidShare(lateOnes[lateOnes.length - 1].name)} of ${month(lateOnes[lateOnes.length - 1])} is paid.`,
+      )
+    guess = [de ? 'Warum sich die Werte ändern, steht nicht in den Daten.' : 'Why the values change is not in the data.']
+  }
+  const prop = !isSpan(m) && m !== 'items' ? property(items, m as ShareId) : null
+  const slot = new Map(rows.map((x, k) => [x.key, k]))
+  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: f.monthShort(x.name), value: x.value, text: [val(x)], small: open.has(x.name) && m !== 'items' ? [de ? 'noch offen' : 'still open'] : undefined }))
+  const ink = isSpan(m) || m === 'items' ? (i: number) => items.bits[i] & ANY_CHECK : paint(items, m)
+  const faint = new Set(rows.filter((x) => open.has(x.name) && m !== 'items').map((x) => x.key))
+  return {
+    headline,
+    body,
+    guess,
+    note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen, weil die Daten dort enden. Der Monat ist nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items because the data ends there. That month is not shown.`] : undefined,
+    picture: barsPicture(c, bars, (i) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1), (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), { upright: true }),
+    table: { head: [de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[f.month(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },
+    next: asks(lang, 'waiting', 'first'),
+  }
+}

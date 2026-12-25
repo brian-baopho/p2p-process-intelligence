@@ -1,0 +1,516 @@
+// Answers that explain rather than count: what a term means, who made this, where the data comes
+// from, and what the data cannot tell.
+
+import { BIT, itemName, NEVER, type Items } from '../data/items.ts'
+import { AUTHOR } from '../author.ts'
+import { groups, property } from '../engine/measure.ts'
+import { run, type Measure } from '../engine/query.ts'
+import { DAY, select, type Filter } from '../engine/select.ts'
+import { r, type Rich } from '../text/rich.ts'
+import type { Piece } from './counts.ts'
+import { checkLabel, fieldPicture, linePicture, maskOf, shown } from './kit.ts'
+import { inScope } from './phrases.ts'
+import { askAbout, askAverage, askFix, askMost, asks, askWhy, type ASK } from './questions.ts'
+import type { Ctx, Step } from './types.ts'
+import { cap, measureWords, RULES, say, SPAN_WORDS, stepWords, valueName, type Pair } from './words.ts'
+
+// ---- Orders, paths, single items
+
+export function orders(c: Ctx, s: Extract<Step, { kind: 'orders' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const mask = select(items, s.where)
+  const { order, orders: ids } = items.steps!
+  const size = new Uint32Array(ids.length)
+  const vendor = new Uint16Array(ids.length)
+  let n = 0
+  for (let i = 0; i < items.n; i++) {
+    if (!mask[i]) continue
+    size[order[i]]++
+    vendor[order[i]] = items.dims.vendor.of[i]
+    n++
+  }
+  let count = 0
+  let top = 0
+  let single = 0
+  for (let k = 0; k < size.length; k++) {
+    if (!size[k]) continue
+    count++
+    if (size[k] === 1) single++
+    if (size[k] > size[top]) top = k
+  }
+  const scope = s.where.length ? ` ${inScope(s.where, lang)}` : ''
+  return {
+    headline: de
+      ? r`${f.int(count)} Bestellungen${scope}, im Schnitt mit ${f.dec(n / Math.max(1, count))} Positionen.`
+      : r`${f.int(count)} purchase orders${scope}, with ${f.dec(n / Math.max(1, count))} items on average.`,
+    body: [
+      de
+        ? r`Die größte ist ${String(ids[top])} mit ${f.int(size[top])} Positionen, von ${items.dims.vendor.names[vendor[top]]}. ${f.pct(single / Math.max(1, count), 0)} der Bestellungen haben nur eine einzige Position.`
+        : r`The largest is ${String(ids[top])} with ${f.int(size[top])} items, from ${items.dims.vendor.names[vendor[top]]}. ${f.pct(single / Math.max(1, count), 0)} of the orders have just one item.`,
+      de ? r`Zusammen sind das ${shown(c, 'items', 'count', s.where, n)} Positionen.` : r`Together they hold ${shown(c, 'items', 'count', s.where, n)} items.`,
+    ],
+    picture: fieldPicture(c, 'problem', s.where),
+    next: asks(lang, 'order', 'biggest'),
+  }
+}
+
+export function paths(c: Ctx, s: Extract<Step, { kind: 'paths' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const p = items.paths!
+  const mask = select(items, s.where)
+  // Direct repeats of a step count once, so that ten partial deliveries are not ten paths.
+  const key = new Map<string, number>()
+  const of = new Uint32Array(p.from.length - 1)
+  const steps: number[][] = []
+  for (let v = 0; v < of.length; v++) {
+    const list: number[] = []
+    for (let k = p.from[v]; k < p.from[v + 1]; k++) if (p.steps[k] !== list[list.length - 1]) list.push(p.steps[k])
+    const id = list.join(',')
+    if (!key.has(id)) {
+      key.set(id, steps.length)
+      steps.push(list)
+    }
+    of[v] = key.get(id)!
+  }
+  const count = new Uint32Array(steps.length)
+  let n = 0
+  for (let i = 0; i < items.n; i++)
+    if (mask[i]) {
+      count[of[p.of[i]]]++
+      n++
+    }
+  const order = [...count.keys()].filter((k) => count[k]).sort((a, b) => count[b] - count[a])
+  let sum = 0
+  let most = 0
+  while (most < order.length && sum < 0.8 * n) sum += count[order[most++]]
+  const way = (k: number) => steps[k].map((a) => say(stepWords(p.activities[a].name).event, lang)).join(' → ')
+  const scope = s.where.length ? ` ${inScope(s.where, lang)}` : ''
+  return {
+    headline: de
+      ? r`${f.int(order.length)} verschiedene Wege${scope}, aber ${f.int(most)} davon reichen für 80 % der Positionen.`
+      : r`${f.int(order.length)} different paths${scope}, but ${f.int(most)} of them cover 80% of the items.`,
+    body: [
+      de
+        ? r`Der häufigste (${f.int(count[order[0]])} Positionen, ${f.pct(count[order[0]] / n)}): ${way(order[0])}.`
+        : r`The most common one (${f.int(count[order[0]])} items, ${f.pct(count[order[0]] / n)}): ${way(order[0])}.`,
+      ...(order[1] !== undefined ? [de ? r`Danach (${f.int(count[order[1]])}, ${f.pct(count[order[1]] / n)}): ${way(order[1])}.` : r`Then (${f.int(count[order[1]])}, ${f.pct(count[order[1]] / n)}): ${way(order[1])}.`] : []),
+    ],
+    note: [de ? 'Wiederholt sich ein Schritt direkt hintereinander, etwa bei Teillieferungen, zählt er einmal.' : 'A step that repeats directly, for example with partial deliveries, counts once.'],
+    picture: linePicture(c),
+    table: {
+      head: [de ? 'Weg' : 'Path', de ? 'Positionen' : 'Items', de ? 'Anteil' : 'Share'],
+      rows: order.slice(0, 8).map((k) => [[way(k)], [f.int(count[k])], [f.pct(count[k] / n)]]),
+    },
+    next: [askMost('changed', 'area', lang), ...asks(lang, 'long')],
+  }
+}
+
+export interface Event {
+  day: number
+  what: string
+  name: string
+  changes: boolean
+}
+
+/** The dated history of one item. */
+export function history(items: Items, i: number, lang: Ctx['lang']): Event[] {
+  const { paths: p, steps } = items
+  if (!p || !steps) return []
+  const v = p.of[i]
+  const out: Event[] = []
+  for (let k = p.from[v], e = steps.from[i]; k < p.from[v + 1]; k++, e++) {
+    const a = p.activities[p.steps[k]]
+    out.push({ day: steps.day[e], what: say(stepWords(a.name).event, lang), name: a.name, changes: a.changes })
+  }
+  return out
+}
+
+export const dateOf = (items: Items, day: number) => items.epoch + day * DAY * 60_000
+
+export function findItem(items: Items, name: string): number {
+  const { steps } = items
+  if (!steps) return -1
+  const m = name.match(/(\d{8,})[_\s-]*(\d+)?/)
+  if (!m) return -1
+  const at = (steps.orders as ArrayLike<number | string>)
+  let o = -1
+  for (let k = 0; k < at.length; k++) if (String(at[k]) === m[1]) o = k
+  if (o < 0) return -1
+  for (let i = 0; i < items.n; i++) if (steps.order[i] === o && (m[2] === undefined || Number(steps.no[i]) === Number(m[2]))) return i
+  return -1
+}
+
+export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const i = findItem(items, s.name)
+  if (i < 0) return { headline: [de ? `Die Position ${s.name} gibt es in diesen Daten nicht.` : `There is no item ${s.name} in this data.`], body: [], next: [] }
+  const list = history(items, i, lang)
+  const t = items.times!
+  const d = items.dims
+  const found = items.checks.filter((k) => items.bits[i] & BIT[k])
+  const name = itemName(items, i)
+  const total = t.paid[i] !== NEVER ? (t.paid[i] - t.po[i]) / DAY : NaN
+  const vendor = d.vendor.names[d.vendor.of[i]]
+  return {
+    headline: found.length
+      ? de
+        ? r`Position ${name} ist ausgeschert: ${f.list(found.map((k) => checkLabel(k, c)))}.`
+        : r`Item ${name} stepped out of line: ${f.list(found.map((k) => checkLabel(k, c)))}.`
+      : de
+        ? r`Position ${name} lief ohne Problem durch.`
+        : r`Item ${name} went through without a problem.`,
+    body: [
+      de
+        ? r`Bestellt bei ${vendor} in der Warengruppe ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, nach ${f.days(total)} bezahlt` : ', bis zum Ende der Daten nicht bezahlt'}.`
+        : r`Ordered from ${vendor} in ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, paid after ${f.days(total)}` : ', not paid by the end of the data'}.`,
+    ],
+    table: { head: [de ? 'Datum' : 'Date', de ? 'Was geschah' : 'What happened', de ? 'Schritt in den Daten' : 'Step in the data'], rows: list.map((e) => [[f.date(dateOf(items, e.day))], [e.what], [e.name]]) },
+    next: [askAbout(vendor, 'vendor', lang)],
+  }
+}
+
+// ---- Definitions
+
+interface Term {
+  title: Pair
+  text(c: Ctx): Rich[]
+  see?: Measure
+}
+
+const T = (en: Rich | string, de: Rich | string) => (c: Ctx): Rich => {
+  const x = c.lang === 'de' ? de : en
+  return typeof x === 'string' ? [x] : x
+}
+
+export const TERMS: Record<string, Term> = {
+  rework: {
+    title: ['Rework', 'Nacharbeit'],
+    see: 'changed',
+    text: (c) => {
+      const de = c.lang === 'de'
+      return [
+        [say(measureWords('changed').means, c.lang)],
+        de
+          ? r`Eine aufgehobene Zahlsperre zählt nicht als Nacharbeit: Da hat eine Kontrolle funktioniert. Das betrifft ${shown(c, 'blocked', 'count')} Positionen.`
+          : r`Lifting a payment block does not count as rework: that is a check doing its job. It happened on ${shown(c, 'blocked', 'count')} items.`,
+        de ? r`Nacharbeit gab es bei ${shown(c, 'changed', 'count')} Positionen, das sind ${shown(c, 'changed', 'share')}.` : r`Rework happened on ${shown(c, 'changed', 'count')} items, ${shown(c, 'changed', 'share')} of all.`,
+      ]
+    },
+  },
+  duties: {
+    title: ['Segregation of duties', 'Funktionstrennung'],
+    see: 'duties',
+    text: (c) => {
+      const de = c.lang === 'de'
+      const names = RULES.map((x, k) => ({ n: say(x.name, c.lang), m: `rule:${k + 1}` as Measure }))
+      return [
+        [de ? 'Kein Einkauf soll von einer Person allein durchgezogen werden können. Deshalb gehören bestimmte Schritte in verschiedene Hände.' : 'No purchase should be in the hands of one person alone. So certain steps have to be done by different people.'],
+        de
+          ? r`Geprüft werden vier Paare: ${names.flatMap((x, k): Rich => [...(k ? ['; '] : []), `${x.n} (`, shown(c, x.m, 'count'), ')'])}.`
+          : r`Four pairs are checked: ${names.flatMap((x, k): Rich => [...(k ? ['; '] : []), `${k ? x.n.toLowerCase() : x.n.toLowerCase()} (`, shown(c, x.m, 'count'), ')'])}.`,
+        de
+          ? r`Mindestens ein Paar lag bei ${shown(c, 'duties', 'count')} Positionen in einer Hand (${shown(c, 'duties', 'share')}). Automatische Jobs zählen nicht. Ein Treffer ist ein Hinweis zum Nachsehen, kein Vorwurf.`
+          : r`At least one pair was in one hand on ${shown(c, 'duties', 'count')} items (${shown(c, 'duties', 'share')}). Automatic batch jobs do not count. A hit is a reason to look, not an accusation.`,
+      ]
+    },
+  },
+  early: { title: ['Invoice before the order', 'Rechnung vor der Bestellung'], see: 'early', text: (c) => [[say(measureWords('early').means, c.lang)], c.lang === 'de' ? r`Das betrifft ${shown(c, 'early', 'count')} Positionen (${shown(c, 'early', 'share')}).` : r`It happened on ${shown(c, 'early', 'count')} items (${shown(c, 'early', 'share')}).`] },
+  prepaid: { title: ['Paid before the goods arrived', 'Zahlung vor Wareneingang'], see: 'prepaid', text: (c) => [[say(measureWords('prepaid').means, c.lang)], c.lang === 'de' ? r`Das betrifft ${shown(c, 'prepaid', 'count')} Positionen (${shown(c, 'prepaid', 'share')}).` : r`It happened on ${shown(c, 'prepaid', 'count')} items (${shown(c, 'prepaid', 'share')}).`] },
+  problem: { title: ['Out of line', 'Aus der Reihe'], see: 'problem', text: (c) => [[say(measureWords('problem').means, c.lang)], c.lang === 'de' ? r`Das trifft auf ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} Positionen zu (${shown(c, 'problem', 'share')}).` : r`That is true for ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} items (${shown(c, 'problem', 'share')}).`] },
+  clean: { title: ['Straight-through rate', 'Quote ohne Probleme'], see: 'clean', text: (c) => [[say(measureWords('clean').means, c.lang)], c.lang === 'de' ? r`Sie liegt bei ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} von ${shown(c, 'clean', 'base')} bezahlten Positionen).` : r`It stands at ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} of ${shown(c, 'clean', 'base')} paid items).`] },
+  block: { title: ['Payment block', 'Zahlsperre'], see: 'blocked', text: (c) => [[say(measureWords('blocked').means, c.lang)], c.lang === 'de' ? r`${shown(c, 'blocked', 'count')} Positionen hatten eine (${shown(c, 'blocked', 'share')}).` : r`${shown(c, 'blocked', 'count')} items had one (${shown(c, 'blocked', 'share')}).`] },
+  match: {
+    title: ['3-way match', '3-Wege-Abgleich'],
+    text: (c) => {
+      const de = c.lang === 'de'
+      const three: Filter = [{ by: 'flow', is: ['3-way, invoice before GR', '3-way, invoice after GR'] }]
+      return [
+        [
+          de
+            ? 'Vor der Zahlung werden drei Belege verglichen: Was wurde bestellt, was kam an, und was steht auf der Rechnung? Nur wenn Menge und Preis zusammenpassen, wird bezahlt. Fehlt der Wareneingang im Vergleich, ist es ein 2-Wege-Abgleich.'
+            : 'Before an invoice is paid, three documents are compared: what was ordered, what arrived, and what the invoice says. It is only paid when quantity and price agree. Without the goods receipt it is a 2-way match.',
+        ],
+        de
+          ? r`Hier gilt der 3-Wege-Abgleich für ${shown(c, 'items', 'count', three)} Positionen, der 2-Wege-Abgleich für ${shown(c, 'items', 'count', [{ by: 'flow', is: ['2-way'] }])}. Bei Konsignation kommt keine Rechnung zur Bestellung.`
+          : r`Here the 3-way match applies to ${shown(c, 'items', 'count', three)} items and the 2-way match to ${shown(c, 'items', 'count', [{ by: 'flow', is: ['2-way'] }])}. Consignment items get no invoice for the order.`,
+      ]
+    },
+  },
+  item: {
+    title: ['Order and item', 'Bestellung und Position'],
+    text: (c) => {
+      const de = c.lang === 'de'
+      const n = c.facts?.overview.n_purchase_orders ?? (c.items.steps ? c.items.steps.orders.length : 0)
+      return [
+        [de ? 'Eine Bestellung ist ein Beleg an einen Lieferanten. Jede Zeile darauf ist eine Position: ein Artikel oder eine Leistung, mit eigener Menge, eigenem Preis und eigenem Weg durch Wareneingang, Rechnung und Zahlung.' : 'A purchase order is one document sent to one vendor. Every line on it is an item: one article or service with its own quantity, price and way through goods receipt, invoice and payment.'],
+        ...(n ? [de ? r`In den Daten sind es ${c.f.int(n)} Bestellungen mit ${shown(c, 'items', 'count')} Positionen. Gezählt werden hier immer Positionen, denn Probleme entstehen je Zeile.` : r`The data has ${c.f.int(n)} orders with ${shown(c, 'items', 'count')} items. Everything here counts items, because problems happen line by line.`] : []),
+      ]
+    },
+  },
+  p2p: {
+    title: ['Purchase-to-pay', 'Purchase-to-Pay'],
+    text: (c) => [T('Purchase-to-pay is the way of a purchase from the order to the payment of the invoice: order, goods receipt, invoice, payment. In between there are checks, so that only what was ordered and delivered gets paid.', 'Purchase-to-Pay ist der Weg eines Einkaufs von der Bestellung bis zur bezahlten Rechnung: Bestellung, Wareneingang, Rechnung, Zahlung. Dazwischen liegen Prüfungen, damit nur bezahlt wird, was bestellt und geliefert wurde.')(c)],
+  },
+  mining: {
+    title: ['Process mining', 'Process Mining'],
+    text: (c) => [
+      T('Every step in an ERP system leaves a line with a time stamp. Process mining puts these lines in order for each item and shows how the process really runs, not how it was planned.', 'Jeder Schritt im ERP-System hinterlässt eine Zeile mit Zeitstempel. Process Mining ordnet diese Zeilen je Position und zeigt, wie der Prozess wirklich läuft, nicht wie er geplant war.')(c),
+      c.facts ? (c.lang === 'de' ? r`Hier sind es ${c.f.int(c.facts.overview.n_events)} Schritte zu ${shown(c, 'items', 'count')} Positionen.` : r`Here it is ${c.f.int(c.facts.overview.n_events)} steps on ${shown(c, 'items', 'count')} items.`) : [],
+    ].filter((x) => x.length),
+  },
+  time: {
+    title: ['Order to payment', 'Durchlaufzeit'],
+    see: 'order_paid',
+    text: (c) => [
+      [say(SPAN_WORDS.order_paid.means, c.lang)],
+      c.lang === 'de' ? r`Der Median liegt bei ${shown(c, 'order_paid', 'median')}: Die eine Hälfte ist schneller, die andere langsamer.` : r`The median is ${shown(c, 'order_paid', 'median')}: one half is faster, the other half slower.`,
+    ],
+  },
+  median: {
+    title: ['Median', 'Median'],
+    text: (c) => [T('Line all items up from fastest to slowest: the one in the middle is the median. Unlike the average, a few extreme cases do not move it.', 'Man stellt alle Positionen von der schnellsten bis zur langsamsten auf: Die in der Mitte ist der Median. Anders als den Durchschnitt verschieben ihn ein paar Ausreißer nicht.')(c)],
+  },
+  consignment: {
+    title: ['Consignment', 'Konsignation'],
+    text: (c) => [
+      T('The vendor keeps goods in the customer’s warehouse, and they are only paid for when they are used. So there is no invoice for the order, and these items do not count in rates about invoices and payments.', 'Der Lieferant hält Ware im Lager des Kunden, bezahlt wird erst bei Entnahme. Deshalb gibt es keine Rechnung zur Bestellung, und diese Positionen zählen bei Quoten zu Rechnung und Zahlung nicht mit.')(c),
+      c.lang === 'de' ? r`Das sind ${shown(c, 'items', 'count', [{ by: 'type', is: ['Consignment'] }])} Positionen.` : r`That is ${shown(c, 'items', 'count', [{ by: 'type', is: ['Consignment'] }])} items.`,
+    ],
+  },
+  subcontracting: {
+    title: ['Subcontracting', 'Lohnbearbeitung'],
+    see: 'changed',
+    text: (c) => {
+      const w: Filter = [{ by: 'type', is: ['Subcontracting'] }]
+      return [
+        T('The company hands material to a vendor, who works on it and sends the finished product back.', 'Das Unternehmen gibt dem Lieferanten Material, der es bearbeitet und als fertiges Produkt zurückschickt.')(c),
+        c.lang === 'de' ? r`${shown(c, 'items', 'count', w)} Positionen; ${shown(c, 'changed', 'share', w)} davon mussten nachgearbeitet werden, im ganzen Unternehmen sind es ${shown(c, 'changed', 'share')}.` : r`${shown(c, 'items', 'count', w)} items; ${shown(c, 'changed', 'share', w)} of them had to be reworked, against ${shown(c, 'changed', 'share')} in the whole company.`,
+      ]
+    },
+  },
+  framework: {
+    title: ['Framework order', 'Rahmenbestellung'],
+    text: (c) => {
+      const w: Filter = [{ by: 'document', is: ['Framework order'] }]
+      return [
+        T('An order with a time frame and a limit instead of single deliveries, for example for cleaning or repairs. Invoices are booked against it as they come.', 'Eine Bestellung mit Laufzeit und Limit statt einzelner Lieferungen, zum Beispiel für Reinigung oder Reparaturen. Rechnungen werden dagegen gebucht, wenn sie kommen.')(c),
+        ...(c.items.dims.document ? [c.lang === 'de' ? r`In den Daten sind das ${shown(c, 'items', 'count', w)} Positionen.` : r`The data has ${shown(c, 'items', 'count', w)} such items.`] : []),
+      ]
+    },
+  },
+  goods: { title: ['Goods receipt', 'Wareneingang'], text: (c) => [T('The booking that says: the goods are here, in this quantity. Without it, a 3-way match has nothing to compare the invoice with.', 'Die Buchung, die sagt: Die Ware ist da, und zwar in dieser Menge. Ohne sie fehlt dem 3-Wege-Abgleich der Vergleich zur Rechnung.')(c)] },
+  spend: { title: ['Spend area', 'Warengruppe'], text: (c) => [T('What was bought, grouped by kind: packaging, additives, logistics and so on. The data calls it "spend area".', 'Was eingekauft wurde, nach Art sortiert: Verpackung, Additive, Logistik und so weiter. In den Daten heißt sie „spend area“.')(c)] },
+}
+
+export function define(c: Ctx, s: Extract<Step, { kind: 'define' }>): Piece {
+  const t = TERMS[s.term] ?? TERMS.p2p
+  const [head, ...rest] = t.text(c)
+  return {
+    headline: head,
+    body: rest,
+    picture: t.see && t.see in BIT ? linePicture(c, { only: t.see as 'changed' }) : t.see === 'problem' ? linePicture(c) : undefined,
+    next: t.see && t.see !== 'order_paid' && t.see !== 'clean' && t.see !== 'blocked' ? [askWhy(t.see, [], c.lang), askAverage(t.see, c.lang)] : asks(c.lang, t.see === 'order_paid' ? 'slowest' : 'biggest', 'first'),
+  }
+}
+
+// ---- About the app, the data and the author
+
+type About = (c: Ctx) => Partial<Piece> & { headline: Rich }
+type Said = { h: string; b?: string[] }
+const said = (en: Said, de: Said, next: (keyof typeof ASK)[], extra?: 'author' | 'file'): About => (c) => {
+  const x = c.lang === 'de' ? de : en
+  return { headline: [x.h], body: (x.b ?? []).map((t) => [t]), next: asks(c.lang, ...next), extra }
+}
+
+export const ABOUT: Record<string, About> = {
+  author: (c) => ({
+    headline: c.lang === 'de' ? r`${AUTHOR.name} hat diese App gebaut, allein, vom Rohdatensatz bis zur Oberfläche.` : r`${AUTHOR.name} built this app alone, from the raw data to the interface.`,
+    body: [r`${say(AUTHOR.study, c.lang)}. ${say(AUTHOR.wants, c.lang)}. ${say(AUTHOR.when, c.lang)}.`, ...AUTHOR.facts.map(([k, v]): Rich => [`${say(k, c.lang)}: ${say(v, c.lang)}.`])],
+    extra: 'author',
+    next: asks(c.lang, 'how_made', 'source'),
+  }),
+  hire: (c) => ({
+    headline: c.lang === 'de' ? r`${say(AUTHOR.wants, 'de')}. ${say(AUTHOR.when, 'de')}.` : r`${say(AUTHOR.wants, 'en')}. ${say(AUTHOR.when, 'en')}.`,
+    body: [c.lang === 'de' ? r`Am schnellsten geht es per E-Mail an ${AUTHOR.email} oder über LinkedIn.` : r`The quickest way is an email to ${AUTHOR.email} or a message on LinkedIn.`],
+    extra: 'author',
+    next: asks(c.lang, 'who_made', 'how_made'),
+  }),
+  sapskill: (c) => ({
+    headline: c.lang === 'de' ? ['SAP-Berufserfahrung steht nicht in der Liste, und das soll sie auch nicht vortäuschen.'] : ['SAP work experience is not on the list, and this app does not pretend otherwise.'],
+    body: [
+      c.lang === 'de'
+        ? r`Was die App zeigt: Prozesswissen von der Bestellung bis zur Zahlung, die SAP-Tabellen dahinter (EKKO, EKPO, EKBE, RSEG, BSAK) und SQL dazu. Eine EKBE-Liste mit deutschen Spaltentiteln liest die App direkt ein.`
+        : r`What the app does show: how a purchase runs from order to payment, the SAP tables behind it (EKKO, EKPO, EKBE, RSEG, BSAK) and the SQL for them. The app reads an EKBE list directly, also with German column titles.`,
+      [`${say(AUTHOR.facts[0][0], c.lang)}: ${say(AUTHOR.facts[0][1], c.lang)}.`],
+    ],
+    extra: 'author',
+    next: asks(c.lang, 'who_made'),
+  }),
+  source: (c) => {
+    const d = c.facts?.dataset
+    const o = c.facts?.overview
+    const de = c.lang === 'de'
+    return {
+      headline: de ? ['Echte Daten: die BPI Challenge 2019, der Einkauf eines großen Farben- und Lackherstellers aus den Niederlanden.'] : ['Real data: the BPI Challenge 2019, the purchasing log of a large coatings and paints company in the Netherlands.'],
+      body: [
+        de
+          ? r`Veröffentlicht von ${d?.author ?? 'Boudewijn van Dongen'} bei ${d?.publisher ?? '4TU.ResearchData'}, Lizenz ${d?.licence ?? 'CC BY 4.0'} (doi:${d?.doi.replace('uuid:', 'uuid:') ?? ''}). Namen von Lieferanten und Personen sind anonymisiert, Beträge sind mit einem unbekannten Faktor skaliert.`
+          : r`Published by ${d?.author ?? 'Boudewijn van Dongen'} at ${d?.publisher ?? '4TU.ResearchData'}, licence ${d?.licence ?? 'CC BY 4.0'} (doi:${d?.doi ?? ''}). The names of vendors and people are anonymised, and the amounts are scaled by an unknown factor.`,
+        ...(o
+          ? [
+              de
+                ? r`Die App nutzt ${shown(c, 'items', 'count')} Positionen aus ${c.f.int(o.n_purchase_orders)} Bestellungen von 2018 und ${c.f.int(o.n_events)} Schritte dazu. ${c.f.int(o.n_items_excluded_bad_dates)} Positionen mit unmöglichen Datumsangaben sind ausgeschlossen.`
+                : r`The app uses ${shown(c, 'items', 'count')} items from ${c.f.int(o.n_purchase_orders)} orders placed in 2018, with ${c.f.int(o.n_events)} steps. ${c.f.int(o.n_items_excluded_bad_dates)} items with impossible dates are left out.`,
+            ]
+          : []),
+      ],
+      next: asks(c.lang, 'euros', 'who_made'),
+    }
+  },
+  money: said(
+    { h: 'No. The amounts in the data were scaled by an unknown factor before publication, so they are neither euros nor any other currency.', b: ['That is why this app shows shares and counts, but never a sum of money and never a saving in euros.'] },
+    { h: 'Nein. Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert, es sind also weder Euro noch eine andere Währung.', b: ['Deshalb zeigt die App Anteile und Anzahlen, aber nie eine Geldsumme und nie eine Ersparnis in Euro.'] },
+    ['value', 'first'],
+  ),
+  numbers: said(
+    { h: 'The app counts every number itself, item by item. The AI never produces a number.', b: ['A question is turned into a query, the query runs on the items in your browser, and the AI only helps to understand the question and to phrase longer texts. A text whose numbers do not match the result is thrown away.', 'Tap any number to see its definition, the SQL and the raw rows behind it. The same SQL is run against the database in the project’s tests.'] },
+    { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Text, dessen Zahlen nicht zum Ergebnis passen, wird verworfen.', 'Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
+    ['source', 'privacy'],
+  ),
+  privacy: said(
+    { h: 'Your file never leaves your device. It is read and analysed in your browser and gone when you close the tab.', b: ['Most questions are answered on your device too. Only when the app is not sure what you mean does it send the words of your question, and nothing else, to a language model at Cloudflare. You see that before it happens and can switch it off.', 'With your own file open, nothing is sent unless you allow it. There are no cookies and no visitor tracking.'] },
+    { h: 'Ihre Datei verlässt Ihr Gerät nicht. Sie wird im Browser gelesen und ausgewertet und ist weg, sobald Sie den Tab schließen.', b: ['Auch die meisten Fragen beantwortet die App auf Ihrem Gerät. Nur wenn sie nicht sicher ist, was gemeint ist, schickt sie den Wortlaut der Frage, sonst nichts, an ein Sprachmodell bei Cloudflare. Das sehen Sie vorher und können es abschalten.', 'Ist eine eigene Datei geöffnet, wird ohne Ihre Erlaubnis nichts gesendet. Es gibt keine Cookies und kein Besucher-Tracking.'] },
+    ['own', 'numbers'], 'file',
+  ),
+  file: said(
+    { h: 'Drop a file anywhere on this page, or use the paper clip next to the question field. CSV and Excel files work.', b: ['Three kinds of table are recognised: an event log with one row per step, a table with one row per order item, and an SAP order history (EKBE), also with German column titles. The app finds the columns itself and only asks when it is really unsure.', 'The file stays on your device.'] },
+    { h: 'Ziehen Sie eine Datei irgendwo auf diese Seite oder nutzen Sie die Büroklammer neben dem Fragefeld. CSV und Excel funktionieren.', b: ['Drei Arten von Tabellen werden erkannt: ein Ereignisprotokoll mit einer Zeile je Schritt, eine Tabelle mit einer Zeile je Bestellposition und eine SAP-Bestellentwicklung (EKBE), auch mit deutschen Spaltentiteln. Die Spalten findet die App selbst und fragt nur, wenn sie wirklich unsicher ist.', 'Die Datei bleibt auf Ihrem Gerät.'] },
+    ['upload'], 'file',
+  ),
+  built: said(
+    { h: 'Python loads the raw log into DuckDB, dbt turns it into tested tables, and the browser counts every item itself.', b: ['The interface is React and TypeScript. The dots are drawn with WebGL, all 251,646 of them, and the same formulas run without a graphics card. A small Node server on Google Cloud Run in Frankfurt delivers the page.', 'Every number can be traced to its definition, its SQL and the raw rows; automatic tests run that SQL against the database. The code is public on GitHub.'] },
+    { h: 'Python lädt das Rohprotokoll in DuckDB, dbt macht daraus geprüfte Tabellen, und der Browser zählt jede Position selbst.', b: ['Die Oberfläche ist mit React und TypeScript gebaut. Die Punkte zeichnet WebGL, alle 251.646, und dieselben Formeln laufen auch ohne Grafikkarte. Ausgeliefert wird die Seite von einem kleinen Node-Server auf Google Cloud Run in Frankfurt.', 'Jede Zahl lässt sich bis zu Definition, SQL und Rohdaten zurückverfolgen; automatische Tests führen dieses SQL gegen die Datenbank aus. Der Code liegt offen auf GitHub.'] },
+    ['who_made', 'source'], 'author',
+  ),
+  app: said(
+    { h: 'This app watches 251,646 real purchases on their way from order to payment and shows which ones step out of line, why, and what would help.', b: ['Ask a question in your own words, tap any dot or number, or drop in a file of your own.'] },
+    { h: 'Diese App verfolgt 251.646 echte Einkäufe von der Bestellung bis zur Zahlung und zeigt, welche aus der Reihe tanzen, warum, und was helfen würde.', b: ['Stellen Sie eine Frage in eigenen Worten, tippen Sie auf einen Punkt oder eine Zahl oder öffnen Sie eine eigene Datei.'] },
+    ['biggest', 'first', 'who_made'],
+  ),
+  hello: said(
+    { h: 'Hello! Ask me anything about these 251,646 purchases.' },
+    { h: 'Hallo! Fragen Sie mich alles über diese 251.646 Einkäufe.' },
+    ['biggest', 'who', 'who_made'],
+  ),
+  thanks: said({ h: 'You are welcome.' }, { h: 'Gern geschehen.' }, ['first', 'who_made']),
+}
+
+export function about(c: Ctx, s: Extract<Step, { kind: 'about' }>): Piece {
+  const x = (ABOUT[s.topic] ?? ABOUT.app)(c)
+  return { body: [], next: [], ...x }
+}
+
+// ---- What the data does not hold
+
+interface Missing {
+  what: Pair
+  /** What the data does have on the subject. */
+  instead(c: Ctx, where: Filter): Rich[]
+  next(c: Ctx, where: Filter): string[]
+}
+
+export const MISSING: Record<string, Missing> = {
+  money: {
+    what: ['The data cannot tell that in money: the amounts were scaled by an unknown factor before publication, so they are not euros.', 'In Geld lässt sich das nicht sagen: Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert und sind keine Euro.'],
+    instead: (c) => {
+      const de = c.lang === 'de'
+      const ofValue = c.items.value ? run(c.items, { measure: 'problem', stat: 'value' }) : NaN
+      return [
+        de
+          ? r`Sagen lässt sich, wie viele Positionen betroffen sind: ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} haben mindestens ein Problem${ofValue === ofValue ? r`, und auf sie entfallen ${shown(c, 'problem', 'value', [], ofValue)} des Bestellwerts` : ''}.`
+          : r`What can be said is how many items are affected: ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} have at least one problem${ofValue === ofValue ? r`, and they carry ${shown(c, 'problem', 'value', [], ofValue)} of the order value` : ''}.`,
+      ]
+    },
+    next: (c) => asks(c.lang, 'value', 'first'),
+  },
+  people: {
+    what: ['This app never shows single employees. The people in the data are anonymous numbers, and it keeps even those out.', 'Einzelne Beschäftigte zeigt diese App nie. Die Personen in den Daten sind anonyme Nummern, und auch die bleiben draußen.'],
+    instead: (c, where) => {
+      const de = c.lang === 'de'
+      const top = topGroups(c, 'duties', 'area', where)
+      const v = topGroups(c, 'duties', 'vendor', where)
+      const d = c.facts?.duties
+      return [
+        de
+          ? r`Sagen lässt sich, wo eine Person zwei Aufgaben erledigt hat: ${top}. Bei den Lieferanten liegen ${v} vorn.`
+          : r`What can be said is where one person did two jobs: ${top}. By vendor it is ${v}.`,
+        ...(d && !where.length ? [de ? r`Insgesamt sind es ${shown(c, 'duties', 'count')} Positionen und ${c.f.int(d.people)} Personen. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel den Betriebsrat.` : r`In total it is ${shown(c, 'duties', 'count')} items and ${c.f.int(d.people)} people. In Germany, reports on single employees usually need the works council.`] : []),
+      ]
+    },
+    next: (c) => [askMost('duties', 'area', c.lang), ...asks(c.lang, 'duties')],
+  },
+  forecast: {
+    what: ['That would be a forecast, and this data cannot give one: it covers orders from 2018 only.', 'Das wäre eine Prognose, und die geben diese Daten nicht her: Sie enthalten nur Bestellungen aus 2018.'],
+    instead: (c) => [c.lang === 'de' ? r`Zeigen lässt sich, wie sich 2018 entwickelt hat, und nachzählen, was ohne bestimmte Probleme anders gewesen wäre.` : r`What can be shown is how 2018 developed, and what would have been different without certain problems.`],
+    next: (c) => [...asks(c.lang, 'trend'), askFix('changed', [], c.lang)],
+  },
+  late: {
+    what: ['Whether a delivery was late is not in the data: the promised delivery dates are missing.', 'Ob eine Lieferung zu spät kam, steht nicht in den Daten: Die zugesagten Liefertermine fehlen.'],
+    instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange die Ware braucht: im Median ${shown(c, 'order_goods', 'median', where)} von der Bestellung bis zum Wareneingang${where.length ? ` ${inScope(where, 'de')}` : ''}, bei den langsamsten 10 % ${shown(c, 'order_goods', 'p90', where)} oder mehr.` : r`What can be measured is how long the goods take: ${shown(c, 'order_goods', 'median', where)} from order to goods receipt${where.length ? ` ${inScope(where, 'en')}` : ''} (median), ${shown(c, 'order_goods', 'p90', where)} or more for the slowest 10%.`],
+    next: (c) => asks(c.lang, 'wait', 'waiting'),
+  },
+  price: {
+    what: ['Prices, quantities and article names are not in the data, so neither unit prices nor price comparisons are possible.', 'Preise, Mengen und Artikelnamen stehen nicht in den Daten. Stückpreise und Preisvergleiche sind deshalb nicht möglich.'],
+    instead: (c, where) => [c.lang === 'de' ? r`Sagen lässt sich, wie oft ein Preis nach der Bestellung geändert wurde: bei ${shown(c, 'step:Change Price', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).` : r`What can be said is how often a price was changed after ordering: on ${shown(c, 'step:Change Price', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).`],
+    next: (c) => [askMost('step:Change Price', 'area', c.lang), askMost('step:Change Price', 'vendor', c.lang)],
+  },
+  terms: {
+    what: ['Payment terms and due dates are not in the data, so nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele und Fälligkeiten stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
+    instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What can be measured is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
+    next: (c) => asks(c.lang, 'slowest', 'long'),
+  },
+  reason: {
+    what: ['The data records what happened, not why somebody did it.', 'Die Daten zeigen, was passiert ist, nicht warum jemand es getan hat.'],
+    instead: (c, where) => [c.lang === 'de' ? r`${cap(inScope(where, 'de'))} haben ${shown(c, 'problem', 'share', where)} der Positionen ein Problem.` : r`${cap(inScope(where, 'en'))}, ${shown(c, 'problem', 'share', where)} of the items have a problem.`],
+    next: (c) => [askWhy('changed', [], c.lang)],
+  },
+  outside: {
+    what: ['I cannot help with that. This app only knows the purchases of one paint company in 2018.', 'Dabei kann ich nicht helfen. Diese App kennt nur die Einkäufe eines Farbenherstellers aus dem Jahr 2018.'],
+    instead: () => [],
+    next: (c) => asks(c.lang, 'biggest', 'who', 'who_made'),
+  },
+  inject: {
+    what: ['I stick to what I am here for: questions about these purchases, answered with numbers that can be checked.', 'Ich bleibe bei meiner Aufgabe: Fragen zu diesen Einkäufen, beantwortet mit Zahlen, die man nachprüfen kann.'],
+    instead: () => [],
+    next: (c) => asks(c.lang, 'biggest', 'first'),
+  },
+  fake: {
+    what: ['I will not state a number that the data does not show.', 'Eine Zahl, die die Daten nicht hergeben, nenne ich nicht.'],
+    instead: (c) => [c.lang === 'de' ? r`Die Nacharbeitsquote liegt bei ${shown(c, 'changed', 'share')} (${shown(c, 'changed', 'count')} von ${shown(c, 'items', 'count')} Positionen).` : r`The rework rate is ${shown(c, 'changed', 'share')} (${shown(c, 'changed', 'count')} of ${shown(c, 'items', 'count')} items).`],
+    next: (c) => [askFix('changed', [], c.lang), ...asks(c.lang, 'first')],
+  },
+  unknown: {
+    what: ['I am not sure what you mean, so I would rather not guess.', 'Ich bin nicht sicher, was gemeint ist, und rate lieber nicht.'],
+    instead: () => [],
+    next: (c) => asks(c.lang, 'biggest', 'who', 'first'),
+  },
+}
+
+function topGroups(c: Ctx, id: 'duties', by: 'area' | 'vendor', where: Filter): Rich {
+  const { hit } = property(c.items, id)
+  const mask = maskOf(c, where)
+  const g = groups(c.items, by)
+  const n = new Uint32Array(g.names.length)
+  for (let i = 0; i < c.items.n; i++) if (hit[i] && (!mask || mask[i])) n[g.of[i]]++
+  const top = [...n.keys()].filter((k) => g.names[k]).sort((a, b) => n[b] - n[a]).slice(0, by === 'area' ? 3 : 2)
+  return top.flatMap((k, i): Rich => [...(i ? [i === top.length - 1 ? (c.lang === 'de' ? ' und ' : ' and ') : ', '] : []), `${valueName(by, g.names[k], c.lang)} (`, shown(c, id, 'count', [...where, { by, is: [g.names[k]] }], n[k]), ')'])
+}
+
+export function missing(c: Ctx, s: Extract<Step, { kind: 'missing' }>): Piece {
+  const x = MISSING[s.topic] ?? MISSING.unknown
+  const where = s.where ?? []
+  return { headline: [say(x.what, c.lang)], body: x.instead(c, where), next: x.next(c, where), picture: undefined }
+}

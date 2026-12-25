@@ -334,6 +334,33 @@ export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint
   }
 }
 
+/**
+ * One field of items, `inside` 2 = counts, 1 = belongs to it but does not count, 0 = walks on.
+ * The colour takes exactly its share of the width.
+ */
+export function fieldScene(items: Items, sketch: Sketch, room: Room, inside: Uint8Array, inkOf: (i: number) => number): Picture {
+  const f = startGround(items, sketch, room)
+  const sorted = sortInto(items.n, 2, (i) => (inside[i] === 2 ? 0 : inside[i] === 1 ? 1 : -1), (i) => (inside[i] === 2 ? inkOf(i) : 0))
+  const hits = sorted.from[1]
+  const all = sorted.from[2]
+  const head = room.phone ? 52 : 60
+  const free = { w: room.w, h: Math.min(room.h - head, room.w * 0.62) }
+  // A handful of items gets big dots and a small field instead of a few lost points.
+  const pitch = Math.min(room.phone ? 13 : 17, Math.sqrt((free.w * free.h) / Math.max(1, all)))
+  const area = all * pitch * pitch
+  const h = Math.min(free.h, Math.max(pitch, Math.sqrt(area * 0.42)))
+  const w = Math.min(free.w, area / h)
+  const gap = hits && all > hits ? Math.min(14, w * 0.03) : 0
+  const cut = all ? (hits / all) * (w - gap) : 0
+  const y = room.y + head
+  stand(f, sorted.index, 0, hits, { x: room.x, y, w: Math.max(cut, hits ? pitch : 0), h }, inkOf, 'across', 12)
+  stand(f, sorted.index, hits, all, { x: room.x + cut + gap, y, w: w - gap - cut, h }, () => INK.calm, 'across', 12)
+  const wide = room.phone ? 150 : 210
+  const anchors: Anchor[] = [{ id: 'hit', x: room.x, y: y - 10, align: 'left', valign: 'bottom', max: wide }]
+  if (all > hits) anchors.push({ id: 'rest', x: Math.max(room.x + cut + gap, room.x + wide + 12), y: y - 10, align: 'left', valign: 'bottom', max: wide })
+  return { formation: f, anchors }
+}
+
 export interface Bar {
   id: string
   /** Length of the bar, 0..1 of the longest. */

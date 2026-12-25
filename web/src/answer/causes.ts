@@ -1,0 +1,704 @@
+// Answers about reasons and remedies: why something is high, what would happen without it, and
+// what to do first. A reason is only given as far as the items show it: which few vendors make
+// the difference, what they change, how long they wait. Anything beyond that is marked as a guess.
+
+import { type Check, type Items } from '../data/items.ts'
+import { groups, openMonths, property, rate, share, WAIT_EDGES, type ShareId } from '../engine/measure.ts'
+import { isSpan, run, type Measure } from '../engine/query.ts'
+import { select, type Condition, type Filter } from '../engine/select.ts'
+import { whatIf, type Fix } from '../engine/whatif.ts'
+import { concentration, drivers, legs, outliers, type Drivers } from '../engine/why.ts'
+import { r, type Rich } from '../text/rich.ts'
+import type { Piece } from './counts.ts'
+import { half, splitVerb, waitName } from './counts.ts'
+import { barsPicture, fieldPicture, isCheck, isVendor, linePicture, maskOf, paint, shown, type Row } from './kit.ts'
+import { askAbout, askAverage, askFix, askMail, asks, askWhy } from './questions.ts'
+import { inScope, scopeName } from './phrases.ts'
+import { legWhere, time } from './times.ts'
+import type { Ctx, Step } from './types.ts'
+import { cap, measureWords, RULES, say, stepWords } from './words.ts'
+
+const joinRich = (parts: Rich[], c: Ctx, last = c.lang === 'de' ? ' und ' : ' and '): Rich => parts.flatMap((x, k) => [...(k ? [k === parts.length - 1 ? last : ', '] : []), ...x])
+
+/** Number of purchase orders behind a set of items. */
+export function ordersIn(items: Items, mask: Uint8Array): number {
+  if (!items.steps) return 0
+  const seen = new Set<number>()
+  for (let i = 0; i < items.n; i++) if (mask[i]) seen.add(items.steps.order[i])
+  return seen.size
+}
+
+/** What was changed, most common first. */
+export function kindsOf(c: Ctx, where: Filter): { name: string; n: number; m: Measure }[] {
+  if (!c.items.paths) return []
+  return c.items.paths.activities
+    .filter((a) => a.changes)
+    .map((a) => ({ name: a.name, m: `step:${a.name}` as Measure, n: run(c.items, { measure: `step:${a.name}`, stat: 'count', where }) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+}
+
+export function rulesOf(c: Ctx, where: Filter): { k: number; n: number; m: Measure }[] {
+  return RULES.map((_, k) => ({ k, m: `rule:${k + 1}` as Measure, n: run(c.items, { measure: `rule:${k + 1}`, stat: 'count', where }) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+}
+
+const waitIn = (c: Ctx, where: Filter) => (c.items.times ? run(c.items, { measure: 'order_goods', stat: 'median', where }) : NaN)
+
+/** The check that stands out most inside a filter. */
+export function striking(c: Ctx, where: Filter): Check {
+  const mask = maskOf(c, where)
+  const list = c.items.checks.map((k) => {
+    const inside = share(c.items, k, mask)
+    const all = share(c.items, k)
+    const usual = rate(all)
+    return { k, extra: where.length ? inside.hit - usual * inside.base : inside.hit, lift: usual ? rate(inside) / usual : 0, hit: inside.hit }
+  })
+  const far = list.filter((x) => x.lift > 1.5 && x.hit >= 10)
+  return (where.length && far.length ? far : list).sort((a, b) => b.extra - a.extra)[0].k
+}
+
+/** One sentence about the pattern behind a check, as far as the data shows it. */
+function pattern(c: Ctx, m: Measure, where: Filter): Rich[] {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const out: Rich[] = []
+  if (m === 'changed' || m.startsWith('step:')) {
+    const kinds = kindsOf(c, where).slice(0, 3)
+    if (kinds.length)
+      out.push(
+        de
+          ? r`Am häufigsten: ${joinRich(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.`
+          : r`Most common: ${joinRich(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.`,
+      )
+  } else if (m === 'duties') {
+    const rules = rulesOf(c, where)
+    if (rules.length)
+      out.push(
+        de
+          ? r`Am häufigsten sind diese Paare in einer Hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[1].replace(/^./, (s) => s.toLowerCase()).replace(/^rechnung/, 'Rechnung')} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`
+          : r`The pairs in one hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[0].toLowerCase()} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`,
+      )
+  } else if (m === 'early' && items.times) {
+    const gap = run(items, { measure: 'bill_order', stat: 'median', where: [...where, { check: 'early' }] })
+    const mask = select(items, [...where, { check: 'early' }])
+    const orders = ordersIn(items, mask)
+    const cases = mask.reduce((a, b) => a + b, 0)
+    if (gap === gap)
+      out.push(
+        de
+          ? r`Die Rechnung ist dabei im Median ${shown(c, 'bill_order', 'median', [...where, { check: 'early' }], gap)} älter als die Bestellung${orders ? `, und die ${f.int(cases)} Positionen stecken in nur ${f.int(orders)} Bestellungen` : ''}.`
+          : r`The invoice is ${shown(c, 'bill_order', 'median', [...where, { check: 'early' }], gap)} older than the order (median)${orders ? `, and the ${f.int(cases)} items sit in only ${f.int(orders)} orders` : ''}.`,
+      )
+  }
+  return out
+}
+
+const GUESS: Record<Check, [string, string]> = {
+  changed: [
+    'Why an order was changed is not recorded. What would fit: quantity and price were not settled yet when the order was placed, and the longer it waits, the more changes.',
+    'Warum eine Bestellung geändert wurde, steht nicht in den Daten. Passen würde: Menge und Preis standen beim Bestellen noch nicht fest, und je länger die Bestellung offen ist, desto mehr ändert sich.',
+  ],
+  early: [
+    'The reason is not in the data. What would fit: things are bought first, and the order is entered afterwards to get the invoice paid.',
+    'Der Grund steht nicht in den Daten. Passen würde: Es wird zuerst gekauft, und die Bestellung wird nachgereicht, damit die Rechnung bezahlt werden kann.',
+  ],
+  duties: [
+    'Whether this was allowed is not in the data. What would fit: small teams in which the person who orders is also the one at the door.',
+    'Ob das erlaubt war, steht nicht in den Daten. Passen würde: kleine Teams, in denen dieselbe Person bestellt und die Ware entgegennimmt.',
+  ],
+  prepaid: [
+    'The data does not say whether a prepayment was agreed. The other explanation would be a goods receipt that was booked too late.',
+    'Ob eine Anzahlung vereinbart war, steht nicht in den Daten. Die andere Erklärung wäre ein zu spät gebuchter Wareneingang.',
+  ],
+}
+export const guessFor = (m: Measure, c: Ctx): Rich => [say(GUESS[isCheck(m) ? m : m.startsWith('rule:') ? 'duties' : 'changed'], c.lang)]
+
+/** Rates by waiting time, if they really climb. */
+export function waitPattern(c: Ctx, id: ShareId, where: Filter = []) {
+  const { items } = c
+  if (!items.times) return null
+  const g = groups(items, 'wait')
+  const mask = maskOf(c, where)
+  const { hit, base } = property(items, id)
+  const rows = g.names.map((name, key) => ({ name, key, hit: 0, base: 0 }))
+  for (let i = 0; i < items.n; i++) {
+    const o = rows[g.of[i]]
+    if (!o || (mask && !mask[i])) continue
+    o.hit += hit[i]
+    o.base += base[i]
+  }
+  const solid = rows.filter((x) => x.base >= 100)
+  if (solid.length < 4) return null
+  const first = solid[0]
+  const last = solid[solid.length - 1]
+  return rate(first) && rate(last) / rate(first) > 1.8 ? { rows: solid, first, last } : null
+}
+
+/** "The longer the goods take, the more often an order has to be corrected." */
+export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
+  const { items, lang } = c
+  const de = lang === 'de'
+  const p = waitPattern(c, id)
+  if (!p) return null
+  const span = (k: number): Filter => [{ wait: [WAIT_EDGES[k], WAIT_EDGES[k + 1]] }]
+  const val = (x: (typeof p.rows)[number]) => shown(c, id, 'share', span(x.key), rate(x))
+  const g = groups(items, 'wait')
+  const { hit } = property(items, id)
+  const slot = new Map(p.rows.map((x, k) => [x.key, k]))
+  const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), value: rate(x), text: [val(x)] }))
+  const long = WAIT_EDGES[p.last.key]
+  return {
+    headline: de ? ['Je länger die Ware auf sich warten lässt, desto öfter muss die Bestellung korrigiert werden.'] : ['The longer the goods take, the more often an order has to be corrected.'],
+    body: [
+      de
+        ? r`Kommt die Ware in der ersten Woche, werden ${val(p.first)} der Positionen nachgearbeitet. Nach ${long} Tagen und mehr sind es ${val(p.last)}.`
+        : r`When the goods arrive within a week, ${val(p.first)} of the items are reworked. After ${long} days or more it is ${val(p.last)}.`,
+    ],
+    guess: guessFor('changed', c),
+    picture: barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), paint(items, id), { upright: true }),
+    next: asks(lang, 'wait', 'kinds'),
+  }
+}
+
+/** Bars for the few groups that make the difference, and one for everybody else around them. */
+function driverPicture(c: Ctx, id: ShareId, d: Drivers, where: Filter) {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const few = d.few.slice(0, 8)
+  const keys = few.map((x) => x.key)
+  const g = groups(items, d.by)
+  const mask = maskOf(c, where)
+  const { hit } = property(items, id)
+  const slot = new Map(keys.map((k, s) => [k, s]))
+  const rows: Row[] = few.map((x) => ({
+    id: `${d.by}:${x.key}`,
+    name: x.name,
+    value: rate(x),
+    text: [shown(c, id, 'share', [...where, { by: d.by as 'vendor', is: [x.name] }], rate(x))],
+    small: [`${f.int(x.hit)} ${de ? 'von' : 'of'} ${f.int(x.base)}`],
+    ask: d.by === 'vendor' || d.by === 'area' ? askAbout(x.name, d.by, lang) : undefined,
+  }))
+  const not: Filter = [...where, { by: d.by as 'vendor', is: d.few.map((x) => x.name), not: true }]
+  rows.push({ id: 'rest', name: de ? `alle anderen${where.length ? ' dort' : ''}` : `everyone else${where.length ? ' there' : ''}`, value: d.without, text: [shown(c, id, 'share', not, d.without)] })
+  const all = new Set(d.few.map((x) => x.key))
+  return barsPicture(c, rows, (i) => (hit[i] && (!mask || mask[i]) ? (slot.get(g.of[i]) ?? (all.has(g.of[i]) ? -1 : few.length)) : -1), paint(items, id))
+}
+
+export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  let where = s.where
+  // "Why is the worst vendor so bad": find it first.
+  if (s.worst && !where.length) {
+    const id: ShareId = isSpan(s.measure) || s.measure === 'items' ? 'problem' : (s.measure as ShareId)
+    const usual = rate(share(items, id))
+    const top = outliers(items, id, groups(items, 'vendor'), undefined, usual)[0]
+    if (top) where = [{ by: 'vendor', is: [top.name] }]
+  }
+  if (isSpan(s.measure)) return slow(c, { ...s, where })
+  let m = (s.measure === 'items' ? 'problem' : s.measure) as ShareId
+  if (m === 'problem' && where.length) m = striking(c, where)
+  if (m === 'unpaid' || m === 'paid') return unpaidWhy(c, where)
+  if (m === 'clean') m = 'problem'
+  if (!where.length) return company(c, m)
+  const w = measureWords(m)
+  const topic = say(w.topic, lang)
+  const mask = select(items, where)
+  const inside = share(items, m, mask)
+  const all = share(items, m)
+  const outside = { hit: all.hit - inside.hit, base: all.base - inside.base }
+  const name = scopeName(where, lang)
+  const here = inScope(where, lang)
+  const inRate = shown(c, m, 'share', where)
+  const outRate = f.pct(rate(outside))
+  const standing: Rich = de
+    ? r`${cap(here)} ${splitVerb(say(w.did, lang))[0]} ${inRate} der Positionen ${splitVerb(say(w.did, lang))[1]}, sonst sind es ${outRate}.`
+    : r`${cap(here)}, ${inRate} of the items ${say(w.did, lang)}, against ${outRate} elsewhere.`
+  // A wrong premise is corrected, not explained.
+  if (inside.base && rate(inside) <= rate(outside) * 1.02) {
+    const other = striking(c, where)
+    const otherIn = share(items, other, mask)
+    const odd = other !== m && rate(otherIn) > 1.3 * rate(share(items, other)) && otherIn.hit >= 20
+    return {
+      headline: de
+        ? r`Das stimmt so nicht: ${cap(name)} steht ${rate(inside) < rate(outside) * 0.97 ? 'besser da als der Rest' : 'nicht schlechter da als der Rest'}. ${cap(measureWords(m).title[1])}: ${inRate}, sonst ${outRate}.`
+        : r`That is not the case: ${name} is ${rate(inside) < rate(outside) * 0.97 ? 'better than' : 'no worse than'} the rest. ${measureWords(m).title[0]}: ${inRate}, against ${outRate} elsewhere.`,
+      body: [
+        ...worstArea(c, m, where),
+        ...(odd
+          ? [
+              de
+                ? r`Auffällig ist dort etwas anderes: ${say(measureWords(other).topic, lang)} bei ${shown(c, other, 'share', where)} der Positionen, im ganzen Unternehmen sind es ${shown(c, other, 'share')}.`
+                : r`Something else stands out there: ${say(measureWords(other).topic, lang)} on ${shown(c, other, 'share', where)} of the items, against ${shown(c, other, 'share')} in the whole company.`,
+            ]
+          : []),
+      ],
+      picture: fieldPicture(c, m, where),
+      next: [askAverage(m, lang), ...(odd ? [askWhy(other, where, lang)] : [])],
+    }
+  }
+  const vendorScope = where.some((x) => isVendor(x) && !x.not)
+  const by = vendorScope ? null : drivers(items, m, 'vendor', where)
+  const body: Rich[] = [standing]
+  const nextFix = askFix(m, where, lang)
+  if (by && by.few.length && (by.explains || by.covers > 0.5)) {
+    const names: Filter = [{ by: 'vendor', is: by.few.map((x) => x.name) }]
+    const not: Filter = [...where, { by: 'vendor', is: by.few.map((x) => x.name), not: true }]
+    const n = by.few.length
+    const without = shown(c, m, 'share', not, by.without)
+    const headline = de
+      ? n === 1
+        ? r`Es liegt an einem einzigen Lieferanten: Ohne ${by.few[0].name} ${wouldBe(by, 'de')} ${without}, ${by.explains ? `so niedrig wie überall sonst` : `statt ${inRate}`}.`
+        : r`Es liegt an ${f.word(n)} Lieferanten: Ohne sie ${wouldBe(by, 'de')} ${without}, ${by.explains ? 'so niedrig wie überall sonst' : `statt ${inRate}`}.`
+      : n === 1
+        ? r`It comes down to a single vendor: without ${by.few[0].name} it would be ${without}, ${by.explains ? 'as low as everywhere else' : `not ${inRate}`}.`
+        : r`It comes down to ${f.word(n)} vendors: without them it would be ${without}, ${by.explains ? 'as low as everywhere else' : `not ${inRate}`}.`
+    const lead = by.few.slice(0, 3)
+    if (n > 1)
+      body.push(
+        de
+          ? r`Ganz vorn: ${joinRich(lead.map((x) => r`${x.name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [x.name] }], x.hit)} von ${f.int(x.base)})`), c)}.`
+          : r`The biggest: ${joinRich(lead.map((x) => r`${x.name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [x.name] }], x.hit)} of ${f.int(x.base)})`), c)}.`,
+      )
+    if (m === 'changed') {
+      const inWait = waitIn(c, [...where, ...names])
+      const others = waitIn(c, [{ by: 'vendor', is: by.few.map((x) => x.name), not: true }])
+      if (inWait > 1.5 * others)
+        body.push(
+          de
+            ? r`${n === 1 ? 'Dort' : 'Bei ihnen'} dauert es im Median ${shown(c, 'order_goods', 'median', [...where, ...names], inWait)}, bis die Ware kommt, bei allen anderen ${f.days(others)}. Und je länger eine Bestellung offen ist, desto öfter wird sie geändert.`
+            : r`Their goods take ${shown(c, 'order_goods', 'median', [...where, ...names], inWait)} to arrive, ${f.days(others)} everywhere else (median). And the longer an order is open, the more often it is changed.`,
+        )
+    }
+    body.push(...pattern(c, m, where))
+    return {
+      headline,
+      body,
+      guess: guessFor(m, c),
+      picture: driverPicture(c, m, by, where),
+      next: [nextFix, askMail(by.few[0].name, lang)],
+    }
+  }
+  // Inside one vendor, or no few vendors stand out: what happens there, and where inside.
+  const kinds = m === 'changed' ? kindsOf(c, where) : []
+  const rules = m === 'duties' ? rulesOf(c, where) : []
+  let headline: Rich
+  if (kinds.length) {
+    const k = kinds[0]
+    headline = de
+      ? r`${cap(here)} geht es vor allem um ${say(stepWords(k.name).many, lang)}: bei ${shown(c, k.m, 'count', where, k.n)} von ${shown(c, m, 'count', where)} nachgearbeiteten Positionen.`
+      : r`${cap(here)} it is mostly about ${say(stepWords(k.name).many, lang)}: on ${shown(c, k.m, 'count', where, k.n)} of ${shown(c, m, 'count', where)} reworked items.`
+    const inWait = waitIn(c, where)
+    const others = waitIn(c, [])
+    if (inWait > 1.5 * others)
+      body.push(
+        de
+          ? r`Die Ware braucht dort im Median ${shown(c, 'order_goods', 'median', where, inWait)}, im ganzen Unternehmen ${shown(c, 'order_goods', 'median')}. Je länger eine Bestellung offen ist, desto öfter wird sie geändert.`
+          : r`The goods take ${shown(c, 'order_goods', 'median', where, inWait)} there, ${shown(c, 'order_goods', 'median')} in the whole company (median). The longer an order is open, the more often it is changed.`,
+      )
+    if (kinds.length > 1) body.push(...pattern(c, m, where))
+  } else if (rules.length) {
+    const x = rules[0]
+    headline = de
+      ? r`${cap(here)} ist es fast immer dasselbe Paar: ${RULES[x.k].name[1]}, bei ${shown(c, x.m, 'count', where, x.n)} von ${shown(c, m, 'count', where)} Fällen.`
+      : r`Almost always the same pair ${here}: ${RULES[x.k].name[0].toLowerCase()}, on ${shown(c, x.m, 'count', where, x.n)} of ${shown(c, m, 'count', where)} cases.`
+    if (rules.length > 1) body.push(...pattern(c, m, where))
+  } else if (m === 'early') {
+    const third = all.hit ? inside.hit / all.hit : 0
+    headline = de
+      ? r`${cap(here)} scheint erst gekauft und danach bestellt zu werden: Bei ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen (${inRate}) ist die Rechnung älter als die Bestellung.`
+      : r`It looks as if ${name} is bought from first and ordered from later: on ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items (${inRate}) the invoice is older than the order.`
+    body.length = 0
+    body.push(
+      ...pattern(c, m, where),
+      de ? r`Überall sonst sind es ${outRate}. ${vendorScope ? `Allein von hier kommen ${f.pct(third, 0)} aller Fälle im Unternehmen.` : ''}` : r`Everywhere else it is ${outRate}. ${vendorScope ? `This one place accounts for ${f.pct(third, 0)} of all cases in the company.` : ''}`,
+    )
+  } else {
+    headline = de
+      ? r`${cap(here)} ist ${topic} häufiger als sonst: ${inRate} gegenüber ${outRate}.`
+      : r`${cap(topic)} is more common ${here} than elsewhere: ${inRate} against ${outRate}.`
+    body.length = 0
+    body.push(de ? r`Das sind ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen.` : r`That is ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items.`, ...pattern(c, m, where))
+  }
+  if (!vendorScope && by && by.few.length) {
+    const half1 = concentration(items, m, 'vendor', 0.5, where)
+    body.push(
+      de
+        ? r`Es sind nicht nur ein paar wenige: Die Hälfte der Fälle verteilt sich auf ${f.int(half1.count)} von ${f.int(half1.groups.length)} betroffenen Lieferanten.`
+        : r`It is not just a few: half of the cases are spread over ${f.int(half1.count)} of the ${f.int(half1.groups.length)} vendors concerned.`,
+    )
+  }
+  return {
+    headline,
+    body,
+    guess: guessFor(m, c),
+    picture: fieldPicture(c, m, where),
+    next: vendorScope ? [nextFix, askMail(name, lang)] : [nextFix],
+  }
+}
+
+const wouldBe = (_: Drivers, lang: 'de') => (lang === 'de' ? 'wären es nur' : '')
+
+/** "Trading & End Products stands out most (32.7%), because of six vendors." */
+function worstLine(c: Ctx, id: ShareId, name: string, d: Drivers | null): Rich {
+  const de = c.lang === 'de'
+  const p = shown(c, id, 'share', [{ by: 'area', is: [name] }])
+  const n = d?.explains ? d.few.length : 0
+  if (!n) return de ? r`Am weitesten über dem Durchschnitt liegt ${name} mit ${p}.` : r`Furthest above average is ${name} with ${p}.`
+  return de
+    ? r`Am weitesten über dem Durchschnitt liegt ${name} mit ${p}, und zwar wegen ${n === 1 ? r`eines Lieferanten: ${d!.few[0].name}` : `${c.f.word(n)} Lieferanten`}.`
+    : r`Furthest above average is ${name} with ${p}, because of ${n === 1 ? r`one vendor: ${d!.few[0].name}` : `${c.f.word(n)} vendors`}.`
+}
+
+/** For a wrong premise about an area: the one that really stands out. */
+function worstArea(c: Ctx, m: ShareId, where: Filter): Rich[] {
+  if (!where.some((x) => 'by' in x && x.by === 'area')) return []
+  const usual = rate(share(c.items, m))
+  const top = outliers(c.items, m, groups(c.items, 'area'), undefined, usual).filter((x) => x.base >= 100)[0]
+  return top && top.extra > 0 ? [worstLine(c, m, top.name, drivers(c.items, m, 'vendor', [{ by: 'area', is: [top.name] }]))] : []
+}
+
+/** Why something happens in the company as a whole: who, and under which conditions. */
+function company(c: Ctx, m: ShareId): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const id = m === 'problem' ? 'problem' : m
+  const k = concentration(items, id, 'vendor', 0.5)
+  const total = groups(items, 'vendor').names.length
+  const usual = rate(share(items, id))
+  const areas = outliers(items, id, groups(items, 'area'), undefined, usual).filter((x) => x.base >= 30)
+  const worst = areas[0]
+  const few = drivers(items, id, 'vendor', worst ? [{ by: 'area', is: [worst.name] }] : [])
+  const spread: Rich = de
+    ? r`Die Hälfte der ${shown(c, id, 'count')} Fälle kommt von ${f.int(k.count)} der ${f.int(total)} Lieferanten.`
+    : r`Half of the ${shown(c, id, 'count')} cases come from ${f.int(k.count)} of ${f.int(total)} vendors.`
+  const area: Rich[] = worst && worst.extra > 0 ? [worstLine(c, id, worst.name, few)] : []
+  if (id === 'changed' || id === 'problem') {
+    const w1 = waiting(c, 'changed')
+    if (w1) {
+      return {
+        ...w1,
+        headline:
+          id === 'problem'
+            ? de
+              ? r`Die meisten Probleme sind Nacharbeit, und die nimmt mit der Wartezeit zu: Je länger die Ware braucht, desto öfter wird die Bestellung korrigiert.`
+              : r`Most problems are rework, and rework grows with the waiting time: the longer the goods take, the more often the order is corrected.`
+            : w1.headline,
+        body: [...w1.body, r`${spread} ${area[0] ?? ''}`, ...pattern(c, 'changed', [])],
+        next: [...(worst ? [askWhy(id, [{ by: 'area', is: [worst.name] }], lang)] : []), ...asks(lang, 'first')],
+      }
+    }
+  }
+  const lead = k.groups[0]
+  const alone = lead && lead.hit > 0.25 * k.total
+  const headline: Rich = alone
+    ? de
+      ? r`Vor allem wegen eines Lieferanten: ${lead.name} steht für ${shown(c, id, 'count', [{ by: 'vendor', is: [lead.name] }], lead.hit)} von ${shown(c, id, 'count')} Fällen.`
+      : r`Mainly because of one vendor: ${lead.name} accounts for ${shown(c, id, 'count', [{ by: 'vendor', is: [lead.name] }], lead.hit)} of ${shown(c, id, 'count')} cases.`
+    : id === 'duties'
+      ? (() => {
+          const x = rulesOf(c, [])[0]
+          return de
+            ? r`Meist ist es dasselbe Paar: ${RULES[x.k].name[1]}. Das hatte bei ${shown(c, x.m, 'count', [], x.n)} von ${shown(c, id, 'count')} Fällen dieselbe Person in der Hand.`
+            : r`Mostly the same pair: ${RULES[x.k].name[0].toLowerCase()}. The same person did both on ${shown(c, x.m, 'count', [], x.n)} of ${shown(c, id, 'count')} cases.`
+        })()
+      : spread
+  const picture = half(c, { kind: 'half', measure: id, by: 'vendor', part: 0.5, where: [] }).picture
+  return {
+    headline,
+    body: [...(headline === spread ? [] : [spread]), ...area, ...(alone ? pattern(c, id, [{ by: 'vendor', is: [lead.name] }]) : pattern(c, id, []))],
+    guess: guessFor(id, c),
+    picture,
+    next: [...(alone ? [askWhy(id, [{ by: 'vendor', is: [lead.name] }], lang), askFix(id, [{ by: 'vendor', is: [lead.name] }], lang)] : [askAverage(id, lang)]), ...asks(lang, 'first')],
+  }
+}
+
+/** Why it takes so long: which leg of the way is slower than elsewhere. */
+function slow(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const base = time(c, { kind: 'time', where, span: 'order_paid' })
+  const parts = legs(items, where)
+  const total = parts[0]
+  if (where.length && total.inside <= total.outside * 1.02) {
+    return {
+      ...base,
+      headline: de
+        ? r`Das stimmt so nicht: ${cap(inScope(where, lang))} dauert es im Median ${shown(c, 'order_paid', 'median', where)} bis zur Zahlung, sonst ${f.days(total.outside)}.`
+        : r`That is not the case: order to payment takes ${shown(c, 'order_paid', 'median', where)} ${inScope(where, lang)}, ${f.days(total.outside)} elsewhere (median).`,
+    }
+  }
+  if (!where.length) {
+    const long = parts.slice(1).reduce((a, b) => (b.inside > a.inside ? b : a))
+    return {
+      ...base,
+      headline: de
+        ? r`Die meiste Zeit vergeht ${legWhere(long.id, 'de')}: ${shown(c, long.id, 'median')} von insgesamt ${shown(c, 'order_paid', 'median')} (Median).`
+        : r`Most of the time passes ${legWhere(long.id, 'en')}: ${shown(c, long.id, 'median')} out of ${shown(c, 'order_paid', 'median')} in total (median).`,
+    }
+  }
+  const gaps = parts.slice(1).sort((a, b) => b.inside - b.outside - (a.inside - a.outside))
+  const top = gaps[0]
+  const second = gaps[1]
+  const late = top.id === 'booked_paid'
+  return {
+    headline: de
+      ? r`Die Zeit geht ${legWhere(top.id, 'de')} verloren: ${f.days(top.inside)}, sonst ${f.days(top.outside)}.`
+      : r`The time is lost ${legWhere(top.id, 'en')}: ${f.days(top.inside)}, against ${f.days(top.outside)} elsewhere.`,
+    body: [
+      de
+        ? r`Insgesamt dauert es ${inScope(where, lang)} im Median ${shown(c, 'order_paid', 'median', where)} von der Bestellung bis zur Zahlung, sonst ${f.days(total.outside)}.`
+        : r`In total it takes ${shown(c, 'order_paid', 'median', where)} from order to payment ${inScope(where, lang)}, ${f.days(total.outside)} elsewhere (median).`,
+      ...(second.inside > second.outside * 1.15
+        ? [de ? r`Auch länger ist die Zeit ${legWhere(second.id, 'de')}: ${f.days(second.inside)} statt ${f.days(second.outside)}.` : r`Also longer is the time ${legWhere(second.id, 'en')}: ${f.days(second.inside)} instead of ${f.days(second.outside)}.`]
+        : [de ? r`Die anderen Etappen sind nicht länger als sonst.` : r`The other legs are no longer than elsewhere.`]),
+    ],
+    guess: late
+      ? [de ? 'Das spricht eher für lange Zahlungsziele als für Trödelei. Beweisen lässt es sich nicht, denn vereinbarte Zahlungsziele stehen nicht in den Daten.' : 'That points to long payment terms rather than to slow work. It cannot be proven, because agreed payment terms are not in the data.']
+      : [de ? 'Das spricht für lange Lieferzeiten. Zugesagte Liefertermine stehen nicht in den Daten, deshalb lässt sich nicht sagen, ob jemand zu spät geliefert hat.' : 'That points to long delivery times. Promised delivery dates are not in the data, so nobody can say from it whether a delivery was late.'],
+    picture: base.picture,
+    next: asks(lang, 'slowest'),
+  }
+}
+
+function unpaidWhy(c: Ctx, where: Filter): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const g = openMonths(items)
+  const mask = select(items, [...where, { paid: false }])
+  const months = groups(items, 'month')
+  const { base } = property(items, 'unpaid')
+  let late = 0
+  let all = 0
+  for (let i = 0; i < items.n; i++) {
+    if (!mask[i] || !base[i]) continue
+    all++
+    if (g.has(months.names[months.of[i]])) late++
+  }
+  const first = [...g].sort()[0]
+  const inside = share(items, 'unpaid', maskOf(c, where))
+  const total = share(items, 'unpaid')
+  const mostly = late > 0.5 * all
+  const early = shown(c, 'unpaid', 'share', [...where, { ordered: ['2018-01', '2018-06'] }])
+  return {
+    headline: mostly
+      ? de
+        ? r`Vor allem, weil die Daten im Januar 2019 enden: ${f.pct(late / Math.max(1, all), 0)} der ${shown(c, 'unpaid', 'count', where)} unbezahlten Positionen stammen aus Bestellungen ab ${f.month(first)}.`
+        : r`Mainly because the data ends in January 2019: ${f.pct(late / Math.max(1, all), 0)} of the ${shown(c, 'unpaid', 'count', where)} unpaid items were ordered from ${f.month(first)} on.`
+      : de
+        ? r`Nicht nur, weil die Daten im Januar 2019 enden: Auch von den Bestellungen aus dem ersten Halbjahr sind ${inScope(where, lang)} noch ${early} unbezahlt.`
+        : r`Not only because the data ends in January 2019: even of the orders from the first half of the year, ${early} are still unpaid ${inScope(where, lang)}.`,
+    body: [
+      de
+        ? r`Insgesamt sind ${inScope(where, lang)} ${shown(c, 'unpaid', 'count', where)} von ${shown(c, 'unpaid', 'base', where)} Positionen offen (${f.pct(rate(inside))})${where.length ? r`, im ganzen Unternehmen ${f.pct(rate(total))}` : ''}.`
+        : r`In total ${shown(c, 'unpaid', 'count', where)} of ${shown(c, 'unpaid', 'base', where)} items are open ${inScope(where, lang)} (${f.pct(rate(inside))})${where.length ? r`, against ${f.pct(rate(total))} in the whole company` : ''}.`,
+    ],
+    guess: mostly
+      ? [de ? 'Sie waren am Ende der Daten vermutlich einfach noch nicht an der Reihe.' : 'They were probably just not due yet when the data ends.']
+      : [de ? 'Der Grund steht nicht in den Daten. Passen würde: Ein Teil wird außerhalb dieses Prozesses abgerechnet und taucht hier nie als bezahlt auf.' : 'The reason is not in the data. What would fit: some of it is settled outside this process and never shows up here as paid.'],
+    picture: fieldPicture(c, 'unpaid', where),
+    next: asks(lang, 'long', 'slowest'),
+  }
+}
+
+// ---- What if
+
+/** One fix in a few words, as the label of its switch. */
+export function fixName(c: Ctx, x: Fix): { title: string; small: string } {
+  const { lang, f } = c
+  const de = lang === 'de'
+  const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
+  const n = vendors?.is.length ?? 0
+  const at = !x.where.length ? (de ? 'im ganzen Unternehmen' : 'in the whole company') : n > 1 ? (de ? `bei ${f.word(n)} Lieferanten` : `at ${f.word(n)} vendors`) : inScope(x.where, lang)
+  const what: Record<Check, [string, string]> = {
+    changed: ['Get orders right the first time', 'Bestellungen gleich richtig anlegen'],
+    early: ['Order before the invoice', 'Erst bestellen, dann die Rechnung'],
+    duties: ['Never two jobs in one hand', 'Nie zwei Aufgaben in einer Hand'],
+    prepaid: ['Pay only once the goods are here', 'Erst zahlen, wenn die Ware da ist'],
+  }
+  const how =
+    x.part === 'usual'
+      ? de ? 'so selten wie im Durchschnitt' : 'as rare as the average'
+      : typeof x.part === 'number' && x.part < 1
+        ? x.part === 0.5 ? (de ? 'halb so oft' : 'half as often') : de ? `${f.pct(x.part, 0)} weniger` : `${f.pct(x.part, 0)} fewer`
+        : ''
+  const kinds = x.steps?.length ? (de ? `keine ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}` : `no ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`) : ''
+  return { title: say(what[x.check], lang), small: [at, how, kinds].filter(Boolean).join(', ') }
+}
+
+const WITHOUT: Record<Check, [string, string]> = {
+  changed: ['without rework', 'ohne Nacharbeit'],
+  early: ['without invoices before the order', 'ohne Rechnungen vor der Bestellung'],
+  duties: ['with duties kept apart', 'mit sauberer Funktionstrennung'],
+  prepaid: ['without payments before the goods receipt', 'ohne Zahlungen vor dem Wareneingang'],
+}
+
+/** "without rework at vendorID_0197": how things would be, to put into a sentence. */
+export function fixPhrase(c: Ctx, x: Fix): string {
+  const { lang, f } = c
+  const de = lang === 'de'
+  const topic = say(measureWords(x.check).topic, lang)
+  const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
+  const at = !x.where.length ? '' : (vendors?.is.length ?? 0) > 1 ? (de ? ` bei ${f.word(vendors!.is.length)} Lieferanten` : ` at ${f.word(vendors!.is.length)} vendors`) : ` ${inScope(x.where, lang)}`
+  if (x.steps?.length) return `${de ? 'ohne' : 'without'} ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}${at}`
+  if (x.part === 'usual') return de ? `mit durchschnittlich viel Nacharbeit${at}`.replace('Nacharbeit', topic) : `with ${topic}${at} down to average`
+  if (typeof x.part === 'number' && x.part < 1) return x.part === 0.5 ? (de ? `mit halb so vielen Fällen${at} (${topic})` : `with half as many cases${at} (${topic})`) : de ? `mit ${f.pct(x.part, 0)} weniger Fällen${at} (${topic})` : `with ${f.pct(x.part, 0)} fewer cases${at} (${topic})`
+  return `${say(WITHOUT[x.check], lang)}${at}`
+}
+
+export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { fixes, where } = s
+  const o = whatIf(items, fixes)
+  const share0 = share(items, 'problem')
+  const see = (isSpan(s.see) || s.see === 'items' ? 'problem' : s.see) as ShareId
+  const mask = maskOf(c, where)
+  const before = share(items, see, mask)
+  const after = share(o.items, see, mask)
+  const w = measureWords(see)
+  const one = fixes.length === 1
+  const body: Rich[] = []
+  let headline: Rich
+  const problemBefore = shown(c, 'problem', 'count')
+  if (s.versus && fixes.length > 1) {
+    const list = fixes.map((x, k) => ({ x, n: o.alone[k], name: fixPhrase(c, x) })).sort((a, b) => b.n - a.n)
+    headline = de
+      ? r`${cap(list[0].name)} wären ${f.int(list[0].n)} Positionen wieder ganz in Ordnung, ${list[1].name} nur ${f.int(list[1].n)}.`
+      : r`${cap(list[0].name)}, ${f.int(list[0].n)} items would be completely in order again; ${list[1].name}, only ${f.int(list[1].n)}.`
+    body.push(de ? r`Beides zusammen brächte ${f.int(o.back)} Positionen zurück in die Reihe.` : r`Both together would bring ${f.int(o.back)} items back in line.`)
+    body.push(
+      ...fixes.map((x): Rich => {
+        const b = share(items, x.check)
+        return de ? r`${cap(say(measureWords(x.check).topic, lang))}: heute ${shown(c, x.check, 'count')} Positionen (${f.pct(rate(b))}).` : r`${cap(say(measureWords(x.check).topic, lang))}: ${shown(c, x.check, 'count')} items today (${f.pct(rate(b))}).`
+      }),
+    )
+  } else if (see !== 'problem' && one && before.hit !== after.hit) {
+    const name = where.length ? cap(inScope(where, lang)) : de ? 'Im ganzen Unternehmen' : 'In the whole company'
+    headline = de
+      ? r`${cap(say(w.title, lang))}: von ${shown(c, see, 'share', where, rate(before))} auf ${f.pct(rate(after))}. ${name} wären noch ${f.int(after.hit)} statt ${shown(c, see, 'count', where, before.hit)} Positionen betroffen.`
+      : r`${cap(say(w.title, lang))}: from ${shown(c, see, 'share', where, rate(before))} down to ${f.pct(rate(after))}. ${name}, ${f.int(after.hit)} items would be affected instead of ${shown(c, see, 'count', where, before.hit)}.`
+    body.push(
+      de
+        ? r`${f.int(o.back)} Positionen hätten dann gar kein Problem mehr; insgesamt blieben ${f.int(o.after)} von ${problemBefore} Problemfällen.`
+        : r`${f.int(o.back)} items would have no problem at all any more; in total ${f.int(o.after)} of ${problemBefore} problem items would remain.`,
+    )
+    if (before.hit - after.hit > o.back)
+      body.push(
+        de
+          ? r`Die übrigen ${f.int(before.hit - after.hit - o.back)} haben noch ein anderes Problem.`
+          : r`The other ${f.int(before.hit - after.hit - o.back)} still have another problem.`,
+      )
+  } else {
+    headline = de
+      ? r`${f.int(o.back)} Positionen kämen zurück in die Reihe: Ein Problem hätten noch ${f.int(o.after)} statt ${problemBefore}.`
+      : r`${f.int(o.back)} items would be back in line: ${f.int(o.after)} would still have a problem instead of ${problemBefore}.`
+    body.push(de ? r`Der Anteil der Positionen mit Problem sänke von ${shown(c, 'problem', 'share')} auf ${f.pct(o.after / share0.base)}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${f.pct(o.after / share0.base)}.`)
+    if (see === 'clean' || fixes.length > 1) {
+      const a = share(items, 'clean')
+      const b = share(o.items, 'clean')
+      body.push(de ? r`Ohne jedes Problem durchgelaufen wären ${f.pct(rate(b))} der bezahlten Positionen statt ${shown(c, 'clean', 'share', [], rate(a))}.` : r`${f.pct(rate(b))} of the paid items would have gone straight through instead of ${shown(c, 'clean', 'share', [], rate(a))}.`)
+    }
+    if (fixes.length > 1) {
+      const sum = o.alone.reduce((a, b) => a + b, 0)
+      body.push(
+        de
+          ? r`Einzeln wären es ${joinRich(fixes.map((x, k) => r`${f.int(o.alone[k])} ${fixPhrase(c, x)}`), c)}.`
+          : r`One by one it would be ${joinRich(fixes.map((x, k) => r`${f.int(o.alone[k])} ${fixPhrase(c, x)}`), c)}.`,
+      )
+      if (o.together > 0)
+        body.push(
+          de
+            ? r`Zusammen sind es ${f.int(o.together)} mehr als die Summe von ${f.int(sum)}, denn manche Positionen haben zwei Probleme und sind erst frei, wenn beide weg sind.`
+            : r`Together it is ${f.int(o.together)} more than the sum of ${f.int(sum)}: some items have two problems and are only free when both are gone.`,
+        )
+    }
+  }
+  return {
+    headline,
+    body,
+    note: [de ? 'Das ist nachgezählt, nicht vorhergesagt: Wie viel sich davon wirklich vermeiden lässt, zeigt erst die Praxis.' : 'This is a recount, not a forecast: how much of it can really be avoided, only practice will tell.'],
+    fixes,
+    picture: linePicture(c, { bits: o.items.bits }),
+    next: asks(lang, 'first', 'summary'),
+  }
+}
+
+/** The few changes that reach the most items: a rule, or a handful of vendors each. */
+export function levers(items: Items): Fix[] {
+  const out: Fix[] = []
+  const all = share(items, 'problem').hit
+  const has = (k: Check) => items.checks.includes(k)
+  if (has('duties') && share(items, 'duties').hit > 0.01 * all) out.push({ check: 'duties', where: [] })
+  if (has('changed')) {
+    const usual = rate(share(items, 'changed'))
+    const area = outliers(items, 'changed', groups(items, 'area'), undefined, usual).filter((x) => x.base >= 30)[0]
+    const d = drivers(items, 'changed', 'vendor', area && area.extra > 0 ? [{ by: 'area', is: [area.name] }] : [], undefined, 8)
+    const few = d?.few ?? outliers(items, 'changed', groups(items, 'vendor'), undefined, usual).slice(0, 6)
+    if (few.length) out.push({ check: 'changed', where: [{ by: 'vendor', is: few.map((x) => x.name) }], part: 'usual' })
+  }
+  for (const k of ['early', 'prepaid'] as const) {
+    if (!has(k)) continue
+    const usual = rate(share(items, k))
+    const top = outliers(items, k, groups(items, 'vendor'), undefined, usual)[0]
+    if (top && top.hit > 0.01 * all) out.push({ check: k, where: [{ by: 'vendor', is: [top.name] }] })
+  }
+  // Fixes with nothing to fix would only be noise.
+  return out.filter((x) => whatIf(items, [x]).back > 0)
+}
+
+/** "One rule and seven vendors" */
+export function leverSummary(c: Ctx, fixes: Fix[]): string {
+  const { f } = c
+  const de = c.lang === 'de'
+  const rules = fixes.filter((x) => !x.where.length).length
+  const vendors = new Set(fixes.flatMap((x) => x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])))).size
+  const parts: string[] = []
+  if (rules) parts.push(de ? (rules === 1 ? 'eine Regel' : `${f.word(rules)} Regeln`) : `${f.word(rules)} ${rules === 1 ? 'rule' : 'rules'}`)
+  if (vendors) parts.push(de ? (vendors === 1 ? 'ein Lieferant' : `${f.word(vendors)} Lieferanten`) : `${f.word(vendors)} ${vendors === 1 ? 'vendor' : 'vendors'}`)
+  return f.list(parts)
+}
+
+export function first(c: Ctx): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const fixes = levers(items)
+  const o = whatIf(items, fixes)
+  const list = fixes.map((x, k) => ({ x, n: o.alone[k] })).sort((a, b) => b.n - a.n)
+  const lines = list.map(({ x, n }): Rich => {
+    const vendors = x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : []))
+    const who = vendors.length ? f.list(vendors) : ''
+    if (x.check === 'duties')
+      return de
+        ? r`Eine Regel im ERP-System: Wer bestellt, bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht frei. Das allein bringt ${f.int(n)} Positionen in Ordnung.`
+        : r`One rule in the ERP system: whoever orders does not book the goods receipt, and whoever books the invoice does not release it. That alone puts ${f.int(n)} items right.`
+    if (x.check === 'changed')
+      return de
+        ? r`Mit ${f.word(vendors.length)} Lieferanten Menge und Preis vor der Bestellung festzurren: ${who}. Laufen sie so gut wie der Durchschnitt, sind das ${f.int(n)} Positionen.`
+        : r`Settle quantity and price before ordering with ${f.word(vendors.length)} vendors: ${who}. If they ran as well as the average, that would be ${f.int(n)} items.`
+    if (x.check === 'early')
+      return de
+        ? r`Bei ${who} erst bestellen, dann kaufen, zum Beispiel über eine Rahmenbestellung mit Abrufen: ${f.int(n)} Positionen.`
+        : r`Order from ${who} before buying, for example with a framework order and call-offs: ${f.int(n)} items.`
+    return de ? r`Bei ${who} erst zahlen, wenn der Wareneingang gebucht ist: ${f.int(n)} Positionen.` : r`Pay ${who} only once the goods receipt is booked: ${f.int(n)} items.`
+  })
+  return {
+    headline: de
+      ? r`${cap(leverSummary(c, fixes))}: Damit kämen ${f.int(o.back)} Positionen zurück in die Reihe, ${f.pct(o.back / o.before, 0)} aller Problemfälle.`
+      : r`${cap(leverSummary(c, fixes))}: that would bring ${f.int(o.back)} items back in line, ${f.pct(o.back / o.before, 0)} of all problem items.`,
+    body: [
+      ...lines,
+      ...(o.together > 0 && fixes.length > 1
+        ? [de ? r`Zusammen sind es ${f.int(o.together)} mehr als einzeln, weil manche Positionen zwei Probleme haben.` : r`Together that is ${f.int(o.together)} more than one by one, because some items have two problems.`]
+        : []),
+    ],
+    note: [de ? 'Sortiert nach der Zahl der Positionen, nicht nach Geld: Die Beträge in den Daten sind anonymisiert. Was die Umstellung kostet, weiß nur der Einkauf selbst.' : 'Ordered by the number of items, not by money: the amounts in the data are anonymised. What the change would cost only the purchasing team knows.'],
+    fixes,
+    picture: linePicture(c, { bits: o.items.bits }),
+    next: [askFix('changed', [], lang), ...asks(lang, 'summary')],
+  }
+}
+

@@ -3,12 +3,21 @@
 // reach more items than the same fixes added up.
 
 import { ANY_CHECK, BIT, type Check, type Items } from '../data/items.ts'
+import { hash } from '../crowd/formation.ts'
+import { property } from './measure.ts'
 import { select, type Filter } from './select.ts'
 
 export interface Fix {
   check: Check
   /** Which items no longer have the problem; [] = all of them. */
   where: Filter
+  /**
+   * How much of the problem goes away there: a share (0.5 = every second case), or 'usual' =
+   * down to the rate of everybody else. Missing = all of it.
+   */
+  part?: number | 'usual'
+  /** Only these kinds of change go away; an item keeps the problem if it has another kind too. */
+  steps?: string[]
 }
 
 export interface Outcome {
@@ -27,15 +36,72 @@ export interface Outcome {
   moved: Uint8Array
 }
 
+/** Paths whose only corrections are the given steps: without them the item needs no rework. */
+function pathsWithOnly(items: Items, steps: string[]): Uint8Array {
+  const p = items.paths
+  if (!p) throw new Error('Paths are not loaded')
+  const other = p.activities.map((a) => a.changes && !steps.includes(a.name))
+  const mine = p.activities.map((a) => steps.includes(a.name))
+  const out = new Uint8Array(p.from.length - 1)
+  for (let v = 0; v < out.length; v++) {
+    let has = 0
+    for (let k = p.from[v]; k < p.from[v + 1]; k++) {
+      if (other[p.steps[k]]) {
+        has = 0
+        break
+      }
+      if (mine[p.steps[k]]) has = 1
+    }
+    out[v] = has
+  }
+  return out
+}
+
+/** The items a fix cures, one byte each. */
+export function cured(items: Items, fix: Fix): Uint8Array {
+  const mask = select(items, fix.where)
+  const bit = BIT[fix.check]
+  const inside = mask.slice()
+  for (let i = 0; i < items.n; i++) if (!(items.bits[i] & bit)) mask[i] = 0
+  if (fix.steps?.length) {
+    const only = pathsWithOnly(items, fix.steps)
+    const of = items.paths!.of
+    for (let i = 0; i < items.n; i++) if (!only[of[i]]) mask[i] = 0
+  }
+  if (fix.part === undefined || fix.part === 1) return mask
+  let cases = 0
+  for (let i = 0; i < items.n; i++) cases += mask[i]
+  let go: number
+  if (fix.part === 'usual') {
+    const { base, hit } = property(items, fix.check)
+    let b = 0
+    let allBase = 0
+    let allHit = 0
+    for (let i = 0; i < items.n; i++) {
+      allBase += base[i]
+      allHit += hit[i]
+      if (inside[i]) b += base[i]
+    }
+    // Down to the average of the whole company, never up to it.
+    go = Math.max(0, Math.round(cases - (allHit / allBase) * b))
+  } else go = Math.round(cases * fix.part)
+  // Which ones? Nobody knows, so a fixed random choice spread over all of them.
+  const list: number[] = []
+  for (let i = 0; i < items.n; i++) if (mask[i]) list.push(i)
+  list.sort((a, b) => hash(a + 57) - hash(b + 57))
+  for (let k = go; k < list.length; k++) mask[list[k]] = 0
+  return mask
+}
+
 export function whatIf(items: Items, fixes: Fix[]): Outcome {
   const n = items.n
   const bits = items.bits.slice()
   const alone = fixes.map((f) => {
-    const mask = select(items, f.where)
+    const mask = cured(items, f)
     const bit = BIT[f.check]
     let count = 0
     for (let i = 0; i < n; i++) {
-      if (!mask[i] || !(items.bits[i] & bit)) continue
+      if (!mask[i]) continue
       if ((items.bits[i] & ANY_CHECK) === bit) count++
       bits[i] &= ~bit
     }

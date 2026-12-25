@@ -1,0 +1,172 @@
+// Small tools shared by all answers: numbers that carry their query, comparisons in words, and
+// the standard pictures.
+
+import { ANY_CHECK, BIT, CHECKS, type Check, type Items } from '../data/items.ts'
+import { INK } from '../crowd/formation.ts'
+import { property, rate, share, type Groups, type ShareId } from '../engine/measure.ts'
+import { isShare, run, type Measure, type Query, type Stat } from '../engine/query.ts'
+import { select, type Condition, type Filter } from '../engine/select.ts'
+import { barsScene, fieldScene, lineScene, type Bar } from '../stage/pictures.ts'
+import { num, r, type Num, type Rich } from '../text/rich.ts'
+import type { Ctx, Label, PictureSpec } from './types.ts'
+import { measureWords, say } from './words.ts'
+
+/** A number together with the query behind it. */
+export function shown(c: Ctx, measure: Measure, stat: Stat, where: Filter = [], value?: number): Num {
+  const q: Query = { measure, stat, where: where.length ? where : undefined }
+  const v = value ?? run(c.items, q)
+  const text = stat === 'share' || stat === 'value' ? c.f.pct(v) : stat === 'count' || stat === 'base' ? c.f.int(v) : c.f.days(v)
+  return num(text, q)
+}
+
+export const maskOf = (c: Ctx, where: Filter) => (where.length ? select(c.items, where) : undefined)
+
+/** How a rate compares with another one, in words that fit after "that is". */
+export function verdict(value: number, usual: number, lang: Ctx['lang']): string {
+  const k = usual ? value / usual : 1
+  const de = lang === 'de'
+  if (k > 1.6) return de ? 'deutlich über' : 'far above'
+  if (k > 1.04) return de ? 'über' : 'above'
+  if (k >= 0.96) return de ? 'praktisch gleich' : 'about the same as'
+  if (k >= 0.62) return de ? 'unter' : 'below'
+  return de ? 'deutlich unter' : 'far below'
+}
+
+export const isVendor = (c: Condition): c is Extract<Condition, { by: unknown }> => 'by' in c && c.by === 'vendor'
+
+/** The ink of a measure: the colour of its check, or strong ink for everything else. */
+export function inkOf(m: Measure): number {
+  if (m in BIT) return BIT[m as Check]
+  if (m.startsWith('rule:')) return BIT.duties
+  if (m.startsWith('step:')) return BIT.changed
+  if (m.startsWith('all:')) return m.slice(4).split('+').reduce((x, k) => x | BIT[k as Check], 0)
+  return INK.strong
+}
+
+/** Colour per item: the reason it left the line, or the ink of the measure for the others. */
+export function paint(items: Items, m: Measure): (i: number) => number {
+  if (m === 'problem') return (i) => items.bits[i] & ANY_CHECK || INK.strong
+  const ink = inkOf(m)
+  return () => ink
+}
+
+const CHECK_LABEL: Record<Check, [string, string]> = {
+  changed: ['corrected after ordering', 'nachträglich korrigiert'],
+  duties: ['one person did two jobs', 'eine Person, zwei Aufgaben'],
+  early: ['invoiced before the order', 'Rechnung vor der Bestellung'],
+  prepaid: ['paid before the goods arrived', 'bezahlt vor dem Wareneingang'],
+}
+export const checkLabel = (k: Check, c: Ctx) => say(CHECK_LABEL[k], c.lang)
+
+const CHECK_QUESTION: Record<Check, [string, string]> = {
+  changed: ['Why do so many orders have to be corrected?', 'Warum müssen so viele Bestellungen korrigiert werden?'],
+  duties: ['Where does one person do two jobs?', 'Wo erledigt eine Person zwei Aufgaben?'],
+  early: ['Why do invoices arrive before the order?', 'Warum kommen Rechnungen vor der Bestellung?'],
+  prepaid: ['Who gets paid before the goods arrive?', 'Wer wird vor dem Wareneingang bezahlt?'],
+}
+export const checkQuestion = (k: Check, c: Ctx) => say(CHECK_QUESTION[k], c.lang)
+
+const STEP_LABEL: Record<string, [string, string]> = {
+  order: ['Order', 'Bestellung'],
+  goods: ['Goods', 'Ware'],
+  invoice: ['Invoice', 'Rechnung'],
+  payment: ['Payment', 'Zahlung'],
+}
+
+/** The whole company walking the line; `bits` may come from a "what if". */
+export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only?: Check; counts?: boolean } = {}): PictureSpec {
+  const { items, sketch, f } = c
+  const de = c.lang === 'de'
+  const labels: Record<string, Label> = {}
+  for (const [id, words] of Object.entries(STEP_LABEL)) labels[id] = { text: [say(words, c.lang)] }
+  if (o.out !== false) {
+    const bits = o.bits ?? items.bits
+    for (const k of items.checks) {
+      let count = 0
+      for (let i = 0; i < items.n; i++) if (bits[i] & BIT[k]) count++
+      if (!count || (o.only && o.only !== k)) continue
+      const n = o.bits ? num(f.int(count)) : shown(c, k, 'count')
+      labels[k] = { text: [n], small: [checkLabel(k, c)], ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
+    }
+  }
+  const problem = share(items, 'problem')
+  return {
+    build: (room) => lineScene(items, sketch, room, { out: o.out, bits: o.bits, dim: o.only ? BIT[o.only] : 15 }),
+    labels,
+    alt: de
+      ? `${f.int(items.n)} Punkte laufen auf einer Linie von der Bestellung über Ware und Rechnung zur Zahlung. ${f.int(problem.hit)} von ihnen scheren aus: ${items.checks.map((k) => `${f.int(share(items, k).hit)} ${checkLabel(k, c)}`).join(', ')}.`
+      : `${f.int(items.n)} dots walk along a line from order to goods, invoice and payment. ${f.int(problem.hit)} of them step out: ${items.checks.map((k) => `${f.int(share(items, k).hit)} ${checkLabel(k, c)}`).join(', ')}.`,
+  }
+}
+
+/** A field of items: the ones that count in colour, the others in grey. */
+export function fieldPicture(c: Ctx, m: Measure, where: Filter): PictureSpec {
+  const { items, sketch, f, lang } = c
+  const de = lang === 'de'
+  const w = measureWords(m)
+  const mask = select(items, where)
+  const id: ShareId = isShare(m) ? m : 'problem'
+  const { base, hit } = property(items, id)
+  const inside = new Uint8Array(items.n)
+  let b = 0
+  let h = 0
+  for (let i = 0; i < items.n; i++) {
+    if (!mask[i] || !base[i]) continue
+    inside[i] = hit[i] ? 2 : 1
+    b++
+    h += hit[i]
+  }
+  const ink = paint(items, m)
+  const labels: Record<string, Label> = {
+    hit: { text: [num(f.int(h), { measure: m, stat: 'count', where })], small: [say(w.cases, lang)], ink: inkOf(m) },
+    rest: { text: [f.int(b - h)], small: [de ? 'alle anderen' : 'all others'] },
+  }
+  return {
+    build: (room) => fieldScene(items, sketch, room, inside, ink),
+    labels,
+    alt: de ? `Ein Feld aus ${f.int(b)} Punkten, ${f.int(h)} davon farbig: ${say(w.cases, lang)}.` : `A field of ${f.int(b)} dots, ${f.int(h)} of them in colour: ${say(w.cases, lang)}.`,
+  }
+}
+
+export interface Row {
+  id: string
+  /** What stands next to the bar. */
+  name: string
+  value: number
+  text: Rich
+  small?: Rich
+  ask?: string
+}
+
+/** Bars built from the items they count. */
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string } = {}): PictureSpec {
+  const top = Math.max(1e-9, ...rows.map((x) => x.value))
+  const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
+  const labels: Record<string, Label> = {}
+  for (const x of rows) {
+    labels[x.id] = { text: [x.name], ask: x.ask }
+    labels[`${x.id}:value`] = { text: x.text, small: x.small }
+  }
+  return {
+    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, o),
+    labels,
+    alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
+  }
+}
+
+/** Number of the bar each item stands in, for bars that are some groups of a grouping. */
+export function slots(g: Groups, keys: number[], keep: (i: number) => boolean): (i: number) => number {
+  const slot = new Int16Array(g.names.length).fill(-1)
+  keys.forEach((k, s) => (slot[k] = s))
+  return (i) => (keep(i) ? (slot[g.of[i]] ?? -1) : -1)
+}
+
+/** "2,404 of 235,885 items": the count behind a share, both parts traceable. */
+export function countOf(c: Ctx, m: Measure, where: Filter): Rich {
+  const of = c.lang === 'de' ? 'von' : 'of'
+  return r`${shown(c, m, 'count', where)} ${of} ${shown(c, m, 'base', where)}`
+}
+
+export const rateOf = (c: Ctx, m: ShareId, where: Filter = []) => rate(share(c.items, m, maskOf(c, where)))
+
+export const isCheck = (m: Measure): m is Check => (CHECKS as readonly string[]).includes(m)

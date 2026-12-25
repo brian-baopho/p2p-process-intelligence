@@ -99,10 +99,9 @@ export function legs(items: Items, where: Filter) {
   const mask = where.length ? select(items, where) : new Uint8Array(items.n).fill(1)
   const middle = (id: SpanId, want: 0 | 1) => {
     const d = days(items, id)
-    const paid = days(items, 'order_paid')
     const buffer = new Float64Array(items.n)
     let k = 0
-    for (let i = 0; i < items.n; i++) if (mask[i] === want && d[i] === d[i] && paid[i] === paid[i]) buffer[k++] = d[i]
+    for (let i = 0; i < items.n; i++) if (mask[i] === want && d[i] === d[i]) buffer[k++] = d[i]
     return quantile(buffer.slice(0, k).sort(), 0.5)
   }
   return (['order_paid', ...LEGS] as const).map((id) => ({ id, inside: middle(id, 1), outside: where.length ? middle(id, 0) : NaN }))

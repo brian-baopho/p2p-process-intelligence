@@ -1,0 +1,93 @@
+// One shape for everything the app says. The story, the answers to questions and the analysis of
+// a visitor's own file all use it, so a number looks and behaves the same everywhere.
+
+import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
+import type { Fix } from '../engine/whatif.ts'
+import type { GroupId, SpanId } from '../engine/measure.ts'
+import type { Measure, Stat } from '../engine/query.ts'
+import type { Filter } from '../engine/select.ts'
+import type { Picture, Room } from '../stage/pictures.ts'
+import type { Format, Lang } from '../text/format.ts'
+import type { Rich } from '../text/rich.ts'
+
+export interface Ctx {
+  items: Items
+  sketch: Sketch
+  /** Totals that cannot be counted from the items in the browser; only for the public data. */
+  facts?: CompanyFacts
+  lang: Lang
+  f: Format
+}
+
+export interface Label {
+  text: Rich
+  /** A second, quieter line. */
+  small?: Rich
+  /** Number of the ink the label belongs to (see crowd/formation.ts). */
+  ink?: number
+  /** The question a tap on the label asks. */
+  ask?: string
+}
+
+export interface PictureSpec {
+  /** Places the crowd for a given room; called again whenever the window changes. */
+  build(room: Room): Picture
+  /** Texts for the anchors of the picture, by anchor id. */
+  labels: Record<string, Label>
+  /** What the picture shows, for people who cannot see it. */
+  alt: string
+}
+
+export interface Table {
+  head: string[]
+  rows: Rich[][]
+}
+
+export interface Answer {
+  /** The answer itself, one or two sentences. */
+  headline: Rich
+  /** The evidence, in short paragraphs. */
+  body: Rich[]
+  /** What the data cannot prove. Always shown as a guess, never mixed with the evidence. */
+  guess?: Rich
+  /** What a reader has to know to read the numbers right. */
+  note?: Rich
+  /** A text to copy: summary, email, agenda. */
+  letter?: Rich[]
+  picture?: PictureSpec
+  table?: Table
+  /** Questions that lead on. */
+  next: string[]
+  /** Fixes shown as switches. */
+  fixes?: Fix[]
+  /** Shows how to reach the author, or how to open a file. */
+  extra?: 'author' | 'file'
+}
+
+export type RankBy = GroupId | 'check' | 'rule' | 'step'
+
+/** A question, taken apart. One question can need several steps. */
+export type Step =
+  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average' }
+  | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat }
+  | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
+  | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end' }
+  | { kind: 'time'; where: Filter; span?: SpanId }
+  | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean }
+  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean }
+  | { kind: 'first' }
+  | { kind: 'profile'; where: Filter }
+  | { kind: 'orders'; where: Filter }
+  | { kind: 'paths'; where: Filter }
+  | { kind: 'item'; name: string }
+  | { kind: 'define'; term: string }
+  | { kind: 'about'; topic: string }
+  | { kind: 'missing'; topic: string; where?: Filter }
+  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number }
+
+export interface Plan {
+  steps: Step[]
+  /** Said when the question can be read in more than one way: "read as: ...". */
+  reading?: string
+}
