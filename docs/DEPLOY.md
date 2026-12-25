@@ -2,31 +2,95 @@
 
 ## Web app (version 2) on Google Cloud Run, Frankfurt
 
-One small container serves the app from `europe-west3` (Frankfurt). It scales to
-zero when nobody visits, so a portfolio site should cost little or nothing. A Google Cloud
-project with billing enabled is needed.
+Live (Frankfurt, Cloud Run): https://p2p-process-intelligence-169729417523.europe-west3.run.app
+(deployed 25 Dec 2026 in `europe-west3`, Google Cloud Starter Tier, no billing account attached).
+
+Live (GitHub Pages): https://brian-baopho.github.io/p2p-process-intelligence/
+
+### Starter Tier deployment (no billing, no Cloud Build)
+
+Starter Tier provides a single-region sandbox (`europe-west3`) with no billing account.
+Cloud Run is pre-enabled, while Cloud Build, Artifact Registry and Secret Manager are not;
+services are capped at 10 per project, service-level max scale is fixed at 1 (`--max=1`),
+startup CPU boost is disabled (`--no-cpu-boost`), and compute uses the tier default
+(`512Mi` memory, `1 vCPU`, scale to zero).
+
+Because Starter Tier deploys without Cloud Build, do not deploy `web/` directly:
+`web/.gcloudignore` excludes `dist` and `node_modules`. Instead, build locally and stage
+a clean folder outside the repository:
 
 ```bash
-gcloud run deploy p2p --source web --region europe-west3 --allow-unauthenticated --max-instances 2 --memory 256Mi
+# 1. Install, test and build in web/ (Node.js 22.18+)
+cd web
+npm ci
+npm test
+npm run build
+
+# 2. Copy runtime files to a clean staging folder outside the repository
+STAGE=/tmp/p2p-cloudrun
+rm -rf "$STAGE" && mkdir -p "$STAGE"
+cp package.json package-lock.json "$STAGE/"
+cp -R dist server src "$STAGE/"
+cat > "$STAGE/.gcloudignore" <<'EOF'
+.git/
+.env*
+node_modules/.cache/
+.cache/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
+EOF
+
+# 3. Install production dependencies and verify "/" locally
+cd "$STAGE"
+npm ci --omit=dev --no-audit --no-fund
+node server/index.ts   # check http://127.0.0.1:8080/ then stop with Ctrl+C
+
+# 4. Deploy directly to Cloud Run in europe-west3 (no build, no secrets)
+CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy p2p-process-intelligence \
+  --project=<PROJECT_ID> \
+  --source . \
+  --no-build \
+  --base-image=nodejs24 \
+  --run-upload \
+  --region=europe-west3 \
+  --allow-unauthenticated \
+  --max=1 \
+  --no-cpu-boost \
+  --command=node \
+  --args=server/index.ts \
+  --labels=managed-by=antigravity \
+  --quiet
 ```
 
-The command prints the address. Put it in the README and in the repository's *About → Website*
-field.
+The command prints the live address. Without `ANTHROPIC_API_KEY`, the server runs as a
+plain file server with security headers and hides the server-side Claude option.
 
-**Claude questions for all visitors (optional).** Without a key the app hides this choice and
-visitors can still use their own. To offer it, create a key in a workspace that has its own
-monthly spending limit, store it as the secret `anthropic-key` in Secret Manager, give the
-service's account the role *Secret Manager Secret Accessor*, and add it to the service:
+### Standard billed project (optional: Dockerfile build and Claude mode)
+
+On a standard Google Cloud project with billing enabled, Cloud Build can build `web/Dockerfile`
+directly:
 
 ```bash
-gcloud run services update p2p --region europe-west3 --max-instances 1 --update-secrets ANTHROPIC_API_KEY=anthropic-key:latest --update-env-vars P2P_CLAUDE_MODEL=MODEL_ID,P2P_DAILY_LIMIT=100
+gcloud run deploy p2p-process-intelligence --project=<PROJECT_ID> --source web --region=europe-west3 --allow-unauthenticated --max-instances=2 --memory=256Mi --quiet
+```
+
+**Claude questions for all visitors (optional, billed project only).** Without a key the app
+hides this choice and visitors can still use their own. To offer it on a billed project, create
+a key in a workspace that has its own monthly spending limit, store it as the secret
+`anthropic-key` in Secret Manager, give the service's account the role *Secret Manager Secret
+Accessor*, and add it to the service:
+
+```bash
+gcloud run services update p2p-process-intelligence --project=<PROJECT_ID> --region=europe-west3 --max-instances=1 --update-secrets=ANTHROPIC_API_KEY=anthropic-key:latest --update-env-vars=P2P_CLAUDE_MODEL=MODEL_ID,P2P_DAILY_LIMIT=100 --quiet
 ```
 
 `P2P_CLAUDE_MODEL` is a model id from the Anthropic model list. The daily limit is counted per
 running instance and starts again after a restart, which is why this uses one instance and why
 the workspace limit is the one that really protects the bill.
 
-**Without Google Cloud (live now).** The build is static, and https://brian-baopho.github.io/p2p-process-intelligence/
+**GitHub Pages (live now).** The build is static, and https://brian-baopho.github.io/p2p-process-intelligence/
 runs this way. In GitHub, choose Settings → Pages → Source:
 GitHub Actions, then run the workflow *Publish the web app on GitHub Pages*. Any web space that
 can serve the folder `web/dist` works too.

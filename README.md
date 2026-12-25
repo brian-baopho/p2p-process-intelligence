@@ -4,7 +4,7 @@ I mined **1,595,923 real ERP events** from the purchase-to-pay process of a mult
 coatings company to show its procurement lead where the process breaks its own controls,
 which vendors to talk to first, and what rework costs in days.
 
-[**Open the web app**](https://brian-baopho.github.io/p2p-process-intelligence/) · [Auf Deutsch öffnen](https://brian-baopho.github.io/p2p-process-intelligence/?lang=de) · [Dashboard (version 1)](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
+[**Open the web app (GitHub Pages)**](https://brian-baopho.github.io/p2p-process-intelligence/) · [**Frankfurt (Cloud Run)**](https://p2p-process-intelligence-169729417523.europe-west3.run.app/) · [Auf Deutsch öffnen](https://brian-baopho.github.io/p2p-process-intelligence/?lang=de) · [Dashboard (version 1)](https://p2p-process-intelligence.streamlit.app) · [Seven findings with charts](analysis/insights.md) ·
 [Metric definitions](docs/METRICS.md) · [Run it](#run-it) · [Kurzfassung](#kurzfassung-deutsch)
 
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
@@ -39,7 +39,9 @@ which the code writes, and a test fails if the README and that file disagree.
 
 Version 2 opens with the answer: how many items go straight through, which groups of items
 do not, and what to do first. It runs entirely in the browser, in English and German, on a
-phone or a large screen: [open it](https://brian-baopho.github.io/p2p-process-intelligence/).
+phone or a large screen: [GitHub Pages](https://brian-baopho.github.io/p2p-process-intelligence/)
+or [Cloud Run in Frankfurt](https://p2p-process-intelligence-169729417523.europe-west3.run.app/)
+([deploy notes](docs/DEPLOY.md)).
 
 | Page | What it does |
 |---|---|
