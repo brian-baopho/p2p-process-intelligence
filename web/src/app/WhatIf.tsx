@@ -75,13 +75,19 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   }, [tour, fixes])
   // Whoever stops the story sees the whole plan.
   useEffect(() => {
-    if (!tour && !touched.current) setOff(new Set())
+    if (!tour && !touched.current) setOff((o) => (o.size ? new Set() : o))
   }, [tour])
 
   const on = useMemo(() => all.filter((_, k) => !off.has(k)), [all, off])
   const outcome = useMemo(() => whatIf(items, on), [items, on])
   const alone = useMemo(() => all.map((x) => whatIf(items, [x]).back), [items, all])
-  useEffect(() => onPicture(linePicture(c, { bits: outcome.items.bits })), [c, outcome, onPicture])
+  // The answer itself shows what happens with all of them switched on; from then on the switches decide.
+  const sent = useRef(false)
+  useEffect(() => {
+    if (!sent.current && on.length === fixes.length && !own.length) return
+    sent.current = true
+    onPicture(linePicture(c, { bits: outcome.items.bits }))
+  }, [c, outcome, onPicture]) // eslint-disable-line
 
   const toggle = (k: number) => {
     touch()

@@ -178,7 +178,9 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       }, hold)
       return () => clearTimeout(timer)
     }
-    c.show(next.formation, same || fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
+    // A new text moves the room a moment after the new picture has set off.
+    if (same) c.aim(next.formation)
+    else c.show(next.formation, fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
     shown.current = { spec: picture, room }
     reveal()
     if (fresh) onOut?.()

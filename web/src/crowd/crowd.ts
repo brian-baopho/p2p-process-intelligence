@@ -24,6 +24,8 @@ export interface CrowdView {
   resize(width: number, height: number, dpr: number): void
   theme(t: Theme): void
   show(f: Formation, o?: ShowOptions): void
+  /** The same picture for another room: whoever is on the way flies on, to the new place. */
+  aim(f: Formation): void
   /** Magnifies the dots around a point; null removes the glass. */
   lens(l: Lens | null): void
   /** Keeps one item bright and big and fades all others; -1 ends it. */
@@ -179,6 +181,7 @@ abstract class Base implements CrowdView {
   protected abstract draw(moving: boolean): void
 
   resize(width: number, height: number, dpr: number) {
+    if (width === this.width && height === this.height && dpr === this.dpr) return
     this.width = width
     this.height = height
     this.dpr = dpr
@@ -222,6 +225,12 @@ abstract class Base implements CrowdView {
     this.ms = ms
     this.began = 0
     this.frozen = false
+    this.wake()
+  }
+
+  aim(f: Formation) {
+    this.load('b', f)
+    this.scene.b = f
     this.wake()
   }
 

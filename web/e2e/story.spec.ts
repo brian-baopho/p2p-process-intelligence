@@ -28,6 +28,29 @@ test.describe('with motion', () => {
   })
 })
 
+test.describe('between two pages', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('the crowd flies to its new places', async ({ page }) => {
+    await open(page, '/?render=cpu#why')
+    await page.waitForTimeout(500)
+    await page.keyboard.press('ArrowLeft')
+    // A picture that jumps shows the old places and the new ones, and nothing in between.
+    const pictures = await page.locator('canvas').evaluate(async (canvas: HTMLCanvasElement) => {
+      const seen = new Set<number>()
+      const until = performance.now() + 2500
+      while (performance.now() < until) {
+        await new Promise((r) => setTimeout(r, 60))
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+        let sum = 0
+        for (let i = 0; i < data.length; i += 404) sum = (sum * 31 + data[i]) | 0
+        seen.add(sum)
+      }
+      return seen.size
+    })
+    expect(pictures).toBeGreaterThan(4)
+  })
+})
+
 test('scrolling on at the end of a page turns it, one page at a time', async ({ page }) => {
   await open(page, '/')
   await page.mouse.move(600, 400)
