@@ -116,6 +116,14 @@ const RULES: Rule[] = [
     en: ['who (?:is|are) (?:that|this|they|these people)(?: exactly)?', `who is (?:responsible|behind|in charge)(?: (?:for|of) ${THIS}| ${THIS})?`],
     de: ['wer ist das(?: (?:hier|konkret|genau))?', `wer hat ${DAS} (?:gemacht|gebaut|entwickelt|programmiert|erstellt|geschrieben)`, `wer ist (?:dafuer |hier |hierfuer )?(?:verantwortlich|zustaendig)(?: (?:dafuer|hierfuer|fuer ${DAS}))?`],
   },
+  // Somebody in the news, or the head of another company.
+  { steps: [{ kind: 'missing', topic: 'outside' }], en: ['who (?:is|was|are) (?:the )?(?:current |new )?(?:ceo|cfo|cto|president|founder|chairman|chief executive|head|boss|owner) (?:of|at) (?!(?:the|this|that|our|your|my|his|her|their|purchasing|procurement|finance) )\\w+(?: \\w+)?'], de: ['wer (?:ist|war) (?:der |die )?(?:aktuelle |neue )?(?:ceo|chef|chefin|vorstand|gruender|gruenderin|praesident|inhaber) (?:von|bei) (?!(?:der|dem|dieser|diesem|unserer|unserem|euch|ihnen|uns) )\\w+(?: \\w+)?'] },
+  // What the company pays for, in everyday words. Amounts are unknown, shares are not.
+  {
+    steps: [{ kind: 'spend', by: 'area', where: [] }],
+    en: ['(?:on )?what (?:do|does|did) (?:we|they|the company|this company) spend (?:the )?most(?: of (?:our|the|their|its))?(?: money| budget)?(?: on)?', 'where (?:does|did) (?:the |most of the |our |most of our )?money go(?: to)?', 'what (?:is|was) (?:most of )?(?:our|the) (?:money|budget) (?:spent on|going to)'],
+    de: ['(?:wofuer|fuer was) (?:geben|gibt|gaben|gab|haben|hat) (?:wir|man|sie|die firma|das unternehmen)(?: (?:denn|eigentlich|hier))? (?:am meisten|das meiste|am meisten geld|das meiste geld) (?:aus|ausgegeben)', 'wohin (?:fliesst|geht|floss|ging) (?:das |unser |das meiste |am meisten )?geld'],
+  },
   {
     steps: [about('owner')],
     en: ['who (?:should|would|could|has to|needs to|must)(?: \\w+){0,3} (?:do|own|handle|take care of|be responsible for|take over|fix|solve|implement) (?:this|that|it|them)(?: (?:in|at|for|on) (?:our|my|the) \\w+)?', 'who in (?:our|my|the) (?:company|team|organi[sz]ation) (?:should|would|could|has to|needs to)(?: \\w+){1,6}', 'whose job (?:is|would) (?:that|this|it)(?: be)?'],
@@ -126,7 +134,7 @@ const RULES: Rule[] = [
   {
     steps: [about('hire')],
     en: [`when (?:can|could|would) ${HE} (?:start|begin|join)(?: work\\w*)?`, `what (?:is|are|s) ${HE} looking for`, `(?:is|are) ${HE} (?:looking for (?:a )?(?:job|work)|available|free|open to work)(?: (?:full time|part time|now|soon))?`, `how many hours can ${HE} work`],
-    de: [`(?:ab )?wann (?:kann|koennte|koennten) ${ER} (?:anfangen|starten|beginnen|loslegen)`, `was sucht ${ER}`, `sucht ${ER} (?:einen |eine )?(?:job|arbeit|stelle|praktikum)`, `(?:ist|sind) ${ER} (?:noch )?(?:verfuegbar|frei)`, `wie viele stunden kann ${ER} arbeiten`],
+    de: [`(?:ab )?wann (?:kann|koennte|koennten) ${ER} (?:anfangen|starten|beginnen|loslegen)`, `was sucht ${ER}`, `sucht ${ER} (?:einen |eine )?(?:job|arbeit|stelle|praktikum)`, `(?:ist|sind) ${ER} (?:noch )?(?:verfuegbar|frei)`, `(?:ab )?wann (?:hat|haette|haetten|haben|ist|sind) ${ER} (?:zeit|frei|verfuegbar)`, `(?:hat|haben) ${ER} (?:noch |gerade |aktuell |derzeit )?zeit`, `wie viele stunden kann ${ER} arbeiten`],
   },
   {
     steps: [about('whyhire')],
@@ -310,11 +318,11 @@ const RULES: Rule[] = [
   { steps: [step.worst], en: ['(?:which|what) (?:vendor|supplier)s? (?:should|do|must) (?:i|we) (?:talk to|speak to|speak with|talk with|call|contact|write to|look at|worry about)(?: first| now)?', 'whom? (?:should|do) (?:i|we) (?:call|talk to|speak to|speak with|contact)(?: first| now)?'], de: ['mit welche[mn] lieferanten (?:sollte|sollten|muss|muessen|soll|sollen) (?:ich|wir)(?: (?:zuerst|als erstes|dringend|mal))? (?:sprechen|reden)', '(?:wen|welche[nr]? lieferanten?) (?:sollte|sollten|muss|muessen|soll|sollen) (?:ich|wir)(?: (?:zuerst|als erstes))? (?:anrufen|ansprechen|kontaktieren|ansehen)'] },
   {
     steps: [step.first],
-    en: ['what (?:do|should|can|could|must) (?:i|we) do(?: (?:now|next|first|here))?', 'where (?:do|should) (?:i|we) (?:start|begin)', 'what is (?:the )?(?:next step|solution|recommendation)', 'and now', 'what now', 'what (?:is|would be) your (?:advice|recommendation|suggestion)', 'what do you (?:recommend|suggest|advise)', 'how (?:can|could|do) we (?:get|be|become|do) better', 'what (?:would|could|can|might|will) help(?: (?:here|most|us|the most))?', 'any (?:recommendations?|suggestions?|advice)'],
-    de: ['wie (?:werden|koennen|koennten) wir (?:hier )?besser(?: werden)?', 'was (?:mache|machen|tue|tun|soll|sollen|sollte|sollten|kann|koennen|muss|muessen) (?:ich|wir)(?: (?:jetzt|nun|zuerst|hier|als naechstes|noch|sonst|sonst noch|konkret|besser))?(?: (?:tun|machen))?', 'wo (?:soll|sollen|sollte|sollten|fange|fangen) (?:ich|wir)(?: am besten)? (?:anfangen|beginnen|ansetzen|an)', 'was ist (?:der naechste schritt|die loesung|die empfehlung)', '(?:was|und was) nun', 'was jetzt', 'was (?:empfiehlst|raetst|empfehlen|raten) (?:du|sie)(?: mir| uns)?', 'was (?:hilft|wuerde helfen|koennte helfen|kann helfen)(?: (?:hier|uns|am meisten))?'],
+    en: ['what (?:do|should|can|could|must) (?:i|we) do(?: (?:now|next|first|here))?', 'where (?:do|should) (?:i|we) (?:start|begin)', 'what is (?:the )?(?:next step|solution|recommendation)', 'and now', 'what now', 'what (?:is|would be) your (?:advice|recommendation|suggestion)', 'what do you (?:recommend|suggest|advise)', 'how (?:can|could|do) we (?:get|be|become|do) better', 'any (?:recommendations?|suggestions?|advice)'],
+    de: ['wie (?:werden|koennen|koennten) wir (?:hier )?besser(?: werden)?', 'was (?:mache|machen|tue|tun|soll|sollen|sollte|sollten|kann|koennen|muss|muessen) (?:ich|wir)(?: (?:jetzt|nun|zuerst|hier|als naechstes|noch|sonst|sonst noch|konkret|besser))?(?: (?:tun|machen))?', 'wo (?:soll|sollen|sollte|sollten|fange|fangen) (?:ich|wir)(?: am besten)? (?:anfangen|beginnen|ansetzen|an)', 'was ist (?:der naechste schritt|die loesung|die empfehlung)', '(?:was|und was) nun', 'was jetzt', 'was (?:empfiehlst|raetst|empfehlen|raten) (?:du|sie)(?: mir| uns)?'],
   },
   // After an answer this asks what helps against the thing just found.
-  { steps: [step.first], alone: true, en: ['what (?:do|should|can|could|must) (?:i|we) do about (?:it|this|that)', 'what (?:would|could|can|might) help against (?:it|this|that)'], de: ['was (?:mache|machen|tue|tun|soll|sollen|sollte|sollten|kann|koennen|muss|muessen) (?:ich|wir) (?:dagegen|daran|da)(?: (?:tun|machen|aendern))?', 'was hilft dagegen'] },
+  { steps: [step.first], alone: true, en: ['what (?:would|could|can|might|will) help(?: (?:here|most|us|the most))?', 'what (?:do|should|can|could|must) (?:i|we) do about (?:it|this|that)', 'what (?:would|could|can|might) help against (?:it|this|that)'], de: ['was (?:mache|machen|tue|tun|soll|sollen|sollte|sollten|kann|koennen|muss|muessen) (?:ich|wir) (?:dagegen|daran|da)(?: (?:tun|machen|aendern))?', 'was (?:hilft|wuerde helfen|koennte helfen|kann helfen)(?: (?:hier|uns|am meisten))?', 'was (?:wuerde|koennte|kann) (?:hier|da|dort|uns|dagegen)(?: am meisten)? helfen', 'was hilft dagegen'] },
   { steps: [step.paths], en: ['what (?:is|s) the (?:most (?:common|frequent|usual)|usual|typical|normal|standard) (?:path|way|variant|route|process|flow|sequence)', 'which (?:path|variant|route) is the most (?:common|frequent)'], de: ['was ist (?:der|die) (?:haeufigste|uebliche|typische|normale) (?:weg|pfad|ablauf|variante|reihenfolge|prozess)', 'welche[rs]? (?:weg|pfad|ablauf|variante|reihenfolge) ist (?:der |die |am )?(?:haeufigste|haeufigsten|ueblich|normal|typisch)'] },
   { steps: [{ kind: 'why', measure: 'changed', where: [] }], en: ['why (?:are|do|must|were) (?:so many |many |the )?(?:orders?|items?|purchases) (?:(?:have|need) to be |get |be )?(?:corrected|changed|reworked|fixed)(?: (?:so often|again|later|afterwards))?'], de: ['warum (?:werden|muessen|wurden|mussten) (?:so viele |die |viele )?(?:bestellungen|positionen|einkaeufe) (?:so oft |nachtraeglich |oft )?(?:korrigiert|geaendert|nachgearbeitet|angepasst)(?: werden)?'] },
   { steps: [{ kind: 'count', measure: 'changed', stat: 'count', where: [] }], en: ['how many (?:orders?|items?|purchases) (?:(?:have|had|need|needed) to be|must be|are|were|get|got) (?:corrected|changed|reworked|fixed)(?: (?:later|afterwards|after ordering))?'], de: ['wie viele (?:bestellungen|positionen|einkaeufe) (?:werden|wurden|muessen|mussten) (?:nachtraeglich |spaeter )?(?:korrigiert|geaendert|nachgearbeitet|angepasst)(?: werden)?'] },
@@ -351,7 +359,19 @@ export const EVERYDAY_WORDS = [...new Set(RULES.flatMap((x) => [...x.en, ...x.de
 /** "I know nothing about purchasing", "I have little time": said before or after the question itself. */
 const SCENE = /^ (?:(?:and|und|but|aber|also|so) )?(?:kurz gesagt|in kuerze|ganz kurz|in short|briefly|tldr|long story short|ich kenne? mich (?:\S+ ){1,6}(?:nicht|kaum|wenig|null) aus|ich habe? (?:\S+ ){0,3}(?:wenig|keine|kaum|nur (?:eine?|\S+)|null) (?:zeit|ahnung|minuten?|sekunden?)(?: \S+){0,4}|ich (?:bin|arbeite|komme) (?:aus|in|im|vom|von|bei) (?:\S+ ?){1,4}|ich (?:bin|seh|sehe) (?:nur |hier )?(?:bunte |lauter )?(?:laie|neu hier|recruiter\w*|punkte)|i (?:know|understand) (?:nothing|little|not much) (?:about|of) (?:\S+ ?){1,3}|i (?:have|got|only have) (?:no|little|only|just)(?: \S+){1,4}|i (?:am|m|work) (?:a |an |in |from |at )(?:\S+ ?){1,4}|(?:this|it|das) (?:looks|sieht) (?:\S+ ?){1,4}) $/
 
+/** Also "what can they do, and when could they start?": two of these questions in one sentence. */
 export function everyday(text: string, follows = false): Step[] | null {
+  const one = sentence(text, follows)
+  if (one || text.length > 160) return one
+  for (const m of text.matchAll(/ (?:, )?(?:and|und|sowie) | [,;.?] /g)) {
+    const left = sentence(text.slice(0, m.index + 1), follows)
+    const right = left && sentence(text.slice(m.index + m[0].length - 1), true)
+    if (right) return [...left, ...right.filter((x) => !left.some((y) => JSON.stringify(x) === JSON.stringify(y)))]
+  }
+  return null
+}
+
+function sentence(text: string, follows: boolean): Step[] | null {
   rules ??= RULES.map((x) => ({ steps: x.steps, alone: !!x.alone, en: whole(x.en), de: whole(x.de) }))
   const told = text.replace(/ (what|that|there|where|who|how)s(?= )/g, ' $1 is').split(/ [.,:;](?= )/).filter((x) => !SCENE.test(` ${x.trim()} `)).join(' ')
   const plain = told.replace(/[.,:;]/g, ' ').replace(/ {2,}/g, ' ').replace(FILLER, '').trim()

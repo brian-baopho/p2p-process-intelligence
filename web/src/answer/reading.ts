@@ -26,6 +26,8 @@ function words(s: Step, lang: Lang): string | null {
     }
     case 'half':
       return `${say(GROUP[s.by].many, lang)} ${de ? 'mit den meisten Fällen' : 'with most of the cases'}: ${topic(s.measure, lang)}${at(s.where, lang)}`
+    case 'spend':
+      return `${s.part !== undefined || s.by === 'vendor' ? (de ? 'Lieferanten nach Bestellwert' : 'vendors by order value') : s.by ? `${say(GROUP[s.by].many, lang)} ${de ? 'nach Bestellwert' : 'by order value'}` : de ? 'Anteil am Bestellwert' : 'share of the order value'}${at(s.where, lang)}`
     case 'compare':
       return `${f.list(s.sides.map((x) => scopeName(x, lang)))} ${de ? 'im Vergleich' : 'compared'}: ${f.list(s.measures.slice(0, 2).map((m) => topic(m, lang)))}`
     case 'gap':

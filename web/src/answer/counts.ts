@@ -11,7 +11,7 @@ import { barsPicture, checkLabel, countOf, fieldPicture, joinRich, legendOf, lin
 import { happened, inScope, itemsPhrase, restName, scopeName, start } from './phrases.ts'
 import { askAbout, askAverage, askFix, askHalf, askMost, asks, askSlow, askWhy } from './questions.ts'
 import type { Answer, Ctx, RankBy, Step } from './types.ts'
-import { basis, cap, eine, GROUP, isMany, measureWords, RULES, say, stepWords, theCases, valueName } from './words.ts'
+import { basis, cap, eine, GROUP, isMany, measureWords, RULES, say, stepWords, theCases, valueName, WRONG_INVOICE } from './words.ts'
 
 /** What a maker returns: an answer, plus the group that came first for "and how often there?". */
 export type Piece = Answer & { winner?: { by: GroupId; name: string } }
@@ -64,6 +64,7 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   const special = here.base !== run(items, { measure: 'items', stat: 'count', where })
   if (stat === 'share') body.push(de ? r`Das sind ${countOf(c, m, where)} Positionen${special ? ` (gezählt: ${basis(m, lang)})` : ''}.` : r`That is ${countOf(c, m, where)} items${special ? ` (counted: ${basis(m, lang)})` : ''}.`)
   else body.push(de ? r`Das sind ${shown(c, m, 'share', where)} von ${shown(c, m, 'base', where)} Positionen${special ? ` (gezählt: ${basis(m, lang)})` : ''}.` : r`That is ${shown(c, m, 'share', where)} of ${shown(c, m, 'base', where)} items${special ? ` (counted: ${basis(m, lang)})` : ''}.`)
+  if (m === WRONG_INVOICE) body.push([say(w.means, lang)])
   if (where.length) {
     const all = share(items, m)
     const v = verdict(rate(here), rate(all), lang)
@@ -756,9 +757,9 @@ export function profile(c: Ctx, s: Extract<Step, { kind: 'profile' }>): Piece {
   // Fine as a whole, but far off on one point: that point belongs into the first sentence.
   const mixed = worse.length > 0 && problem.k <= 1.05
   const rest = restName(where, lang)
-  const but = mixed ? (de ? ` Auffällig ${STANDS_OUT[worse[0].m as Check][1]}.` : ` But it stands out on ${STANDS_OUT[worse[0].m as Check][0]}.`) : ''
   // "Packaging does", but "items ordered in March do".
   const one = isOne(where)
+  const but = mixed ? (de ? ` Auffällig ${STANDS_OUT[worse[0].m as Check][1]}.` : ` But ${one ? 'it stands' : 'they stand'} out on ${STANDS_OUT[worse[0].m as Check][0]}.`) : ''
   const headline = de
     ? r`Insgesamt ${one ? 'steht' : 'stehen'} ${name} ${side} der Rest: ${shown(c, 'problem', 'share', where)} der ${shown(c, 'items', 'count', where)} Positionen haben ein Problem, sonst sind es ${f.pct(rate(problem.outside))}.${but}`
     : r`Overall, ${name} ${one ? 'does' : 'do'} ${side} the rest: ${shown(c, 'problem', 'share', where)} of the ${shown(c, 'items', 'count', where)} items have a problem, against ${f.pct(rate(problem.outside))} elsewhere.${but}`

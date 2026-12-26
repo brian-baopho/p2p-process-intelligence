@@ -81,7 +81,7 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
   const one = 'is' in c && c.is.length === 1 && !c.not
   if ('by' in c) {
     const names = listOf(c.by, c.is, lang)
-    if (c.by === 'vendor') {
+    if (c.by === 'vendor' || c.by === 'class') {
       if (c.not) out.after.push(de ? `ohne ${names}` : `not from ${names}`)
       else out.after.push(de ? `von ${names}` : `from ${names}`)
     } else if (c.by === 'area' || c.by === 'subarea') {
@@ -145,7 +145,7 @@ export function scopeName(where: Filter, lang: Lang): string {
   if (where.length === 1) {
     const c = where[0]
     if ('ordered' in c) return de ? `Bestellungen ${ofWhen(c.ordered)}` : `orders placed ${whenPhrase(c.ordered, lang)}`
-    if ('by' in c && !c.not && (c.by === 'vendor' || ((c.by === 'area' || c.by === 'subarea') && !c.is.includes('')))) return listOf(c.by, c.is, lang)
+    if ('by' in c && !c.not && (c.by === 'vendor' || c.by === 'class' || ((c.by === 'area' || c.by === 'subarea') && !c.is.includes('')))) return listOf(c.by, c.is, lang)
     if ('by' in c && !c.not && c.is.length === 1 && c.by === 'document' && DOCUMENT_ITEMS[c.is[0]]) {
       return { 'Standard PO': ['standard orders', 'Normalbestellungen'], 'Framework order': ['framework orders', 'Rahmenbestellungen'], 'EC Purchase order': ['shopping cart orders', 'Bestellungen aus dem Einkaufswagen'] }[c.is[0]]![de ? 1 : 0]
     }
@@ -168,7 +168,7 @@ export function inScope(where: Filter, lang: Lang): string {
     const c = where[0]
     if ('by' in c && !c.not) {
       const names = listOf(c.by, c.is, lang)
-      if (c.by === 'vendor') return `${de ? 'bei' : 'at'} ${names}`
+      if (c.by === 'vendor' || c.by === 'class') return `${de ? 'bei' : 'at'} ${names}`
       if ((c.by === 'area' || c.by === 'subarea') && !c.is.includes('')) return `in ${names}`
       if (c.by === 'document' && c.is.length === 1 && DOCUMENT_ITEMS[c.is[0]]) return `${de ? 'bei' : 'among'} ${scopeName(where, lang)}`
     }

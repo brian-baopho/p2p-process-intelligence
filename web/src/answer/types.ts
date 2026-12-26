@@ -91,13 +91,15 @@ export type Step =
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
   | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
   | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
+  /** Order value: who holds most of it (`by`), how few vendors make up a `part` of it (an ABC analysis), or how much `where` holds. */
+  | { kind: 'spend'; by?: GroupId; part?: number; top?: number; least?: boolean; /** "Do we depend on a few?" */ depend?: boolean; /** "Is that an A vendor?" */ as?: string; where: Filter }
   /** `claim`: "it went up in December, right?" is checked for that `month`. */
   | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end'; claim?: Claim; month?: string }
   /** `stat`: asked for something else than the usual median. */
   | { kind: 'time'; where: Filter; span?: SpanId; stat?: 'mean' | 'sd' | Percentile }
   /** `byNumber`: the place was found by counting cases, so its size may be all there is to it. */
   | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean; byNumber?: boolean }
-  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean }
+  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean; /** The visitor asked for a framework agreement, not for the result. */ means?: 'contract' }
   /** What to do first; with a `check`, what helps most against that one problem. */
   | { kind: 'first'; check?: Check; where?: Filter }
   | { kind: 'profile'; where: Filter }

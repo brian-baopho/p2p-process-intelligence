@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 import duckdb
 import numpy as np
@@ -14,6 +15,7 @@ from p2p import itempack
 from p2p.paths import ROOT, warehouse_path
 
 GOLDEN = ROOT / "web" / "tests" / "golden"
+REF = re.compile(r"\{\{ ref\('(\w+)'\) \}\}")
 
 
 @pytest.fixture(scope="module", params=["pack", "warehouse"])
@@ -53,6 +55,7 @@ def from_pack() -> duckdb.DuckDBPyConnection:
             "case_id": np.arange(head["n"]),
             "in_scope": True,
             "vendor_id": text([f"vendorID_{v:04d}" for v in head["vendors"]], full["vendor"]),
+            "vendor_name": text([f"vendor_{v:04d}" for v in head["vendors"]], full["vendor"]),
             "spend_area": text(head["areas"], full["area"]),
             "item_type": text(head["types"], full["type"]),
             "flow": text(head["flows"], full["flow"]),
@@ -99,6 +102,8 @@ def from_pack() -> duckdb.DuckDBPyConnection:
         " select case_id, event_seq, activity, is_rework from t join s using (variant)"
     )
     con.execute("create table int_sod_conflicts as select * from r")
+    pareto = (ROOT / "dbt" / "models" / "marts" / "kpi_vendor_pareto.sql").read_text("utf-8")
+    con.execute("create table kpi_vendor_pareto as " + REF.sub(r"\1", pareto))
     return con
 
 

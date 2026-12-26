@@ -31,7 +31,7 @@ const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms'
 const WEAK = new Set(['app', 'hello', 'thanks', 'built', 'code', 'tracked'])
 /** Words that point at an answer before any measure is looked for: "the most unusual vendor" is no "problem". */
 const FIRST = new Set(['surprise', 'sql', 'automatic', 'events', 'sd', 'outliers', 'nearly'])
-const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|stimmt|zahlen|kommt|kommen) /
+const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|mach(?:en|t)|verursach(?:en|t)|stimmt|zahlen|kommt|kommen) /
 /** Words of the trade that only repeat what a measure already says. */
 const NOUNS = /^(?:goods|waren?|invoices?|bills?|rechnung(?:en)?|payments?|zahlung(?:en)?|deliver(?:y|ies|s|ed|ing)?|lieferung(?:en)?|lieferzeit|liefern?|liefert|geliefert|receipts?|wareneingang|arriv(?:e|es|ed|al|ing)|wait(?:s|ed|ing)?|warten|wartet|gewartet|pay|pays|paid|bezahlt|zahlen|until|bis)$/
 /** "Does the author know SQL?", "kann Bao DAX?" */

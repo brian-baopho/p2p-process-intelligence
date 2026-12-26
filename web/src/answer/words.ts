@@ -97,6 +97,7 @@ export const GROUP: Record<GroupId | 'step' | 'check' | 'rule', { one: Pair; man
   flow: { one: ['type of invoice check', 'Art der Rechnungsprüfung'], many: ['types of invoice check', 'Arten der Rechnungsprüfung'] },
   document: { one: ['order type', 'Bestellart'], many: ['order types', 'Bestellarten'] },
   company: { one: ['company', 'Gesellschaft'], many: ['companies', 'Gesellschaften'] },
+  class: { one: ['vendor class', 'Lieferantenklasse'], many: ['vendor classes', 'Lieferantenklassen'] },
   month: { one: ['month', 'Monat'], many: ['months', 'Monate'] },
   weekday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
   payday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
@@ -107,7 +108,7 @@ export const GROUP: Record<GroupId | 'step' | 'check' | 'rule', { one: Pair; man
   rule: { one: ['rule', 'Regel'], many: ['rules', 'Regeln'] },
 }
 
-const FEMININE = new Set<keyof typeof GROUP>(['area', 'subarea', 'flow', 'document', 'company', 'wait', 'path', 'step', 'rule'])
+const FEMININE = new Set<keyof typeof GROUP>(['area', 'subarea', 'flow', 'document', 'company', 'class', 'wait', 'path', 'step', 'rule'])
 /** "ein Lieferant", "eine Warengruppe": the ending that German needs for one group. */
 export const eine = (by: keyof typeof GROUP) => (FEMININE.has(by) ? 'e' : '')
 
@@ -137,6 +138,7 @@ const VALUES: Partial<Record<DimensionId, Record<string, Pair>>> = {
     'Framework order': ['framework order', 'Rahmenbestellung'],
     'EC Purchase order': ['shopping cart order', 'Bestellung aus dem Einkaufswagen'],
   },
+  class: { A: ['A vendors', 'A-Lieferanten'], B: ['B vendors', 'B-Lieferanten'], C: ['C vendors', 'C-Lieferanten'] },
 }
 const WEEKDAYS: Record<string, Pair> = {
   mon: ['Monday', 'Montag'],
@@ -345,6 +347,16 @@ export const SPAN_WORDS: Record<SpanId, { title: Pair; from: Pair; means: Pair }
 /** Is the topic of a measure plural? "Payment blocks are", but "rework is". */
 export const isMany = (m: Measure): boolean => m === 'problem' || m === 'early' || m === 'prepaid' || m === 'blocked' || m.startsWith('step:')
 
+/** The log does not call an invoice wrong. What shows it: the vendor corrected it, or it was cancelled. */
+export const WRONG_INVOICE = 'step:Vendor creates debit memo|Cancel Invoice Receipt' satisfies Measure
+const WRONG: MeasureWords = {
+  title: ['Invoices corrected or cancelled', 'Korrigierte oder stornierte Rechnungen'],
+  did: ['had an invoice corrected or cancelled', 'hatten eine korrigierte oder stornierte Rechnung'],
+  cases: ['items with a corrected or cancelled invoice', 'Positionen mit korrigierter oder stornierter Rechnung'],
+  topic: ['corrected or cancelled invoices', 'korrigierte oder stornierte Rechnungen'],
+  of: ['of all items', 'aller Positionen'],
+  means: ['The data does not say whether an invoice was wrong. Counted are items whose invoice the vendor corrected later, or that was cancelled.', 'Ob eine Rechnung falsch war, steht nicht in den Daten. Gezählt werden Positionen, deren Rechnung der Lieferant später korrigiert hat oder die storniert wurde.'],
+}
 export function measureWords(m: Measure): MeasureWords {
   if (Object.hasOwn(M, m)) return M[m]
   if (m.startsWith('rule:')) {
@@ -364,6 +376,7 @@ export function measureWords(m: Measure): MeasureWords {
       means: ['Items that have both problems at the same time.', 'Positionen, die beide Probleme gleichzeitig haben.'],
     }
   }
+  if (m === WRONG_INVOICE) return WRONG
   if (m.startsWith('step:')) {
     const parts = m.slice(5).split('|').map(stepWords)
     const join = (k: 0 | 1, what: 'one' | 'many', or: string) => parts.map((p) => p[what][k]).join(` ${or} `)

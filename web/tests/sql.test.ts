@@ -25,12 +25,15 @@ const WHERE: Filter[] = [
   [{ rule: 2 }],
   [{ corrected: 'before' }],
   [{ corrected: 'after' }, { took: 'order_goods', days: [0, 7] }],
+  [{ by: 'class', is: ['A'] }],
+  [{ by: 'class', is: ['A', 'B'], not: true }],
 ]
 const SHARES: ShareId[] = ['problem', 'changed', 'early', 'duties', 'prepaid', 'clean', 'paid', 'unpaid', 'blocked', 'rule:1', 'all:changed+duties', 'step:Change Price|Change Quantity']
 const SPANS: SpanId[] = ['order_paid', 'order_goods', 'goods_booked', 'order_booked', 'booked_paid', 'bill_paid', 'bill_order']
 
 const queries: Query[] = [
   ...WHERE.map((where): Query => ({ measure: 'items', stat: 'count', where })),
+  ...WHERE.map((where): Query => ({ measure: 'items', stat: 'value', where })),
   ...SHARES.flatMap((measure, k) => {
     // Every measure with every filter once, and all ways to express it for the whole company.
     const stats: Stat[] = ['share', 'count', 'base', 'value']

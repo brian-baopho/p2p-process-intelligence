@@ -204,7 +204,7 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
   for (const [cond, re] of STATES) if (!paid || ('step' in cond && cond.step !== 'Record Goods Receipt')) take(re, () => ({ ...cond }))
   if (aliases) {
     for (const [name, re] of ALIASES.area) take(re, () => ({ by: 'area', is: [name] }))
-    for (const by of ['document', 'type', 'flow'] as const) for (const [name, re] of ALIASES[by]) take(re, () => ({ by, is: [name] }))
+    for (const by of ['document', 'type', 'flow', 'class'] as const) for (const [name, re] of ALIASES[by]) take(re, () => ({ by, is: [name] }))
   }
   for (const x of namesIn(items)) {
     let at = text.indexOf(` ${x.find} `)

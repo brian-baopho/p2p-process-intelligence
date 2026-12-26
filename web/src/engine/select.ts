@@ -70,11 +70,12 @@ export function firstCorrection(items: Items): Uint8Array {
 }
 
 /** What must be loaded before a filter can be counted. */
-export function needs(filter: Filter): Set<'times' | 'paths'> {
-  const out = new Set<'times' | 'paths'>()
+export function needs(filter: Filter): Set<'times' | 'paths' | 'values'> {
+  const out = new Set<'times' | 'paths' | 'values'>()
   for (const c of filter) {
     if ('ordered' in c || 'took' in c) out.add('times')
     if ('step' in c || 'corrected' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
+    if ('by' in c && c.by === 'class') out.add('values')
   }
   return out
 }

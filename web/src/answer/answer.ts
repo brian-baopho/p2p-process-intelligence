@@ -10,6 +10,7 @@ import { about, define, example, item, missing, orders, paths } from './facts.ts
 import { write } from './letters.ts'
 import { automatic, events, sql } from './log.ts'
 import { pairs } from './pairs.ts'
+import { spend } from './spend.ts'
 import { time, trend } from './times.ts'
 import { halve, plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
@@ -25,7 +26,14 @@ export interface Told {
 
 export { context } from './kit.ts'
 
-export function make(c: Ctx, s: Step): Piece {
+/** Counting or ranking "items by order value" is a question about the value. */
+const byValue = (s: Step): Step =>
+  (s.kind === 'rank' || s.kind === 'count') && s.measure === 'items' && s.stat === 'value'
+    ? { kind: 'spend', where: s.where, ...(s.kind === 'rank' && s.by !== 'check' && s.by !== 'rule' && s.by !== 'step' ? { by: s.by, ...(s.top ? { top: s.top } : {}), ...(s.least ? { least: true } : {}) } : {}) }
+    : s
+
+export function make(c: Ctx, step: Step): Piece {
+  const s = byValue(step)
   const gap1 = cannot(c, s)
   if (gap1) return gap1
   switch (s.kind) {
@@ -39,6 +47,8 @@ export function make(c: Ctx, s: Step): Piece {
       return gap(c, s)
     case 'half':
       return half(c, s)
+    case 'spend':
+      return spend(c, s)
     case 'trend':
       return trend(c, s)
     case 'time':
@@ -119,7 +129,7 @@ export function needsOf(plan: Plan): Set<Part> {
     if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || s.kind === 'events' || s.kind === 'surprise' || (s.kind === 'define' && s.term === 'item')) all('steps')
     if (s.kind === 'write' && s.what === 'mail') all('steps')
     if (s.kind === 'why' && !isSpan(s.measure)) all('steps')
-    if (s.kind === 'rank' && s.by === 'check') all('values')
+    if ((s.kind === 'rank' && s.by === 'check') || s.kind === 'spend' || JSON.stringify(s).includes('"by":"class"')) all('values')
     if ((s.kind === 'rank' || s.kind === 'count' || s.kind === 'sql') && s.stat === 'value') for (const p of partsFor({ measure: s.measure, stat: s.stat, where: s.where })) out.add(p)
   }
   return out

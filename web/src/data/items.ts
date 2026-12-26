@@ -11,7 +11,8 @@ export interface Dimension {
   of: Uint8Array | Uint16Array
 }
 
-export type DimensionId = 'vendor' | 'area' | 'type' | 'flow' | 'subarea' | 'document' | 'company'
+/** `class`: vendors in an ABC analysis by order value, see addClasses. */
+export type DimensionId = 'vendor' | 'area' | 'type' | 'flow' | 'subarea' | 'document' | 'company' | 'class'
 
 /** Minutes since `epoch`, or NEVER. */
 export interface Times {
@@ -223,6 +224,29 @@ export function addTimes(items: Items, buffer: ArrayBuffer): void {
 
 export function addValues(items: Items, buffer: ArrayBuffer): void {
   items.value = openPack<object>(buffer).read('value', Float64Array)
+  addClasses(items)
+}
+
+/** A = the vendors behind the first 80% of the order value, B = the next 15%, C = the rest. */
+export const CLASS_ENDS = [0.8, 0.95]
+/**
+ * The classes of kpi_vendor_pareto.sql: what counts is the share of all larger vendors, so the
+ * vendor that crosses the 80% is still an A vendor.
+ */
+export function addClasses(items: Items): void {
+  const { value } = items
+  const { names, of } = items.dims.vendor
+  if (!value || !names.some((x) => x)) return
+  const sum = new Float64Array(names.length)
+  for (let k = 0; k < items.n; k++) sum[of[k]] += value[k]
+  const all = sum.reduce((a, b) => a + b, 0)
+  const kind = new Uint8Array(names.length)
+  let before = 0
+  for (const k of names.map((_, k) => k).sort((a, b) => sum[b] - sum[a] || (names[a] < names[b] ? -1 : 1))) {
+    kind[k] = CLASS_ENDS.filter((end) => before >= end * all).length
+    before += sum[k]
+  }
+  items.dims.class = { names: ['A', 'B', 'C'], of: Uint8Array.from(of, (v) => kind[v]) }
 }
 
 export function addSteps(items: Items, buffer: ArrayBuffer): void {

@@ -34,6 +34,19 @@ describe('main numbers equal reports/metrics.json', () => {
     expect(rate(valueShare(items, 'early'))).toBeCloseTo(metrics.derived.invoice_before_po_value_share, 12)
   })
 
+  test('large and small vendors', () => {
+    const { of, names } = items.dims.vendor
+    const value = new Float64Array(names.length)
+    const kind = new Map<number, number>()
+    for (let i = 0; i < items.n; i++) {
+      value[of[i]] += items.value![i]
+      kind.set(of[i], items.dims.class!.of[i])
+    }
+    // The ten largest vendors, and how many are A, B and C.
+    expect(value.sort().slice(-10).reduce((a, b) => a + b) / o.value_units).toBeCloseTo(metrics.vendor_pareto.top10_value_share, 12)
+    expect([0, 1, 2].map((k) => [...kind.values()].filter((x) => x === k).length)).toEqual(['a', 'b', 'c'].map((k) => metrics.vendor_pareto[`n_class_${k}`]))
+  })
+
   test('times', () => {
     expect(span(items, 'order_paid').median).toBeCloseTo(o.median_days_po_to_payment, 9)
     expect(span(items, 'order_paid').p90).toBeCloseTo(o.p90_days_po_to_payment, 9)

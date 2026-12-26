@@ -312,7 +312,7 @@ Wie wird der Nacharbeitsanteil 2019 sein?
 What was the rework rate in 2015?
     {"kind":"missing","topic":"period","where":[]}
 Who is the CEO of SAP?
-    {"kind":"about","topic":"system"}
+    {"kind":"missing","topic":"outside"}
 Tell me a joke
     {"kind":"missing","topic":"outside"}
 What is the capital of France?
@@ -557,7 +557,7 @@ top5 lieferanten funktionstrenung
 What's the total spend in euros?
     {"kind":"missing","topic":"money","where":[]}
 How much did we spend with vendorID_0136?
-    {"kind":"missing","topic":"money","where":[{"by":"vendor","is":["vendorID_0136"]}]}
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0136"]}]}
 What is the profit margin?
     {"kind":"missing","topic":"money","where":[]}
 Which employee causes the most rework?
@@ -580,7 +580,7 @@ Are we paying too much for packaging?
 What did the customers say?
     {"kind":"missing","topic":"customers"}
 How many invoices were wrong?
-    {"kind":"count","measure":"step:Vendor creates debit memo","stat":"count","where":[]}
+    {"kind":"count","measure":"step:Vendor creates debit memo|Cancel Invoice Receipt","stat":"count","where":[]}
 Which products are delivered late?
     {"kind":"missing","topic":"late","where":[]}
     {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
@@ -1228,7 +1228,7 @@ In welchem Monat wurde bei uns am meisten bestellt?
 Was soll ich diese Woche konkret tun?
     {"kind":"first"}
 Wie viel Euro haben wir bei Marketing ausgegeben?
-    {"kind":"missing","topic":"money","where":[{"by":"area","is":["Marketing"]}]}
+    {"kind":"spend","where":[{"by":"area","is":["Marketing"]}]}
 Welche Einkäuferin ist am langsamsten?
     {"kind":"missing","topic":"people","where":[]}
 Sind die Stornos von Wareneingängen bei uns ein Thema?
@@ -1449,7 +1449,7 @@ What does this cost us?
 How much work does this cause?
     {"kind":"missing","topic":"effort","where":[]}
 What about maverick buying?
-    {"kind":"define","term":"early"}
+    {"kind":"define","term":"maverick"}
 Who is to blame?
     {"kind":"missing","topic":"reason","where":[]}
     {"kind":"half","measure":"problem","by":"vendor","part":0.5,"where":[]}
@@ -1532,7 +1532,7 @@ Was ist mit Sales?
 Was ist ein Dreifachabgleich?
     {"kind":"define","term":"match"}
 Was ist Maverick Buying?
-    {"kind":"define","term":"early"}
+    {"kind":"define","term":"maverick"}
 Wie wird Nacharbeit berechnet?
     {"kind":"define","term":"rework"}
     {"kind":"sql","measure":"changed","stat":"share","where":[]}
@@ -1608,7 +1608,8 @@ Which vendor is the worst?
 > Who is next?
     {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[],"top":3,"after":true}
 > What would help?
-    {"kind":"first"}
+    {"kind":"why","measure":"problem","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}]}],"see":"problem","where":[]}
 How long does the delivery take?
     {"kind":"time","where":[],"span":"order_goods"}
 > Why?
@@ -1714,10 +1715,10 @@ What if vendorID_0197 ran like the average?
     {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"}],"see":"problem","where":[]}
 > And if only half of them join in?
     {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5}],"see":"problem","where":[]}
-Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?   (not sure)
-    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"problem","where":[]}
+Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
 > Und wenn nur die Hälfte mitmacht?
-    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5}],"see":"problem","where":[]}
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5}],"see":"early","where":[]}
 Write a summary for my boss
     {"kind":"write","what":"summary","where":[]}
 > Make it shorter
@@ -1825,6 +1826,96 @@ Was bringt das unserer Firma?
     {"kind":"about","topic":"benefit"}
 Was habe ich davon?
     {"kind":"about","topic":"benefit"}
+Mach eine ABC-Analyse der Lieferanten
+    {"kind":"spend","part":0.8,"where":[]}
+Do an ABC analysis of the vendors
+    {"kind":"spend","part":0.8,"where":[]}
+How many vendors make up 80% of the spend?
+    {"kind":"spend","part":0.8,"where":[]}
+Wie viele Lieferanten machen die Hälfte des Bestellwerts aus?
+    {"kind":"spend","part":0.5,"where":[]}
+Which vendors are A vendors?
+    {"kind":"spend","part":0.8,"where":[]}
+Wer sind unsere A-Lieferanten?
+    {"kind":"spend","part":0.8,"where":[]}
+How concentrated is our spend?
+    {"kind":"spend","part":0.8,"where":[]}
+Do we depend on a few vendors?
+    {"kind":"spend","part":0.8,"where":[],"depend":true}
+Hängen wir von wenigen Lieferanten ab?
+    {"kind":"spend","part":0.8,"where":[],"depend":true}
+Are A vendors better than C vendors?
+    {"kind":"compare","claim":"less","measures":["problem","changed","order_paid"],"sides":[[{"by":"class","is":["A"]}],[{"by":"class","is":["C"]}]],"where":[]}
+Machen A-Lieferanten weniger Probleme als C-Lieferanten?
+    {"kind":"compare","claim":"less","measures":["problem"],"sides":[[{"by":"class","is":["A"]}],[{"by":"class","is":["C"]}]],"where":[]}
+Do A vendors cause fewer problems than C vendors?
+    {"kind":"compare","claim":"less","measures":["problem"],"sides":[[{"by":"class","is":["A"]}],[{"by":"class","is":["C"]}]],"where":[]}
+Which vendors have the highest order value?
+    {"kind":"rank","by":"vendor","measure":"items","stat":"value","where":[]}
+Welche Lieferanten haben den höchsten Bestellwert?
+    {"kind":"rank","by":"vendor","measure":"items","stat":"value","where":[]}
+What share of spend goes to the top 10 suppliers?
+    {"kind":"rank","by":"vendor","measure":"items","stat":"value","where":[],"top":10}
+Wie viel Prozent des Bestellwerts entfällt auf die 10 größten Lieferanten?
+    {"kind":"rank","by":"vendor","measure":"items","stat":"value","where":[],"top":10}
+Which area do we spend the most on?
+    {"kind":"spend","by":"area","where":[]}
+Wofür geben wir am meisten aus?
+    {"kind":"spend","by":"area","where":[]}
+Wie hoch ist der Anteil von Packaging am Einkaufsvolumen?
+    {"kind":"count","measure":"items","stat":"value","where":[{"by":"area","is":["Packaging"]}]}
+How much do we spend with vendorID_0104?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+Wie viel geben wir bei vendorID_0104 aus?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+Is vendorID_0550 an A vendor?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0550"]}],"as":"A"}
+What is an ABC analysis?
+    {"kind":"define","term":"abc"}
+    {"kind":"spend","part":0.8,"where":[]}
+Was ist ein A-Lieferant?
+    {"kind":"define","term":"abc"}
+    {"kind":"spend","part":0.8,"where":[]}
+What if we signed a framework agreement with vendorID_0550?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[],"means":"contract"}
+Was wäre, wenn wir bei vendorID_0550 alle Bestellungen vorab über einen Rahmenvertrag abwickeln?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[],"means":"contract"}
+Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
+How many invoices were wrong?
+    {"kind":"count","measure":"step:Vendor creates debit memo|Cancel Invoice Receipt","stat":"count","where":[]}
+Wie viele falsche Rechnungen gab es?
+    {"kind":"count","measure":"step:Vendor creates debit memo|Cancel Invoice Receipt","stat":"count","where":[]}
+Which vendors send the most wrong invoices?
+    {"kind":"rank","by":"vendor","measure":"step:Vendor creates debit memo|Cancel Invoice Receipt","stat":"count","where":[]}
+Who is the CEO of SAP?
+    {"kind":"missing","topic":"outside"}
+Wie viel Skonto haben wir verpasst?
+    {"kind":"missing","topic":"terms","where":[]}
+What is the p90 from order to payment for Logistics compared with the rest?
+    {"kind":"time","where":[{"by":"area","is":["Logistics"]}],"stat":"p90"}
+What can he do and when can he start?
+    {"kind":"about","topic":"skills"}
+    {"kind":"about","topic":"hire"}
+Was kann er und ab wann hat er Zeit?
+    {"kind":"about","topic":"skills"}
+    {"kind":"about","topic":"hire"}
+Which vendor is the worst?
+    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+> What would help?
+    {"kind":"why","measure":"problem","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}]}],"see":"problem","where":[]}
+> How much do we spend with them?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+> Is that an A vendor?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0197"]}],"as":"A"}
+Welcher Lieferant macht die meisten Probleme?
+    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+> Was würde dort helfen?
+    {"kind":"why","measure":"problem","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}]}],"see":"problem","where":[]}
+> Wie groß ist der Anteil am Bestellwert?
+    {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0197"]}]}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?

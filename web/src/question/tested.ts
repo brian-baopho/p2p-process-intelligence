@@ -886,4 +886,46 @@ What is in it for us?
 What could he do for our company?
 Was bringt das unserer Firma?
 Was habe ich davon?
+Mach eine ABC-Analyse der Lieferanten
+Do an ABC analysis of the vendors
+How many vendors make up 80% of the spend?
+Wie viele Lieferanten machen die Hälfte des Bestellwerts aus?
+Which vendors are A vendors?
+Wer sind unsere A-Lieferanten?
+How concentrated is our spend?
+Do we depend on a few vendors?
+Hängen wir von wenigen Lieferanten ab?
+Are A vendors better than C vendors?
+Machen A-Lieferanten weniger Probleme als C-Lieferanten?
+Do A vendors cause fewer problems than C vendors?
+Which vendors have the highest order value?
+Welche Lieferanten haben den höchsten Bestellwert?
+What share of spend goes to the top 10 suppliers?
+Wie viel Prozent des Bestellwerts entfällt auf die 10 größten Lieferanten?
+Which area do we spend the most on?
+Wofür geben wir am meisten aus?
+Wie hoch ist der Anteil von Packaging am Einkaufsvolumen?
+How much do we spend with vendorID_0104?
+Wie viel geben wir bei vendorID_0104 aus?
+Is vendorID_0550 an A vendor?
+What is an ABC analysis?
+Was ist ein A-Lieferant?
+What if we signed a framework agreement with vendorID_0550?
+Was wäre, wenn wir bei vendorID_0550 alle Bestellungen vorab über einen Rahmenvertrag abwickeln?
+Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?
+How many invoices were wrong?
+Wie viele falsche Rechnungen gab es?
+Which vendors send the most wrong invoices?
+Who is the CEO of SAP?
+Wie viel Skonto haben wir verpasst?
+What is the p90 from order to payment for Logistics compared with the rest?
+What can he do and when can he start?
+Was kann er und ab wann hat er Zeit?
+Which vendor is the worst?
+> What would help?
+> How much do we spend with them?
+> Is that an A vendor?
+Welcher Lieferant macht die meisten Probleme?
+> Was würde dort helfen?
+> Wie groß ist der Anteil am Bestellwert?
 `

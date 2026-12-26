@@ -93,6 +93,7 @@ function groupGap(c: Ctx, by: string): Gap | null {
     if (!missing.length) return null
     return { what: [`The file cannot be split by ${words.one[0]}: ${missing.map((m) => DATES[m][0]).join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing.`, `Nach ${words.one[1]} lässt sich die Datei nicht aufteilen: Es ${missing.length > 1 ? 'fehlen' : 'fehlt'} ${missing.map((m) => DATES[m][1]).join(' und ')}.`] }
   }
+  if (by === 'class' && !items.value) return NO_VALUE
   const dim = items.dims[by as 'subarea']
   if (dim && groups(items, by as GroupId).names.some((x) => x)) return null
   return { what: [`This file has no column for the ${words.one[0]}.`, `In dieser Datei gibt es keine Spalte für: ${words.one[1]}.`] }
@@ -153,6 +154,8 @@ function gapOf(c: Ctx, s: Step): Gap | null {
       return groupGap(c, s.by) ?? (s.by === 'check' ? filterGap(c, s.where) ?? measureGap(c, 'problem', s.stat, s.where) : of(s.measure, s.where, s.stat))
     case 'half':
       return groupGap(c, s.by) ?? of(s.measure, s.where)
+    case 'spend':
+      return groupGap(c, s.by ?? 'vendor') ?? of('items', s.where, 'value')
     case 'trend':
       return groupGap(c, 'month') ?? of(s.measure, s.where)
     case 'time':

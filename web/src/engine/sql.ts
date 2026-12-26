@@ -7,7 +7,7 @@ import { GOODS_IN, type Condition } from './select.ts'
 import type { Fix } from './whatif.ts'
 import { CHECKS, type Check, type DimensionId } from '../data/items.ts'
 
-const COLUMN: Record<DimensionId, string> = {
+const COLUMN: Record<Exclude<DimensionId, 'class'>, string> = {
   vendor: 'vendor_id',
   area: 'spend_area',
   type: 'item_type',
@@ -56,7 +56,7 @@ const nextMonth = (ym: string) => {
 }
 
 function condition(c: Condition): string {
-  if ('by' in c) return inList(COLUMN[c.by], c.is, c.not)
+  if ('by' in c) return c.by === 'class' ? `vendor_id ${c.not ? 'not ' : ''}in (\n    select vendor_id from kpi_vendor_pareto where ${inList('abc_class', c.is)})` : inList(COLUMN[c.by], c.is, c.not)
   if ('check' in c) {
     if (c.check !== 'any') return `${c.not ? 'not ' : ''}${FLAG[c.check]}`
     const any = `(\n${ANY('    ')})`
@@ -93,6 +93,10 @@ function flag(m: Measure): { hit: string; base?: string } {
 export function toSql({ measure, stat, where = [] }: Query): string {
   const filters = ['in_scope', ...where.map(condition)]
   const tail = `from fct_items\nwhere ${filters.join('\n  and ')}`
+  if (measure === 'items' && stat === 'value') {
+    const some = where.map(condition).join('\n         and ')
+    return `select sum(item_value_units)${some ? ` filter (where ${some})` : ''}\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope`
+  }
   if (measure === 'items') return `select count(*)\n${tail}`
   if (isSpan(measure)) {
     const [a, b] = SPAN_TIMES[measure].map((t) => TIME[t])
@@ -172,7 +176,10 @@ const daxStep = (names: string[]) =>
 
 function daxCondition(c: Condition): string {
   if ('by' in c) {
-    const list = `${D(COLUMN[c.by])} IN {${c.is.map(d).join(', ')}}`
+    const list =
+      c.by === 'class'
+        ? `${D('vendor_id')} IN CALCULATETABLE(VALUES(kpi_vendor_pareto[vendor_id]), kpi_vendor_pareto[abc_class] IN {${c.is.map(d).join(', ')}})`
+        : `${D(COLUMN[c.by])} IN {${c.is.map(d).join(', ')}}`
     return c.not ? `NOT ${list}` : list
   }
   if ('check' in c) {
@@ -221,6 +228,10 @@ export function toDax({ measure, stat, where = [] }: Query): string {
   const filters = [`${D('in_scope')} = TRUE()`, ...where.map(daxCondition)]
   const calc = (what: string, more: (string | undefined)[] = []) =>
     `CALCULATE(\n    ${[what, ...filters, ...more.filter((x): x is string => !!x)].join(',\n    ')}\n)`
+  if (measure === 'items' && stat === 'value') {
+    const all = `CALCULATE(SUM(fct_items[item_value_units]), ${D('in_scope')} = TRUE())`
+    return `DIVIDE(\n  ${calc('SUM(fct_items[item_value_units])').replaceAll('\n', '\n  ')},\n  ${all}\n)`
+  }
   if (measure === 'items') return calc('COUNTROWS(fct_items)')
   if (isSpan(measure)) {
     const [a, b] = SPAN_TIMES[measure].map((t) => D(TIME[t]))

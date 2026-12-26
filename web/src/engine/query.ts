@@ -25,6 +25,7 @@ export const isShare = (m: Measure): m is ShareId => m !== 'items' && !isSpan(m)
 export function run(items: Items, q: Query): number {
   const mask = q.where?.length ? select(items, q.where) : undefined
   if (q.measure === 'items') {
+    if (q.stat === 'value') return worth(items, mask)
     if (!mask) return items.n
     let n = 0
     for (let i = 0; i < mask.length; i++) n += mask[i]
@@ -38,6 +39,19 @@ export function run(items: Items, q: Query): number {
   if (q.stat === 'value') return rate(valueShare(items, q.measure, mask))
   const s = share(items, q.measure, mask)
   return q.stat === 'share' ? rate(s) : q.stat === 'base' ? s.base : s.hit
+}
+
+/** How much of the whole order value these items make up. */
+function worth(items: Items, mask?: Uint8Array): number {
+  const { value } = items
+  if (!value) throw new Error('Values are not loaded')
+  let all = 0
+  let own = 0
+  for (let i = 0; i < items.n; i++) {
+    all += value[i]
+    if (!mask || mask[i]) own += value[i]
+  }
+  return all ? own / all : 0
 }
 
 /** The items a number counts, for the table of raw rows. */

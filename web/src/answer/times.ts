@@ -97,6 +97,13 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
       )
     guess = [de ? 'Vereinbarte Zahlungsziele stehen nicht in den Daten. Eine lange Zeit nach der Rechnung kann also so gewollt sein.' : 'Agreed payment terms are not in the data, so a long time after the invoice may be exactly as intended.']
   } else body.push([say(w.means, lang)])
+  // "p90 of Logistics compared with the rest": the same number for everybody else.
+  const [only1] = where
+  if (s.stat && s.stat !== 'sd' && where.length === 1 && only1 && 'by' in only1 && !only1.not) {
+    const others = shown(c, id, s.stat, [{ ...only1, not: true }])
+    if (s.stat === 'p90') body.unshift(de ? r`Bei allen anderen brauchen die langsamsten 10 % ${others} oder mehr.` : r`Everywhere else the slowest 10% need ${others} or more.`)
+    else body.unshift(de ? r`Bei allen anderen sind es ${others}.` : r`Everywhere else it is ${others}.`)
+  }
   const only = id === 'order_paid' ? (de ? 'Gezählt werden nur bezahlte Positionen.' : 'Only paid items are counted.') : ''
   if (s.stat !== 'mean' && s.stat !== 'sd') body.push(de ? r`Der Durchschnitt liegt bei ${dative(mean)}.${only && ` ${only}`}` : r`The average is ${mean}.${only && ` ${only}`}`)
   else if (only) body.push([only])

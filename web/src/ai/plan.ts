@@ -16,6 +16,7 @@ import { REPLY, type By, type Reply, type What, type WireFilter, type WirePlan, 
 
 const WHAT: Record<What, Measure> = {
   items: 'items',
+  order_value: 'items',
   any_problem: 'problem',
   rework: 'changed',
   invoice_before_order: 'early',
@@ -108,6 +109,8 @@ function conditionOf(said: string, items: Items, m: Measure): Condition | null {
   const waited = text.toLowerCase().match(WAITED)
   if (waited) return { took: 'order_goods', days: /over|more/.test(waited[1]) ? [+waited[2], Infinity] : [0, +waited[2]] }
   const word = text.toLowerCase().replace(/[ -]+/g, '_')
+  const size = word.match(/^(?:class_)?([abc])(?:_(?:vendors?|suppliers?|lieferante?n?|class))?$/)
+  if (size) return { by: 'class', is: [size[1].toUpperCase()], ...not }
   if (/^(?:un)?paid$/.test(word)) return { paid: (word === 'paid') !== except }
   const request = word.match(/^(with_|without_)?(?:purchase_)?(?:requisitions?|banf)$/)
   if (request) return { step: 'Create Purchase Requisition Item', ...((request[1] === 'without_') !== except ? { not: true } : {}) }
@@ -149,7 +152,7 @@ function filterOf(w: WireFilter | undefined, items: Items, m: Measure = 'problem
     else out.push(x)
   }
   // "All spend areas" is no filter.
-  return out.filter((x) => !('by' in x) || x.is.length < items.dims[x.by]!.names.filter(Boolean).length - 1)
+  return out.filter((x) => !('by' in x) || x.by === 'class' || x.is.length < items.dims[x.by]!.names.filter(Boolean).length - 1)
 }
 
 const whatOf = (check: Check) => (Object.keys(PROBLEMS) as What[]).find((k) => PROBLEMS[k] === check)!
@@ -190,6 +193,17 @@ const LESS = / (?:less|fewer|lower|better|weniger|niedriger|seltener|besser) /
 type Checked = Extract<Condition, { check: unknown }>
 const isCheck = (x: Condition): x is Checked => 'check' in x
 
+/** Steps about the order value. It is only ever a share: who holds how much of it. */
+function valueOf(w: WireStep, where: Filter): Step[] {
+  if (w.do === 'concentration') return [{ kind: 'spend', part: 0.8, where }]
+  if (w.do === 'sql') return [{ kind: 'sql', measure: 'items', stat: 'value', where }]
+  if (w.do === 'trend') return [{ kind: 'spend', by: 'month', where }]
+  const by = w.by && BY[w.by]
+  if (by === 'check' || by === 'step' || by === 'rule') return [{ kind: 'rank', by: 'check', measure: 'problem', stat: 'value', where }]
+  if (w.do === 'count' && !by) return [{ kind: 'spend', where }]
+  return [{ kind: 'spend', by: by ?? 'vendor', where, ...(w.top && w.top > 1 ? { top: Math.min(20, w.top) } : {}), ...(w.least ? { least: true } : {}) }]
+}
+
 function stepOf(said: WireStep, items: Items, asked: string): Step[] {
   const w = limits(said)
   if (w.what && !Object.hasOwn(WHAT, w.what)) throw new Unknown(w.what)
@@ -204,6 +218,7 @@ function stepOf(said: WireStep, items: Items, asked: string): Step[] {
   where = where.filter((x) => !(isCheck(x) && (x.check === m || (x.check === 'any' && m === 'problem'))) && !('step' in x && m === `step:${x.step}`))
   // A changed price is rework by definition: what is asked for is the number of these items.
   if (m === 'changed' && where.some((x) => 'step' in x && !x.not && x.step.startsWith('Change'))) m = 'items'
+  if (w.what === 'order_value') return valueOf(w, where)
   const spread = w.as && isSpan(m) && w.as !== 'share' && w.as !== 'count' ? w.as : undefined
   const stat = (as = w.as): Stat => (isSpan(m) ? (spread ?? 'median') : m === 'items' ? (as === 'share' && where.length ? 'share' : 'count') : as === 'count' ? 'count' : 'share')
   switch (w.by && w.do === 'count' ? 'rank' : w.do) {
@@ -321,7 +336,7 @@ function stepOf(said: WireStep, items: Items, asked: string): Step[] {
 /** The measures the app recognised in a question by itself, in the words of the plan. */
 export function heardAs(measures: Measure[] = []): What[] {
   const words = Object.entries(WHAT) as [What, Measure][]
-  return measures.flatMap((m) => words.filter(([, x]) => x === m || (m.startsWith('step:') && m.slice(5).split('|').some((s) => x === `step:${s}`))).map(([w]) => w)).filter((w) => w !== 'any_problem' && w !== 'items').slice(0, 5)
+  return measures.flatMap((m) => words.filter(([, x]) => x === m || (m.startsWith('step:') && m.slice(5).split('|').some((s) => x === `step:${s}`))).map(([w]) => w)).filter((w) => w !== 'any_problem' && w !== 'items' && w !== 'order_value').slice(0, 5)
 }
 
 export interface Planned {

@@ -52,6 +52,74 @@
   "value": 2521
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 166947
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 31806
+ },
+ {
+  "sql": "select sum(item_value_units)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 1
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where spend_area = 'Trading & End Products')\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.08445679018311929
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where vendor_id <> 'vendorID_0550')\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.9994456849649571
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n         and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.07192160537611078
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where document_type = 'Framework order')\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.12636186935417332
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 14)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.16686976944601292
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 91\n         and first_cleared_at is not null)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.034782218519710924
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed and date_diff('minute', po_created_at, first_cleared_at) / 1440.0 >= 120)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.12390811563018295
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 >= 0 and date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 < 30)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.24839488885519573
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n         and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.588129833023995
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.006160784194312838
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.15204268255644834
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n         and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.03534228170840652
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.8007231317049412
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.04989005045926958
+ },
+ {
   "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.20543143940297084
  },
@@ -114,6 +182,14 @@
  {
   "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
   "value": 1
+ },
+ {
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 0.19740995645324563
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
+  "value": 8191
  },
  {
   "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -180,6 +256,14 @@
   "value": 1
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and has_rework",
+  "value": 29754
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 31806
+ },
+ {
   "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.01526051242262216
  },
@@ -242,6 +326,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and expects_invoice\n  and invoice_before_po",
   "value": 117
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and expects_invoice",
+  "value": 164359
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 0.14976646343565092
  },
  {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -308,6 +400,14 @@
   "value": 2521
  },
  {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 0.12466596312424906
+ },
+ {
+  "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 0.09812613972206502
+ },
+ {
   "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
   "value": 0.00357357193518468
  },
@@ -370,6 +470,14 @@
  {
   "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
   "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 0.003825742574257426
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 43
  },
  {
   "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
@@ -436,6 +544,14 @@
   "value": 0
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and is_completed\n  and is_clean",
+  "value": 105346
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and is_completed",
+  "value": 17200
+ },
+ {
   "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.7741705601565267
  },
@@ -498,6 +614,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and expects_invoice\n  and is_completed",
   "value": 2103
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and expects_invoice",
+  "value": 164359
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 0.6454113188087822
  },
  {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -564,6 +688,14 @@
   "value": 2460
  },
  {
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 0.2639394513776806
+ },
+ {
+  "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and expects_invoice",
+  "value": 0.2691425172091442
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.2354310388449407
  },
@@ -626,6 +758,14 @@
  {
   "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
   "value": 0.4623407474123353
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and expects_invoice",
+  "value": 0.2573573701470561
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
+  "value": 3355
  },
  {
   "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -692,6 +832,14 @@
   "value": 0.09996033320111067
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "value": 1657
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 31806
+ },
+ {
   "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.015855606685582127
  },
@@ -756,6 +904,14 @@
   "value": 636
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 166947
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework and has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 0.05524197622895803
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.10518347202021888
  },
@@ -818,6 +974,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
   "value": 2521
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id in (\n    select vendor_id from kpi_vendor_pareto where abc_class = 'A')",
+  "value": 0.2254197015316063
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
+  "value": 0.0913978494623656
  },
  {
   "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",

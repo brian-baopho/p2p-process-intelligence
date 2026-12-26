@@ -22,6 +22,8 @@
  "fct_items[po_created_at]",
  "fct_items[spend_area]",
  "fct_items[vendor_id]",
+ "kpi_vendor_pareto[abc_class]",
+ "kpi_vendor_pareto[vendor_id]",
  "sod_conflicts[case_id]",
  "sod_conflicts[rule_id]"
 ]

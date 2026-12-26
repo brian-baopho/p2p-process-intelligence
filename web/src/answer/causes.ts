@@ -876,7 +876,13 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
   return {
     headline,
     body,
-    note: [de ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle: Das ist nachgezählt, nicht vorhergesagt.' : 'Assuming that the change works in every one of these cases: this is a recount, not a forecast.'],
+    note: [
+      s.means === 'contract'
+        ? de
+          ? 'Angenommen, mit dem Rahmenvertrag steht die Bestellung immer schon, bevor die Rechnung kommt. Welche Verträge es heute gibt, steht nicht in den Daten.'
+          : 'Assuming that with the agreement the order is always there before the invoice arrives. Which contracts exist today is not in the data.'
+        : de ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle: Das ist nachgezählt, nicht vorhergesagt.' : 'Assuming that the change works in every one of these cases: this is a recount, not a forecast.',
+    ],
     fixes,
     picture: linePicture(c, { after: o }),
     next: asks(lang, 'first', 'summary'),

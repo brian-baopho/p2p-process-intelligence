@@ -80,6 +80,7 @@ function sentence(c: Ctx, q: Query): string {
   }
   if (stat === 'value') {
     const part = f.pct(run(c.items, q))
+    if (m === 'items') return de ? `Auf ${itemsPhrase(where, lang)} entfallen ${part} des gesamten Bestellwerts.` : `${part} of the whole order value belongs to ${itemsPhrase(where, lang)}.`
     const cases = say(measureWords(m).cases, lang)
     return de ? `${part} des Bestellwerts entfallen auf ${cases}.` : `${part} of the order value belongs to ${cases}.`
   }

@@ -286,6 +286,20 @@ export const TERMS: Record<string, Term> = {
     },
   },
   early: { title: ['Invoice before the order', 'Rechnung vor der Bestellung'], see: 'early', sameDay: ['Then it does not count: an invoice dated the same day as the order is not an early one.', 'Dann zählt es nicht: Eine Rechnung vom Tag der Bestellung gilt nicht als zu früh.'], text: (c) => [[say(measureWords('early').means, c.lang)], T('Compared are the date on the vendor’s invoice and the day of the order. An invoice from the same day does not count.', 'Verglichen werden das Datum auf der Rechnung des Lieferanten und der Tag der Bestellung. Eine Rechnung vom selben Tag zählt nicht dazu.')(c), c.lang === 'de' ? r`Das betrifft ${shown(c, 'early', 'count')} Positionen (${shown(c, 'early', 'share')}).` : r`It happened on ${shown(c, 'early', 'count')} items (${shown(c, 'early', 'share')}).`] },
+  maverick: {
+    title: ['Maverick buying', 'Maverick Buying'],
+    see: 'early',
+    text: (c) => [
+      T('Maverick buying is buying past the purchasing department: without an order, or without the contract or catalogue meant for it.', 'Maverick Buying heißt, am Einkauf vorbei zu kaufen: ohne Bestellung oder nicht über den Vertrag oder Katalog, der dafür da ist.')(c),
+      c.lang === 'de'
+        ? r`Verträge und Kataloge stehen nicht in den Daten. Eine Spur ist aber zu sehen: Bei ${shown(c, 'early', 'count')} Positionen (${shown(c, 'early', 'share')}) ist die Rechnung älter als die Bestellung. Da wurde erst gekauft und danach bestellt.`
+        : r`Contracts and catalogues are not in the data. One trace of it is: on ${shown(c, 'early', 'count')} items (${shown(c, 'early', 'share')}) the invoice is older than the order. Those were bought first and ordered afterwards.`,
+    ],
+  },
+  abc: {
+    title: ['ABC analysis', 'ABC-Analyse'],
+    text: (c) => [T('An ABC analysis sorts vendors by order value: the A vendors make up the first 80% of it, the B vendors the next 15%, and the C vendors the last 5%.', 'Eine ABC-Analyse sortiert Lieferanten nach dem Bestellwert: Auf die A-Lieferanten entfallen die ersten 80 %, auf die B-Lieferanten die nächsten 15 %, auf die C-Lieferanten die letzten 5 %.')(c)],
+  },
   prepaid: { title: ['Paid before the goods arrived', 'Zahlung vor Wareneingang'], see: 'prepaid', sameDay: ['Then the time of day decides: it counts if the payment was booked before the goods receipt.', 'Dann entscheidet die Uhrzeit: Es zählt, wenn die Zahlung vor dem Wareneingang gebucht wurde.'], text: (c) => [[say(measureWords('prepaid').means, c.lang)], c.lang === 'de' ? r`Das betrifft ${shown(c, 'prepaid', 'count')} Positionen (${shown(c, 'prepaid', 'share')}).` : r`It happened on ${shown(c, 'prepaid', 'count')} items (${shown(c, 'prepaid', 'share')}).`] },
   problem: { title: ['Out of line', 'Aus der Reihe'], see: 'problem', text: (c) => [[say(measureWords('problem').means, c.lang)], c.lang === 'de' ? r`Das trifft auf ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} Positionen zu (${shown(c, 'problem', 'share')}).` : r`That is true for ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} items (${shown(c, 'problem', 'share')}).`] },
   clean: { title: ['Straight-through rate', 'Quote ohne Probleme'], see: 'clean', text: (c) => [[say(measureWords('clean').means, c.lang)], c.lang === 'de' ? r`Sie liegt bei ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} von ${shown(c, 'clean', 'base')} bezahlten Positionen).` : r`It stands at ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} of ${shown(c, 'clean', 'base')} paid items).`] },
@@ -988,7 +1002,7 @@ export const MISSING: Record<string, Missing> = {
   },
   terms: {
     uses: 'booked_paid',
-    what: ['Payment terms and due dates are not in the data, so nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele und Fälligkeiten stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
+    what: ['Payment terms, due dates and discounts are not in the data. So nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele, Fälligkeiten und Skonto stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
     instead: (c, where) => [c.lang === 'de' ? r`Die Daten zeigen aber, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What the data does show is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
     next: (c) => asks(c.lang, 'slowest', 'long'),
   },

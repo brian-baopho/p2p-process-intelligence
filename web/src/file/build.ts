@@ -1,7 +1,7 @@
 // Turns the dropped tables into `Items`: reads each one the way its kind needs, puts everything
 // in order, and says which checks the files can support and what is missing for the others.
 
-import { type Check, type Items } from '../data/items.ts'
+import { addClasses, type Check, type Items } from '../data/items.ts'
 import { assemble, dimension, type Assembled } from './assemble.ts'
 import { postingOf } from './codes.ts'
 import { FileError, type Built, type Note } from './contract.ts'
@@ -47,6 +47,7 @@ export function build(parts: Part[], order: DateOrder, files: number): Built {
     items.dims[m] = dimension(Uint32Array.from(kept, (i) => fact.of[i] ?? 0), fact.names.texts)
   }
   if (d.value.length) items.value = Float64Array.from(kept, (i) => d.value[i] ?? 0)
+  addClasses(items)
   nameItems(items, d, kept)
 
   const own = parts.filter((p) => p === main || p.more)

@@ -7,6 +7,7 @@ import type { Lang } from '../text/format.ts'
 /** The model's words for what can be counted. They explain themselves, which saves instructions. */
 export const WHAT = [
   'items',
+  'order_value',
   'any_problem',
   'rework',
   'invoice_before_order',
@@ -39,7 +40,7 @@ export const COUNTS = ['count', 'rank', 'compare', 'trend', 'time', 'why', 'conc
 export const OTHERS = ['what_if', 'best_measures', 'overlap', 'profile', 'example', 'surprise', 'usual_paths', 'steps_per_item', 'automation', 'explain_term', 'about', 'cannot'] as const
 export const AS = ['share', 'count', 'median', 'mean', 'sd', 'p75', 'p90', 'p95', 'p99'] as const
 /** Keys of the texts in src/answer/facts.ts; a test compares them. */
-export const TERMS = ['rework', 'duties', 'early', 'prepaid', 'problem', 'clean', 'block', 'match', 'item', 'p2p', 'mining', 'time', 'median', 'consignment', 'subcontracting', 'framework', 'vendor', 'invoice', 'goods', 'spend', 'percentile', 'event', 'open', 'several', 'score'] as const
+export const TERMS = ['rework', 'duties', 'early', 'prepaid', 'problem', 'clean', 'block', 'match', 'item', 'p2p', 'mining', 'time', 'median', 'consignment', 'subcontracting', 'framework', 'vendor', 'invoice', 'goods', 'spend', 'percentile', 'event', 'open', 'several', 'score', 'maverick', 'abc'] as const
 export const TOPICS = ['author', 'hire', 'contact', 'education', 'languages', 'experience', 'skills', 'salary', 'system', 'sapskill', 'source', 'age', 'anonymous', 'download', 'company', 'money', 'numbers', 'limits', 'model', 'asked', 'gdpr', 'price', 'privacy', 'tracked', 'file', 'built', 'code', 'runs', 'excluded', 'people', 'method', 'tested', 'noise', 'proof', 'owner', 'german', 'rebuild', 'columns', 'badfile', 'app'] as const
 export const CANNOT = ['money', 'people', 'legal', 'effort', 'forecast', 'late', 'price', 'terms', 'contract', 'reason', 'place', 'quality', 'customers', 'period', 'benchmark', 'outside'] as const
 export const REPLY = ['numbers', 'explain', 'text'] as const
@@ -130,14 +131,14 @@ const RULES = `You turn a visitor's question into a plan for a program. The prog
 The data: 251,646 purchase order items of an anonymous paint manufacturer, ordered in 2018, each followed from order to goods receipt, invoice and payment until January 2019. An item can have four problems: rework (changed or cancelled after ordering), invoice_before_order, one_person_two_jobs (segregation of duties broken), paid_before_goods.
 Spend areas: ${AREAS.join(', ')}. Vendors are codes like vendorID_0197. Item types: ${TYPES.join(', ')}. Short forms: PO/BE order, GR/WE goods receipt, IR/RE invoice, BANF/PR requisition, SoD duties, Storno cancelled.
 
-Steps, one for each thing asked. These count something and say it in "what" (items = how many were ordered, paid = the payment was made, unpaid = still open):
+Steps, one for each thing asked. These count something and say it in "what" (items = how many were ordered, order_value = share of the order value, spend, purchasing volume, paid = the payment was made, unpaid = still open):
 count: how many or what share. as, where. Items with two things at once: what = the one, where = the other
 rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as (count = who has the most, share = who has the highest rate, mean = average per vendor, area ...), least, top, at_least (items a group must have), over or under (a limit in percent, days or items: "above 20%" is over 20), where
 compare: two groups. where = first group, against = second group. One step for each thing compared. What a change, a block or a problem leads to: what = days_order_to_payment or another problem, where ["price_changed"], against ["not price_changed"]
 trend: over the months
 time: how long it takes. what = days_..., as = median, mean, sd (standard deviation, spread), p90, p95 ...
 why: what is behind it, where it concentrates, what goes along with it, whose doing it is
-concentration: whether a few vendors cause it or many
+concentration: whether a few vendors cause it or many. With what = order_value: ABC analysis, Pareto, how much we depend on a few vendors
 sql: the visitor wants to see the query, SQL or formula behind a number
 These do not:
 what_if: result if problems were gone. measures [{stop, where, cut}]. cut = percent that goes away, or "average" = down to the company's average; leave it out for all. Fixed prices = price_changed, no PO no pay = invoice_before_order
@@ -153,7 +154,7 @@ explain_term: what a word means or how it is counted: ${TERMS.join(', ')}. p2p =
 about: this app, its data or the person who made it (also called this person, the candidate, he, she, they). topic: source (which data), excluded (rows left out, outliers, bad dates), people (how many people are in the data), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), tested (how the numbers are checked), noise (significance, chance, small groups), proof (cause or only correlation), owner (who in a company should act), rebuild (run or reproduce it yourself), german (languages of this page), method, built (technology), code (source code, repository), runs (browser or server, where it is calculated), model (which AI), asked (what happens to questions), privacy, tracked (does anybody see that the visitor was here), price, file (use it with your own data or SAP extract), columns (what a file needs), badfile (a broken file), author, benefit (what this app or its author would do for the visitor's own company), hire (looking for a job), salary, contact, education, languages, experience, skills (what the author can do), sapskill
 cannot: the data does not contain it. topic: money (euros, savings, costs), people (who of the staff, names, single buyers), legal (illegal, forbidden, fraud, corruption), effort (working hours, workload), forecast (after January 2019), late (due dates, delays against a promise), price, terms (payment terms, discount, paid too late), contract, reason (true motives), place, quality, customers, period (before 2018), benchmark (other companies), outside (nothing to do with purchasing here)
 
-where: conditions an item must meet, all of them: names ("Packaging", "vendorID_0197", "Service"), months ("2018-04..2018-06"), what happened to it ("rework", "price_changed", "payment_blocked", "goods_receipt_cancelled", "unpaid", "no_goods_receipt", "with_requisition", "without_requisition", "waited over 60 days"), or the biggest and worst ("biggest 5 vendors", "worst 3 vendors"). Each also with not: "not Packaging". Only what the visitor says; leave it out for the whole company.
+where: conditions an item must meet, all of them: names ("Packaging", "vendorID_0197", "Service"), months ("2018-04..2018-06"), what happened to it ("rework", "price_changed", "payment_blocked", "goods_receipt_cancelled", "unpaid", "no_goods_receipt", "with_requisition", "without_requisition", "waited over 60 days"), or the biggest and worst ("biggest 5 vendors", "worst 3 vendors", "A vendors" = the large ones of an ABC analysis). Each also with not: "not Packaging". Only what the visitor says; leave it out for the whole company.
 What if a vendor was gone: count any_problem where "not vendorID_...".
 reply: "numbers" when the program's figures answer the question; "explain" when the visitor wants an explanation, opinion, judgement or story; "text" when a text is ordered (email, post, summary, speech).
 For explain and text, choose the 2 to 4 steps whose figures are needed, for example count any_problem, why, best_measures. Fraud and control: one_person_two_jobs, paid_before_goods.
