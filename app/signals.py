@@ -1,7 +1,6 @@
 """Automatic findings: where a slice of the process is worse than the rest, without being asked.
 
-The dashboard, the AI tools and the tests share this module. ``web/src/core/signals.ts`` is the
-same logic for the browser; ``tests/test_web_contract.py`` keeps both in step.
+The dashboard, the AI tools and the tests share this module.
 
 Four detectors, each a plain rule a reader can check by hand (ADR 0009):
 

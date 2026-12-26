@@ -179,8 +179,8 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
       ]
     : [
         ...steps.map((id, s): Anchor => ({ id, x: at[s], y: across + line.thick + 14, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
-        { id: 'changed', x: at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 18, y: across - 3.1 * unit, align: 'left', valign: 'middle', max: 190 },
-        { id: 'duties', x: (at[2] + at[3]) / 2, y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: 220 },
+        { id: 'changed', x: at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 26, y: across - 2.45 * unit, align: 'left', valign: 'middle', max: 190 },
+        { id: 'duties', x: at[2] + 0.37 * (at[3] - at[2]), y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: 220 },
         { id: 'early', x: (at[0] + at[2]) / 2, y: across + 2.25 * unit, align: 'center', valign: 'top', max: 260 },
         { id: 'prepaid', x: (at[1] + at[2]) / 2 + 0.6 * unit, y: across - 4.05 * unit, align: 'left', valign: 'bottom', max: Math.min(220, right - (at[1] + at[2]) / 2 - 0.6 * unit) },
       ]

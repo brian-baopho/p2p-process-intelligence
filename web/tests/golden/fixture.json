@@ -1,787 +1,166 @@
 {
- "name": "mini_bpic2019.xes",
- "dims": {
-  "flow": [
-   "2-way",
-   "3-way, invoice after GR",
-   "3-way, invoice before GR",
-   "Consignment"
-  ],
-  "spend_area": [
-   "Packaging"
-  ],
-  "month": [
-   "2018-03"
-  ]
- },
- "cube": {
-  "flow": [
-   0,
-   1,
-   2,
-   3
-  ],
-  "spend_area": [
-   0,
-   0,
-   0,
-   0
-  ],
-  "month": [
-   0,
-   0,
-   0,
-   0
-  ],
-  "n_items": [
-   1,
-   6,
-   2,
-   1
-  ],
-  "value_units": [
-   300,
-   6700,
-   3200,
-   600
-  ],
-  "n_invoiced_items": [
-   1,
-   6,
-   2,
-   0
-  ],
-  "n_completed": [
-   1,
-   5,
-   2,
-   0
-  ],
-  "n_clean": [
-   1,
-   2,
-   1,
-   0
-  ],
-  "n_invoice_before_po": [
-   0,
-   1,
-   0,
-   0
-  ],
-  "invoice_before_po_value_units": [
-   0,
-   500,
-   0,
-   0
-  ],
-  "n_paid_3way": [
-   0,
-   5,
-   2,
-   0
-  ],
-  "n_paid_before_goods_receipt": [
-   0,
-   0,
-   1,
-   0
-  ],
-  "n_rework": [
-   0,
-   1,
-   0,
-   0
-  ],
-  "n_sod_conflict_items": [
-   0,
-   1,
-   0,
-   0
-  ]
- },
- "days": {
-  "flow": [
-   0,
-   1,
-   1,
-   1,
-   1,
-   1,
-   2,
-   2
-  ],
-  "spend_area": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "month": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "day": [
-   14,
-   9,
-   10,
-   20,
-   30,
-   40,
-   5,
-   15
-  ],
-  "n_items": [
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1
-  ]
- },
- "dfg": [
+ "flows": [
+  {
+   "flow": "2-way",
+   "n_items": 1,
+   "n_completed": 1,
+   "n_clean": 1,
+   "n_invoice_before_po": 0,
+   "n_paid_before_goods_receipt": 0,
+   "n_rework": 0,
+   "n_sod_conflict_items": 0
+  },
+  {
+   "flow": "3-way, invoice after GR",
+   "n_items": 6,
+   "n_completed": 5,
+   "n_clean": 2,
+   "n_invoice_before_po": 1,
+   "n_paid_before_goods_receipt": 0,
+   "n_rework": 1,
+   "n_sod_conflict_items": 1
+  },
+  {
+   "flow": "3-way, invoice before GR",
+   "n_items": 2,
+   "n_completed": 2,
+   "n_clean": 1,
+   "n_invoice_before_po": 0,
+   "n_paid_before_goods_receipt": 1,
+   "n_rework": 0,
+   "n_sod_conflict_items": 0
+  },
+  {
+   "flow": "Consignment",
+   "n_items": 1,
+   "n_completed": 0,
+   "n_clean": 0,
+   "n_invoice_before_po": 0,
+   "n_paid_before_goods_receipt": 0,
+   "n_rework": 0,
+   "n_sod_conflict_items": 0
+  }
+ ],
+ "days": [
+  5,
+  9,
+  10,
+  14,
+  15,
+  20,
+  30,
+  40
+ ],
+ "variants": [
+  {
+   "variant": "Create Purchase Order Item > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
+   "n_items": 3
+  },
+  {
+   "variant": "Create Purchase Order Item > Record Goods Receipt",
+   "n_items": 2
+  },
+  {
+   "variant": "Vendor creates invoice > Create Purchase Order Item > Record Goods Receipt > Record Invoice Receipt > Clear Invoice",
+   "n_items": 1
+  },
+  {
+   "variant": "Create Purchase Order Item > Change Price > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
+   "n_items": 1
+  },
+  {
+   "variant": "Create Purchase Order Item > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Remove Payment Block > Clear Invoice",
+   "n_items": 1
+  },
+  {
+   "variant": "Create Purchase Order Item > Vendor creates invoice > Record Invoice Receipt > Clear Invoice > Record Goods Receipt",
+   "n_items": 1
+  },
+  {
+   "variant": "Create Purchase Order Item > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
+   "n_items": 1
+  }
+ ],
+ "follows": [
   {
    "from_activity": "(start)",
    "to_activity": "Create Purchase Order Item",
-   "n_transitions": 9,
-   "n_items": 9,
-   "median_hours": null
+   "n_transitions": 9
   },
   {
    "from_activity": "Clear Invoice",
    "to_activity": "(end)",
-   "n_transitions": 7,
-   "n_items": 7,
-   "median_hours": null
+   "n_transitions": 7
   },
   {
    "from_activity": "Create Purchase Order Item",
    "to_activity": "Record Goods Receipt",
-   "n_transitions": 7,
-   "n_items": 7,
-   "median_hours": 48.0
+   "n_transitions": 7
   },
   {
    "from_activity": "Record Invoice Receipt",
    "to_activity": "Clear Invoice",
-   "n_transitions": 7,
-   "n_items": 7,
-   "median_hours": 240.0
+   "n_transitions": 7
   },
   {
    "from_activity": "Vendor creates invoice",
    "to_activity": "Record Invoice Receipt",
-   "n_transitions": 7,
-   "n_items": 7,
-   "median_hours": 24.0
+   "n_transitions": 7
   },
   {
    "from_activity": "Record Goods Receipt",
    "to_activity": "Vendor creates invoice",
-   "n_transitions": 5,
-   "n_items": 5,
-   "median_hours": 24.0
+   "n_transitions": 5
   },
   {
    "from_activity": "Record Goods Receipt",
    "to_activity": "(end)",
-   "n_transitions": 3,
-   "n_items": 3,
-   "median_hours": null
+   "n_transitions": 3
   },
   {
    "from_activity": "Create Purchase Order Item",
    "to_activity": "Vendor creates invoice",
-   "n_transitions": 2,
-   "n_items": 2,
-   "median_hours": 60.0
+   "n_transitions": 2
   },
   {
    "from_activity": "(start)",
    "to_activity": "Vendor creates invoice",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": null
+   "n_transitions": 1
   },
   {
    "from_activity": "Change Price",
    "to_activity": "Record Goods Receipt",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 216.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Clear Invoice",
    "to_activity": "Record Goods Receipt",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 72.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Create Purchase Order Item",
    "to_activity": "Change Price",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 24.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Record Goods Receipt",
    "to_activity": "Record Invoice Receipt",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 24.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Record Invoice Receipt",
    "to_activity": "Remove Payment Block",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 144.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Remove Payment Block",
    "to_activity": "Clear Invoice",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 120.0
+   "n_transitions": 1
   },
   {
    "from_activity": "Vendor creates invoice",
    "to_activity": "Create Purchase Order Item",
-   "n_transitions": 1,
-   "n_items": 1,
-   "median_hours": 72.0
+   "n_transitions": 1
   }
- ],
- "variants": [
-  {
-   "variant_rank": 1,
-   "variant": "Create Purchase Order Item > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
-   "n_items": 3,
-   "share_of_items": 0.3,
-   "cumulative_share": 0.3,
-   "clean_rate": 0.666666666666667,
-   "avg_days_po_to_payment": 19.666666666666668
-  },
-  {
-   "variant_rank": 2,
-   "variant": "Create Purchase Order Item > Record Goods Receipt",
-   "n_items": 2,
-   "share_of_items": 0.2,
-   "cumulative_share": 0.5,
-   "clean_rate": null,
-   "avg_days_po_to_payment": null
-  },
-  {
-   "variant_rank": 3,
-   "variant": "Vendor creates invoice > Create Purchase Order Item > Record Goods Receipt > Record Invoice Receipt > Clear Invoice",
-   "n_items": 1,
-   "share_of_items": 0.1,
-   "cumulative_share": 0.6,
-   "clean_rate": 0.0,
-   "avg_days_po_to_payment": 10.0
-  },
-  {
-   "variant_rank": 4,
-   "variant": "Create Purchase Order Item > Change Price > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
-   "n_items": 1,
-   "share_of_items": 0.1,
-   "cumulative_share": 0.7,
-   "clean_rate": 0.0,
-   "avg_days_po_to_payment": 40.0
-  },
-  {
-   "variant_rank": 5,
-   "variant": "Create Purchase Order Item > Record Goods Receipt > Vendor creates invoice > Record Invoice Receipt > Remove Payment Block > Clear Invoice",
-   "n_items": 1,
-   "share_of_items": 0.1,
-   "cumulative_share": 0.8,
-   "clean_rate": 1.0,
-   "avg_days_po_to_payment": 15.0
-  },
-  {
-   "variant_rank": 6,
-   "variant": "Create Purchase Order Item > Vendor creates invoice > Record Invoice Receipt > Clear Invoice > Record Goods Receipt",
-   "n_items": 1,
-   "share_of_items": 0.1,
-   "cumulative_share": 0.9,
-   "clean_rate": 0.0,
-   "avg_days_po_to_payment": 5.0
-  },
-  {
-   "variant_rank": 7,
-   "variant": "Create Purchase Order Item > Vendor creates invoice > Record Invoice Receipt > Clear Invoice",
-   "n_items": 1,
-   "share_of_items": 0.1,
-   "cumulative_share": 1.0,
-   "clean_rate": 1.0,
-   "avg_days_po_to_payment": 14.0
-  }
- ],
- "sod": [
-  {
-   "rule_id": "SOD-1",
-   "n_items": 1,
-   "n_people": 1,
-   "value_units": 800.0
-  },
-  {
-   "rule_id": "SOD-2",
-   "n_items": 0,
-   "n_people": 0,
-   "value_units": 0.0
-  },
-  {
-   "rule_id": "SOD-3",
-   "n_items": 0,
-   "n_people": 0,
-   "value_units": 0.0
-  },
-  {
-   "rule_id": "SOD-4",
-   "n_items": 0,
-   "n_people": 0,
-   "value_units": 0.0
-  }
- ],
- "rework": [
-  {
-   "activity": "Change Price",
-   "n_items": 1,
-   "median_days_po_to_payment": 40.0
-  }
- ],
- "risk": [
-  {
-   "vendor_id": "vendorID_0002",
-   "risk_rank": 1,
-   "risk_score": 50.0,
-   "n_items": 3,
-   "n_invoiced_items": 3,
-   "after_the_fact_rate": 0.0,
-   "rework_rate": 0.333333333333333,
-   "payment_block_rate": 0.333333333333333,
-   "after_the_fact_scaled": 0.0,
-   "rework_scaled": 1.0,
-   "payment_block_scaled": 1.0
-  },
-  {
-   "vendor_id": "vendorID_0001",
-   "risk_rank": 2,
-   "risk_score": 50.0,
-   "n_items": 3,
-   "n_invoiced_items": 3,
-   "after_the_fact_rate": 0.333333333333333,
-   "rework_rate": 0.0,
-   "payment_block_rate": 0.0,
-   "after_the_fact_scaled": 1.0,
-   "rework_scaled": 0.0,
-   "payment_block_scaled": 0.0
-  },
-  {
-   "vendor_id": "vendorID_0003",
-   "risk_rank": 3,
-   "risk_score": 0.0,
-   "n_items": 2,
-   "n_invoiced_items": 2,
-   "after_the_fact_rate": 0.0,
-   "rework_rate": 0.0,
-   "payment_block_rate": 0.0,
-   "after_the_fact_scaled": 0.0,
-   "rework_scaled": 0.0,
-   "payment_block_scaled": 0.0
-  },
-  {
-   "vendor_id": "vendorID_0004",
-   "risk_rank": 4,
-   "risk_score": 0.0,
-   "n_items": 2,
-   "n_invoiced_items": 1,
-   "after_the_fact_rate": 0.0,
-   "rework_rate": 0.0,
-   "payment_block_rate": 0.0,
-   "after_the_fact_scaled": 0.0,
-   "rework_scaled": 0.0,
-   "payment_block_scaled": 0.0
-  }
- ],
- "pareto": {
-  "cumulative_share": [
-   0.666667,
-   0.819444,
-   0.921296,
-   1.0
-  ],
-  "abc_class": "AABB"
- },
- "settings": {
-  "vendor_min_items": 1,
-  "weights": {
-   "after_the_fact": 50.0,
-   "rework": 30.0,
-   "payment_block": 20.0
-  }
- },
- "catalog": {
-  "Create Purchase Requisition Item": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "Release Purchase Requisition": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Created": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Complete": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Awaiting Approval": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Held": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Incomplete": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Document Completed": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: In Transfer to Execution Syst.": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Ordered": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Change was Transmitted": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Transaction Completed": {
-   "stage": "requisition",
-   "rework": false
-  },
-  "SRM: Transfer Failed (E.Sys.)": {
-   "stage": "requisition",
-   "rework": true
-  },
-  "SRM: Deleted": {
-   "stage": "requisition",
-   "rework": true
-  },
-  "Create Purchase Order Item": {
-   "stage": "order",
-   "rework": false
-  },
-  "Release Purchase Order": {
-   "stage": "order",
-   "rework": false
-  },
-  "Receive Order Confirmation": {
-   "stage": "order",
-   "rework": false
-  },
-  "Update Order Confirmation": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Quantity": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Price": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Approval for Purchase Order": {
-   "stage": "order",
-   "rework": false
-  },
-  "Change Delivery Indicator": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Storage Location": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Currency": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Vendor": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change payment term": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Final Invoice Indicator": {
-   "stage": "order",
-   "rework": true
-  },
-  "Change Rejection Indicator": {
-   "stage": "order",
-   "rework": true
-  },
-  "Block Purchase Order Item": {
-   "stage": "order",
-   "rework": true
-  },
-  "Reactivate Purchase Order Item": {
-   "stage": "order",
-   "rework": true
-  },
-  "Delete Purchase Order Item": {
-   "stage": "order",
-   "rework": true
-  },
-  "Record Goods Receipt": {
-   "stage": "receipt",
-   "rework": false
-  },
-  "Record Service Entry Sheet": {
-   "stage": "receipt",
-   "rework": false
-  },
-  "Cancel Goods Receipt": {
-   "stage": "receipt",
-   "rework": true
-  },
-  "Vendor creates invoice": {
-   "stage": "invoice",
-   "rework": false
-  },
-  "Record Invoice Receipt": {
-   "stage": "invoice",
-   "rework": false
-  },
-  "Record Subsequent Invoice": {
-   "stage": "invoice",
-   "rework": false
-  },
-  "Vendor creates debit memo": {
-   "stage": "invoice",
-   "rework": true
-  },
-  "Cancel Invoice Receipt": {
-   "stage": "invoice",
-   "rework": true
-  },
-  "Cancel Subsequent Invoice": {
-   "stage": "invoice",
-   "rework": true
-  },
-  "Set Payment Block": {
-   "stage": "payment",
-   "rework": false
-  },
-  "Remove Payment Block": {
-   "stage": "payment",
-   "rework": false
-  },
-  "Clear Invoice": {
-   "stage": "payment",
-   "rework": false
-  }
- },
- "metrics": {
-  "dataset": {
-   "name": "BPI Challenge 2019",
-   "author": "Boudewijn van Dongen",
-   "publisher": "4TU.ResearchData",
-   "year": 2019,
-   "doi": "10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1",
-   "licence": "CC BY 4.0"
-  },
-  "overview": {
-   "n_items": 10,
-   "n_purchase_orders": 9,
-   "value_units": 10800.0,
-   "n_invoiced_items": 9,
-   "n_completed": 8,
-   "clean_rate": 0.5,
-   "n_invoice_before_po": 1,
-   "invoice_before_po_rate": 0.1111111111111111,
-   "invoice_before_po_value_units": 500.0,
-   "n_paid_before_goods_receipt": 1,
-   "paid_before_goods_receipt_rate": 0.14285714285714285,
-   "n_rework": 1,
-   "rework_rate": 0.1,
-   "n_sod_conflict_items": 1,
-   "median_days_po_to_payment": 14.5,
-   "p90_days_po_to_payment": 33.0,
-   "median_days_invoice_to_payment": 10.5,
-   "n_items_excluded_bad_dates": 1,
-   "n_events": 49,
-   "n_people": 8,
-   "n_companies": 3,
-   "n_vendors": 4,
-   "median_days_po_to_payment_rework": 40.0,
-   "median_days_po_to_payment_no_rework": 14.0
-  },
-  "derived": {
-   "invoice_before_po_value_share": 0.046296296296296294,
-   "rework_extra_median_days": 26.0,
-   "sod_item_share": 0.1
-  },
-  "variants": {
-   "n_variants": 7,
-   "variants_for_80pct": 6,
-   "top_variant_share": 0.3,
-   "top2_variant_share": 0.5
-  },
-  "by_flow": [
-   {
-    "flow": "3-way, invoice after GR",
-    "n_items": 6,
-    "n_completed": 5,
-    "clean_rate": 0.4,
-    "invoice_before_po_rate": 0.16666666666666666,
-    "n_invoice_before_po": 1,
-    "median_days_po_to_payment": 20.0
-   },
-   {
-    "flow": "3-way, invoice before GR",
-    "n_items": 2,
-    "n_completed": 2,
-    "clean_rate": 0.5,
-    "invoice_before_po_rate": 0.0,
-    "n_invoice_before_po": 0,
-    "median_days_po_to_payment": 10.0
-   },
-   {
-    "flow": "2-way",
-    "n_items": 1,
-    "n_completed": 1,
-    "clean_rate": 1.0,
-    "invoice_before_po_rate": 0.0,
-    "n_invoice_before_po": 0,
-    "median_days_po_to_payment": 14.0
-   },
-   {
-    "flow": "Consignment",
-    "n_items": 1,
-    "n_completed": 0,
-    "clean_rate": null,
-    "invoice_before_po_rate": null,
-    "n_invoice_before_po": 0,
-    "median_days_po_to_payment": null
-   }
-  ],
-  "sod_rules": [
-   {
-    "rule_id": "SOD-1",
-    "n_items": 1,
-    "n_people": 1,
-    "value_units": 800.0
-   },
-   {
-    "rule_id": "SOD-2",
-    "n_items": 0,
-    "n_people": 0,
-    "value_units": 0.0
-   },
-   {
-    "rule_id": "SOD-3",
-    "n_items": 0,
-    "n_people": 0,
-    "value_units": 0.0
-   },
-   {
-    "rule_id": "SOD-4",
-    "n_items": 0,
-    "n_people": 0,
-    "value_units": 0.0
-   }
-  ],
-  "top_sod_person": {
-   "person": "user_007",
-   "rule_id": "SOD-1",
-   "n_items": 1
-  },
-  "n_sod_people": 1,
-  "sod_top_person_by_rule": [
-   {
-    "rule_id": "SOD-1",
-    "person": "user_007",
-    "n_items": 1
-   }
-  ],
-  "top_rework": [
-   {
-    "activity": "Change Price",
-    "n_items": 1,
-    "median_days_po_to_payment": 40.0
-   }
-  ],
-  "invoice_before_po_vendors": {
-   "top_vendor": "vendorID_0001",
-   "top_vendor_n_invoice_before_po": 1,
-   "top_vendor_n_items": 3,
-   "top_vendor_share": 1.0,
-   "top3_vendor_share": 1.0,
-   "top5_vendor_share": 1.0,
-   "top10_vendor_share": 1.0,
-   "top25_vendor_share": 1.0
-  },
-  "payment_blocks": [
-   {
-    "flow": "3-way, invoice after GR",
-    "blocked_share": 0.0,
-    "median_days_invoice_to_payment_blocked": null,
-    "median_days_invoice_to_payment_unblocked": 14.0
-   },
-   {
-    "flow": "3-way, invoice before GR",
-    "blocked_share": 0.5,
-    "median_days_invoice_to_payment_blocked": 11.0,
-    "median_days_invoice_to_payment_unblocked": 2.0
-   }
-  ],
-  "vendor_pareto": {
-   "n_vendors": 4,
-   "n_class_a": 2,
-   "n_class_b": 2,
-   "n_class_c": 0,
-   "top10_value_share": null,
-   "class_a_value_share": 0.8194444444444444
-  },
-  "spend_by_class": [
-   {
-    "spend_class": "NPR",
-    "value_share": 1.0,
-    "n_items": 10
-   }
-  ],
-  "vendor_risk": {
-   "n_scored_vendors": 4,
-   "top_vendor": "vendorID_0002",
-   "top_score": 50.0
-  }
- }
+ ]
 }

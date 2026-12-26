@@ -7,24 +7,24 @@ const golden = JSON.parse(readFileSync(new URL('../golden/fixture.json', import.
 const fixture = () => file('mini_bpic2019.xes', readFileSync(new URL('../../../tests/fixtures/mini_bpic2019.xes', import.meta.url)))
 
 /** The dbt results of the fixture, counted from the items. */
-function expectGolden(items: Items, flowNames: string[] = golden.dims.flow) {
+function expectGolden(items: Items, flowNames: string[] = golden.flows.map((f: { flow: string }) => f.flow)) {
   const { bits, times, dims, n } = items
   const count = (test: (i: number) => boolean) =>
     flowNames.map((f) => Array.from({ length: n }, (_, i) => +(nameOf(items, 'flow', i) === f && test(i))).reduce((a, b) => a + b, 0))
   const has = (c: Check) => (i: number) => !!(bits[i] & BIT[c])
   const paid = (i: number) => !!(bits[i] & PAID)
   const invoiced = (i: number) => dims.flow.names[dims.flow.of[i]] !== flowNames[3]
-  const { cube } = golden
-  expect(count(() => true)).toEqual(cube.n_items)
-  expect(count((i) => paid(i) && invoiced(i))).toEqual(cube.n_completed)
-  expect(count((i) => paid(i) && invoiced(i) && !(bits[i] & 15))).toEqual(cube.n_clean)
-  expect(count(has('early'))).toEqual(cube.n_invoice_before_po)
-  expect(count(has('prepaid'))).toEqual(cube.n_paid_before_goods_receipt)
-  expect(count(has('changed'))).toEqual(cube.n_rework)
-  expect(count(has('duties'))).toEqual(cube.n_sod_conflict_items)
+  const dbt = (column: string) => golden.flows.map((f: Record<string, number>) => f[column])
+  expect(count(() => true)).toEqual(dbt('n_items'))
+  expect(count((i) => paid(i) && invoiced(i))).toEqual(dbt('n_completed'))
+  expect(count((i) => paid(i) && invoiced(i) && !(bits[i] & 15))).toEqual(dbt('n_clean'))
+  expect(count(has('early'))).toEqual(dbt('n_invoice_before_po'))
+  expect(count(has('prepaid'))).toEqual(dbt('n_paid_before_goods_receipt'))
+  expect(count(has('changed'))).toEqual(dbt('n_rework'))
+  expect(count(has('duties'))).toEqual(dbt('n_sod_conflict_items'))
   expect(Array.from(bits, (b) => b >> RULE_SHIFT).filter(Boolean)).toEqual([1])
   const waits = Array.from({ length: n }, (_, i) => i).filter((i) => paid(i) && invoiced(i)).map((i) => (times!.paid[i] - times!.po[i]) / 1440)
-  expect(waits.sort((a, b) => a - b)).toEqual([...golden.days.day].sort((a, b) => a - b))
+  expect(waits.sort((a, b) => a - b)).toEqual(golden.days)
 }
 
 describe('the event log of the pipeline tests', () => {
@@ -51,7 +51,7 @@ describe('the event log of the pipeline tests', () => {
       const path = ['(start)', ...pathOf(items, i), '(end)']
       path.slice(1).forEach((b, k) => follow.set(`${path[k]} > ${b}`, (follow.get(`${path[k]} > ${b}`) ?? 0) + 1))
     }
-    const dfg = golden.dfg.map((e: { from_activity: string; to_activity: string; n_transitions: number }) => [`${e.from_activity} > ${e.to_activity}`, e.n_transitions])
+    const dfg = golden.follows.map((e: { from_activity: string; to_activity: string; n_transitions: number }) => [`${e.from_activity} > ${e.to_activity}`, e.n_transitions])
     expect(Object.fromEntries(follow)).toEqual(Object.fromEntries(dfg))
   })
 
