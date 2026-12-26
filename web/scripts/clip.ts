@@ -22,11 +22,11 @@ const { values: o, positionals } = parseArgs({
     lang: { type: 'string', default: 'en' },
     theme: { type: 'string', default: 'light' },
     window: { type: 'string', default: '1360x850' },
-    width: { type: 'string', default: '1088' },
+    width: { type: 'string', default: '960' },
     fps: { type: 'string', default: '12' },
     /** How much longer every picture stays; the movements keep their speed. */
     pace: { type: 'string', default: '1' },
-    quality: { type: 'string', default: '60' },
+    quality: { type: 'string', default: '45' },
   },
 })
 const [out = 'clip.webp'] = positionals

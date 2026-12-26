@@ -124,13 +124,17 @@ export function App() {
     before.current = picture
   }, [picture])
   const still = !moving
+  /** The first page stands there at once; the words of every later one wait for the crowd to leave. */
+  const first = useRef(id)
+  const turned = useRef(false)
+  if (id !== first.current) turned.current = true
   const ghost = !file && <Ghost gone={here} />
   const layout = told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
   const wait = <h1 className="wait">{ui('counting', lang).replace('#', format[lang].int(c?.items.n ?? FIRST.items))}</h1>
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
-    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'} data-reads={reads || undefined}>
+    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'} data-turned={turned.current || undefined} data-reads={reads || undefined}>
       <a className="skip" href="#ask" onClick={(e) => (e.preventDefault(), document.getElementById('ask')?.focus())}>
         {ui('skip', lang)}
       </a>

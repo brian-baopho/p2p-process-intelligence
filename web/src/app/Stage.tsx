@@ -16,6 +16,8 @@ interface Placed {
   spec: PictureSpec
   picture: Picture
   room: Room
+  /** Labels stay as long as only a visitor's switch changes the numbers in them. */
+  turn: number
 }
 
 /** A new crowd needs a new canvas, also when a file is read again with other columns. */
@@ -105,6 +107,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
   const canvas = useRef<HTMLCanvasElement>(null)
   const crowd = useRef<CrowdView | null>(null)
   const shown = useRef<{ spec: PictureSpec | null; room: Room | null }>({ spec: null, room: null })
+  const turn = useRef({ n: 0, began: 0 })
   const [room, setRoom] = useState<Room | null>(null)
   const [placed, setPlaced] = useState<Placed | null>(null)
   const labels = useRef<HTMLDivElement>(null)
@@ -166,7 +169,8 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     const above = picture.legend ? (room.phone ? 26 : 36) : 0
     const next = picture.build({ ...room, y: room.y + above, h: room.h - above })
     let timer = 0
-    const reveal = () => setPlaced({ spec: picture, picture: next, room })
+    if (!same && !swift) turn.current.n++
+    const reveal = () => setPlaced({ spec: picture, picture: next, room, turn: turn.current.n })
     if (fresh) requestAnimationFrame(() => onHere?.())
     if (fresh && intro && !still) {
       c.show(intro.build(room).formation, { ms: 0 })
@@ -178,9 +182,11 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       }, hold)
       return () => clearTimeout(timer)
     }
-    // A new text moves the room a moment after the new picture has set off.
-    if (same) c.aim(next.formation)
+    // A moment after the crowd has set off, a new text can move the room, or a switch the goal.
+    const now = performance.now()
+    if (same || (swift && now - turn.current.began < 150)) c.aim(next.formation)
     else c.show(next.formation, fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
+    if (!same && !swift) turn.current.began = now
     shown.current = { spec: picture, room }
     reveal()
     if (fresh) onOut?.()
@@ -226,7 +232,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     store.set({ marked: i === marked ? -1 : i, playing: false })
   }
 
-  const current = placed && placed.spec === picture ? placed : null
+  const current = placed && (placed.spec === picture || swift) ? placed : null
   useLayoutEffect(() => {
     if (labels.current) tidy(labels.current)
   }, [current])
@@ -244,7 +250,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       />
       {children}
       {current && (
-        <div className="labels" ref={labels} key={current.spec.alt} data-dim={marked >= 0 || undefined}>
+        <div className="labels" ref={labels} key={current.turn} data-dim={marked >= 0 || undefined}>
           {current.spec.legend && (
             <p className="legend" style={{ left: current.room.x, top: current.room.y, width: current.room.w }}>
               {current.spec.legend.map((l) => (

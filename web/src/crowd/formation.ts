@@ -35,13 +35,14 @@ export function hash(i: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
-const LAG = 0.42
+export const LAG = 0.36
 /** How far an item is on its way from one formation to the next (0..1), items on the left first. */
 export function progress(t: number, x: number, width: number, r: number): number {
   if (t >= 1) return 1
   const lag = LAG * (0.62 * (x / width) + 0.38 * r)
   const d = Math.min(1, Math.max(0, (t - lag) / (1 - LAG)))
-  return d < 0.5 ? 4 * d * d * d : 1 - (2 - 2 * d) ** 3 / 2
+  // Off at once and slow on arrival, so that a click is answered in the same moment.
+  return d * d * (6 - 8 * d + 3 * d * d)
 }
 
 export interface Dot {

@@ -342,6 +342,12 @@ main {
 .text {
   grid-row: 3;
 }
+.app[data-turned] :is(.head, .text) {
+  animation: show 0.35s 0.2s both;
+}
+.app[data-turned][data-scene='asked'] .text {
+  animation: show 0.3s 0.08s both;
+}
 .hole {
   position: relative;
   grid-row: 4;
@@ -382,11 +388,12 @@ main {
 .stage .ghost {
   display: none;
 }
+/* Not sticky: Chrome would scroll the page to its end as soon as somebody types. */
 .floor {
   grid-row: 1 / -1;
   align-self: end;
-  position: sticky;
-  bottom: 0;
+  position: fixed;
+  inset: auto 0 0;
   z-index: 5;
 }
 

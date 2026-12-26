@@ -2,7 +2,7 @@
 // moves them (WebGL 2, no library). Machines without one get `PaperCrowd`, which draws the same
 // picture with the processor and moves only part of the crowd.
 
-import { dotAt, hash, INK, NO_LINE, type Dot, type Formation, type Scene } from './formation.ts'
+import { dotAt, hash, INK, LAG, NO_LINE, type Dot, type Formation, type Scene } from './formation.ts'
 import { palette, type Palette, type Theme } from './palette.ts'
 import { WALK_GLSL, type Line } from './walk.ts'
 
@@ -72,9 +72,9 @@ void main() {
   vec3 c = paint(b);
   if (t < 1.) {
     vec4 a = locate(pa, la, A);
-    float lag = .42 * (.62 * (b.x / size.x) + .38 * r);
-    float d = clamp((t - lag) / .58, 0., 1.);
-    e = d < .5 ? 4. * d * d * d : 1. - pow(2. - 2. * d, 3.) * .5;
+    float lag = ${LAG} * (.62 * (b.x / size.x) + .38 * r);
+    float d = clamp((t - lag) / (1. - ${LAG}), 0., 1.);
+    e = d * d * (6. - 8. * d + 3. * d * d);
     p = mix(a.xy, b.xy, e);
     float far = clamp((distance(a.xy, b.xy) - 24.) / 240., 0., 1.);
     float push = sin(PI * e) * swirl * far * (.6 + .8 * r);
