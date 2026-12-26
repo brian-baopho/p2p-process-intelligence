@@ -40,7 +40,7 @@ export const fieldName = (f: string, lang: Lang): string => (f in FIELDS ? pick(
 
 export const KINDS: Record<FileKind, { title: Pair; row: Pair }> = {
   log: { title: ['Event log', 'Ereignisprotokoll'], row: ['one step of an item', 'ein Schritt einer Position'] },
-  items: { title: ['Order list', 'Bestellliste'], row: ['one order item with its dates', 'eine Bestellposition mit ihren Terminen'] },
+  items: { title: ['Order list', 'Bestellliste'], row: ['one order item with its dates', 'eine Bestellposition mit ihren Datumsangaben'] },
   history: { title: ['SAP order history (EKBE)', 'SAP-Bestellentwicklung (EKBE)'], row: ['one booking: goods receipt, invoice, credit', 'eine Buchung: Wareneingang, Rechnung, Gutschrift'] },
 }
 export const kindName = (k: FileKind, lang: Lang) => pick(KINDS[k].title, lang)
@@ -81,7 +81,7 @@ export function noteText(n: Note, checks: readonly string[], lang: Lang): string
     case 'noGoods':
       return (de ? 'Ohne Wareneingang lässt sich nicht prüfen, ob vor der Lieferung bezahlt wurde.' : 'Without goods receipts the app cannot check whether something was paid before it arrived.') + at
     case 'noInvoiceDate':
-      return (n.detail === 'booked' ? (de ? 'Das Datum auf der Rechnung fehlt. An seine Stelle tritt der Tag, an dem sie gebucht wurde; frühe Rechnungen werden so eher zu selten erkannt.' : 'The date on the invoice is missing. The day it was booked stands in for it, so early invoices are rather missed than invented.') : de ? 'Ohne Rechnungsdatum lässt sich nicht sagen, ob eine Rechnung vor der Bestellung kam.' : 'Without invoice dates nobody can say whether an invoice came before the order.') + at
+      return (n.detail === 'booked' ? (de ? 'Das Datum auf der Rechnung fehlt. An seine Stelle tritt der Tag, an dem sie gebucht wurde; Rechnungen vor der Bestellung werden so eher übersehen.' : 'The date on the invoice is missing. The day it was booked stands in for it, so invoices before the order are more likely to be missed than invented.') : de ? 'Ohne Rechnungsdatum lässt sich nicht sagen, ob eine Rechnung vor der Bestellung kam.' : 'Without invoice dates nobody can say whether an invoice came before the order.') + at
     case 'noPayment':
       return (de ? 'Zahlungen stehen nicht in der Datei. Zahlungen vor dem Wareneingang und die Zeit bis zur Zahlung fehlen deshalb.' : 'The file has no payments, so early payments and the time until payment are missing.') + at
     case 'noUsers':
@@ -137,7 +137,7 @@ export function errorText(e: Trouble, lang: Lang): string {
 
 /** Cut out of the public log by src/p2p/samples.py. */
 export const SAMPLES: { file: string; kind: FileKind; text: Pair }[] = [
-  { file: 'bestellungen.xlsx', kind: 'items', text: ['One row per item, with its dates. The sample is an Excel file with German titles.', 'Eine Zeile pro Position, mit ihren Terminen. Das Beispiel ist eine Excel-Datei.'] },
+  { file: 'bestellungen.xlsx', kind: 'items', text: ['One row per item, with its dates. The sample is an Excel file with German titles.', 'Eine Zeile pro Position, mit ihren Datumsangaben. Das Beispiel ist eine Excel-Datei.'] },
   { file: 'event-log.csv', kind: 'log', text: ['One row per step: what happened to which item, and when. The sample is a CSV file.', 'Eine Zeile pro Schritt: was mit welcher Position wann passiert ist. Das Beispiel ist eine CSV-Datei mit englischen Titeln.'] },
   { file: 'sap-ekbe.xlsx', kind: 'history', text: ['Goods receipts and invoices as SAP lists them, alone or together with EKKO and EKPO.', 'Wareneingänge und Rechnungen, wie SAP sie auflistet, allein oder zusammen mit EKKO und EKPO.'] },
 ]
@@ -153,9 +153,9 @@ export const COLUMNS: Record<FileKind, Field[]> = {
 export function gapsText(notes: Note[], lang: Lang): string {
   const de = lang === 'de'
   const names: Partial<Record<Note['code'], Pair>> = {
-    noOrderDate: ['order dates', 'Bestelldaten'],
+    noOrderDate: ['order dates', 'das Bestelldatum'],
     noGoods: ['goods receipts', 'Wareneingänge'],
-    noInvoiceDate: ['invoice dates', 'Rechnungsdaten'],
+    noInvoiceDate: ['invoice dates', 'das Rechnungsdatum'],
     noPayment: ['payments', 'Zahlungen'],
     noUsers: ['who did what', 'wer was erledigt hat'],
     noChanges: ['changes to orders', 'Änderungen an Bestellungen'],

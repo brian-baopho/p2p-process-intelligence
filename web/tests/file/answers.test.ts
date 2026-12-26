@@ -20,7 +20,7 @@ const textOf = (a: Answer) =>
   [a.headline, ...a.body, a.guess ?? [], a.note ?? [], ...(a.letter ?? []), ...(a.table?.rows.flat() ?? []), ...Object.values(a.picture?.labels ?? {}).flatMap((l) => [l.text, l.small ?? []])].map(plain).filter(Boolean)
 
 /** What must never be read: broken numbers, empty names, and facts about the public log. */
-const WRONG = /NaN|undefined|null|Infinity|\[object|\bof 0\b|\bvon 0\b|(?:\(\)|, ,| ,|\( )|BPI|Farben|paint company|251[.,]646/
+const WRONG = /NaN|undefined|null|Infinity|\[object|\bof 0\b(?!–)|\bvon 0\b(?!–)|(?:\(\)|, ,| ,|\( )|BPI|Farben|paint company|251[.,]646/
 
 function problems(items: Items): string[] {
   const sketch = sketchOf(items)

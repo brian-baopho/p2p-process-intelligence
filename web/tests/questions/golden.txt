@@ -1789,6 +1789,36 @@ How many items waited more than 10 weeks for the goods, and how many of those we
     {"kind":"count","measure":"changed","stat":"count","where":[{"took":"order_goods","days":[70,null]}]}
 What is the business case in euros?
     {"kind":"missing","topic":"money","where":[]}
+Welche Probleme betreffen den größten Teil des Bestellwerts?
+    {"kind":"rank","by":"check","measure":"problem","stat":"value","where":[]}
+In welchen Warengruppen fehlt die Funktionstrennung öfter als im Durchschnitt?
+    {"kind":"rank","by":"area","measure":"duties","stat":"share","where":[],"than":"average"}
+In welchen Warengruppen wird öfter als im Durchschnitt vor dem Wareneingang bezahlt?
+    {"kind":"rank","by":"area","measure":"prepaid","stat":"share","where":[],"than":"average"}
+Compare the first and the last quarter
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"ordered":["2018-01","2018-03"]}],[{"ordered":["2018-10","2018-12"]}]],"where":[]}
+Vergleiche das erste mit dem letzten Quartal
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"ordered":["2018-01","2018-03"]}],[{"ordered":["2018-10","2018-12"]}]],"where":[]}
+What if we block non-PO invoices at 0550?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
+Was wäre, wenn wir Rechnungen ohne Bestellung bei 0550 ablehnen?
+    {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
+Which vendors invoice before the goods receipt?
+    {"kind":"missing","topic":"ahead","where":[]}
+How many invoices came before the goods?
+    {"kind":"missing","topic":"ahead","where":[]}
+Welche Lieferanten schicken die Rechnung vor dem Wareneingang?
+    {"kind":"missing","topic":"ahead","where":[]}
+What would this app do for our company?
+    {"kind":"about","topic":"benefit"}
+What is in it for us?
+    {"kind":"about","topic":"benefit"}
+What could he do for our company?
+    {"kind":"about","topic":"benefit"}
+Was bringt das unserer Firma?
+    {"kind":"about","topic":"benefit"}
+Was habe ich davon?
+    {"kind":"about","topic":"benefit"}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?

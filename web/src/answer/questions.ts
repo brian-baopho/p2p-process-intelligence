@@ -12,7 +12,11 @@ type Lead = 'problem' | 'changed' | 'early' | 'duties' | 'prepaid'
 export const leadOf = (m: Measure): Lead =>
   m === 'changed' || m.startsWith('step:') ? 'changed' : m === 'early' || m === 'prepaid' ? m : m === 'duties' || m.startsWith('rule:') ? 'duties' : 'problem'
 
-const at = (where: Filter, lang: Lang) => (where.length ? ` ${inScope(where, lang)}` : '')
+/** Suggestions name a vendor or a spend area; "among items without a problem" would only confuse. */
+const at = (where: Filter, lang: Lang) => {
+  const place = where.filter((x) => !('check' in x) && !('rule' in x) && !('paid' in x))
+  return place.length ? ` ${inScope(place, lang)}` : ''
+}
 
 const WHY: Record<Lead, (at: string) => Pair> = {
   problem: (x) => [`Why are there so many problems${x}?`, `Warum gibt es${x} so viele Probleme?`],
@@ -39,8 +43,8 @@ const AVERAGE: Record<Lead, Pair> = {
   problem: ['Which spend areas have more problems than average?', 'Welche Warengruppen haben mehr Probleme als der Durchschnitt?'],
   changed: ['Which spend areas have more rework than average?', 'Welche Warengruppen haben mehr Nacharbeit als der Durchschnitt?'],
   early: ['Which spend areas get more invoices before the order than average?', 'In welchen Warengruppen kommen Rechnungen öfter vor der Bestellung als im Durchschnitt?'],
-  duties: ['Which spend areas break segregation of duties more often than average?', 'Welche Warengruppen verletzen die Funktionstrennung öfter als der Durchschnitt?'],
-  prepaid: ['Which spend areas pay before the goods arrive more often than average?', 'Welche Warengruppen zahlen öfter vor dem Wareneingang als der Durchschnitt?'],
+  duties: ['Which spend areas break segregation of duties more often than average?', 'In welchen Warengruppen fehlt die Funktionstrennung öfter als im Durchschnitt?'],
+  prepaid: ['Which spend areas pay before the goods arrive more often than average?', 'In welchen Warengruppen wird öfter als im Durchschnitt vor dem Wareneingang bezahlt?'],
 }
 export const askAverage = (m: Measure, lang: Lang) => say(AVERAGE[leadOf(m)], lang)
 
@@ -61,7 +65,7 @@ export const ASK = {
   waiting: ['Does waiting longer mean more rework?', 'Führt längeres Warten zu mehr Nacharbeit?'],
   wait: ['Which vendors take the longest to deliver?', 'Welche Lieferanten brauchen am längsten bis zur Lieferung?'],
   trend: ['How did rework develop over the year?', 'Wie hat sich die Nacharbeit über das Jahr entwickelt?'],
-  value: ['Which problems affect the most order value?', 'Welche Probleme betreffen den meisten Bestellwert?'],
+  value: ['Which problems affect the most order value?', 'Welche Probleme betreffen den größten Teil des Bestellwerts?'],
   summary: ['Write a short summary for the CFO', 'Schreib eine kurze Zusammenfassung für die Geschäftsführung'],
   simple: ['Explain it so that a ten-year-old understands it', 'Erklär es so, dass es ein zehnjähriges Kind versteht'],
   who_made: ['Who built this?', 'Wer hat das gebaut?'],

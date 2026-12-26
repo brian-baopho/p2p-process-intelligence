@@ -868,4 +868,19 @@ Why do you exclude consignment items?
 Warum lasst ihr Konsignationspositionen weg?
 How many items waited more than 10 weeks for the goods, and how many of those were reworked?
 What is the business case in euros?
+Welche Probleme betreffen den größten Teil des Bestellwerts?
+In welchen Warengruppen fehlt die Funktionstrennung öfter als im Durchschnitt?
+In welchen Warengruppen wird öfter als im Durchschnitt vor dem Wareneingang bezahlt?
+Compare the first and the last quarter
+Vergleiche das erste mit dem letzten Quartal
+What if we block non-PO invoices at 0550?
+Was wäre, wenn wir Rechnungen ohne Bestellung bei 0550 ablehnen?
+Which vendors invoice before the goods receipt?
+How many invoices came before the goods?
+Welche Lieferanten schicken die Rechnung vor dem Wareneingang?
+What would this app do for our company?
+What is in it for us?
+What could he do for our company?
+Was bringt das unserer Firma?
+Was habe ich davon?
 `

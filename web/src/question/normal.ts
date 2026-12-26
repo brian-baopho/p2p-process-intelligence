@@ -27,6 +27,8 @@ export function normal(s: string): string {
     .replace(/\bwas is\b/g, 'was ist')
     .replace(/([a-z]) n (?=[a-z])/g, '$1 and ')
     .replace(/\b\d+ (?=(?:seconds?|sekunden?|sek|sec) )/g, '')
+    // "The first with the last quarter" leaves out a word that both sides need.
+    .replace(/\b(first|second|third|erste[nsrm]?|zweite[nsrm]?|dritte[nsrm]?) (with|and|to|vs|versus|mit|und|gegen|zum) ((?:the |der |dem |das |den )?(?:last|second|third|fourth|letzte[nsrm]?|zweite[nsrm]?|dritte[nsrm]?|vierte[nsrm]?)) (quarter|quartal|half|halbjahr)\b/g, '$1 $4 $2 $3 $4')
     .replace(/\bwhen it comes to\b/g, 'for')
     .replace(/\bwenn es um (.{3,40}?) geht\b/g, 'bei $1')
     .replace(/\btop(?=\d)/g, 'top ')

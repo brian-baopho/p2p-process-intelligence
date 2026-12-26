@@ -30,7 +30,7 @@ export const UI = {
   instant: ['Worked out on your device. Enter shows the evidence.', 'Auf Ihrem Gerät ausgerechnet. Enter zeigt die Belege.'],
 
   withAi: ['with AI', 'mit KI'],
-  hardOn: ['This question is new to the app. Enter sends it to Gemma 4, an AI model at Cloudflare, to be read properly.', 'Diese Frage kennt die App noch nicht. Mit Enter liest Gemma 4 sie mit, ein KI-Modell bei Cloudflare.'],
+  hardOn: ['This question is new to the app. Enter sends it to Gemma 4, an AI model at Cloudflare, to be read properly.', 'Diese Frage kennt die App noch nicht. Mit Enter geht sie an Gemma 4, ein KI-Modell bei Cloudflare.'],
   hardAsk: ['This question is new to the app. An AI model can help to read it; you decide whether it may.', 'Diese Frage kennt die App noch nicht. Ein KI-Modell kann helfen, sie zu verstehen; ob es darf, entscheiden Sie.'],
   hardOff: ['The app is not sure what you mean. Enter shows its best guess.', 'Die App ist nicht sicher, was gemeint ist. Enter zeigt, wie sie es am ehesten versteht.'],
   mayTitle: ['May Gemma 4 help with this?', 'Darf Gemma 4 dabei helfen?'],
@@ -62,7 +62,7 @@ export const UI = {
   troubleUseless: ['What Gemma 4 wrote did not match the numbers, so the app threw it away.', 'Was Gemma 4 schrieb, passte nicht zu den Zahlen. Die App hat es verworfen.'],
   troubleOwnDraft: ['This is the app’s own draft.', 'Das hier ist der Entwurf der App.'],
   troubleEvidence: ['The evidence stands on its own.', 'Die Belege sprechen für sich.'],
-  lost: ['The app did not understand “{}”, so the answer leaves it out.', 'Nicht verstanden hat die App „{}“; die Antwort lässt es weg.'],
+  lost: ['The app did not understand “{}”, so the answer leaves it out.', '„{}“ hat die App nicht verstanden; die Antwort berücksichtigt es nicht.'],
   askModel: ['Ask Gemma 4, an AI model at Cloudflare', 'Gemma 4 fragen, ein KI-Modell bei Cloudflare'],
   askModelShort: ['Ask Gemma 4', 'Gemma 4 fragen'],
   mayShort: ['An AI model at Cloudflare. It gets your question, nothing about you.', 'Ein KI-Modell bei Cloudflare. Es bekommt Ihre Frage, nichts über Sie.'],

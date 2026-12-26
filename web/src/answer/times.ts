@@ -13,7 +13,7 @@ import { period } from './period.ts'
 import { inScope } from './phrases.ts'
 import type { Ctx, PictureSpec, Step } from './types.ts'
 import { asks, askSlow } from './questions.ts'
-import { cap, measureWords, say, SPAN_WORDS } from './words.ts'
+import { cap, measureWords, say, SPAN_WORDS, type Pair } from './words.ts'
 
 export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: string; day: number; text: Rich; small?: Rich }[], last: number): PictureSpec {
   const { items, sketch, f, lang } = c
@@ -33,6 +33,17 @@ export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: stri
   }
 }
 
+/** What is true of an item at the end of a span, and since when the days are counted. */
+const DONE: Record<SpanId, { is: Pair; since: Pair }> = {
+  order_paid: { is: ['paid', 'bezahlt'], since: ['the order', 'nach der Bestellung'] },
+  order_goods: { is: ['delivered', 'geliefert'], since: ['the order', 'nach der Bestellung'] },
+  goods_booked: { is: ['invoiced', 'abgerechnet'], since: ['the goods receipt', 'nach dem Wareneingang'] },
+  order_booked: { is: ['invoiced', 'abgerechnet'], since: ['the order', 'nach der Bestellung'] },
+  booked_paid: { is: ['paid', 'bezahlt'], since: ['booking the invoice', 'nach der Buchung der Rechnung'] },
+  bill_paid: { is: ['paid', 'bezahlt'], since: ['the invoice date', 'nach dem Rechnungsdatum'] },
+  bill_order: { is: ['ordered', 'bestellt'], since: ['the invoice', 'nach der Rechnung'] },
+}
+
 /** How long it takes, the slowest tenth, and which part of the way takes the time. */
 export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
   const { lang, items, f } = c
@@ -46,14 +57,15 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
   const mean = shown(c, id, 'mean', where)
   const asked = s.stat && s.stat !== 'p90' ? shown(c, id, s.stat, where) : null
   const from = say(w.from, lang)
+  const [done, since] = [say(DONE[id].is, lang), say(DONE[id].since, lang)]
   const body: Rich[] = []
   let headline = de
     ? r`${cap(from)} dauert es${scope} im Median ${median}. Die langsamsten 10 % brauchen ${p90} oder mehr.`
     : r`${cap(from)} takes ${median}${scope}; the slowest 10% need ${p90} or more.`
   if (asked && s.stat === 'mean')
     headline = de
-      ? r`Im Durchschnitt dauert es${scope} ${from} ${asked}. Die Hälfte der Positionen ist nach ${dative(median)} fertig.`
-      : r`On average it takes ${asked}${scope} ${from}. Half of the items are done within ${median}.`
+      ? r`Im Durchschnitt dauert es${scope} ${from} ${asked}. Die Hälfte der Positionen ist nach ${dative(median)} ${done}.`
+      : r`On average it takes ${asked}${scope} ${from}. Half of the items are ${done} within ${median}.`
   else if (asked && s.stat === 'sd') {
     headline = de
       ? r`Die Standardabweichung beträgt${scope} ${asked}, bei einem Durchschnitt von ${dative(mean)} ${from}.`
@@ -63,8 +75,8 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
   } else if (asked) {
     const part = f.pct(partOf(s.stat as Percentile), 0)
     headline = de
-      ? r`${part} der Positionen sind${scope} nach höchstens ${dative(asked)} durch, gemessen ${from}.`
-      : r`${part} of the items${scope} are through within ${asked}, measured ${from}.`
+      ? r`${part} der Positionen sind${scope} spätestens ${asked} ${since} ${done}.`
+      : r`${part} of the items${scope} are ${done} within ${asked} of ${since}.`
     body.push(de ? r`Der Median liegt bei ${dative(median)}, bei den langsamsten 10 % sind es ${p90} oder mehr.` : r`The median is ${median}; the slowest 10% need ${p90} or more.`)
   }
   let guess: Rich | undefined
@@ -80,7 +92,7 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
     if (where.length)
       body.push(
         de
-          ? r`Überall sonst dauert der ganze Weg ${f.days(parts[0].outside)}. Der größte Unterschied liegt ${legWhere(slow.id, 'de')}: ${f.days(slow.inside)} statt ${tagen(f.days(slow.outside))}.`
+          ? r`Überall sonst dauert der ganze Weg ${f.days(parts[0].outside)}. Der größte Unterschied liegt ${legWhere(slow.id, 'de')}: ${f.days(slow.inside)} gegenüber ${tagen(f.days(slow.outside))}.`
           : r`Everywhere else the whole way takes ${f.days(parts[0].outside)}. The biggest difference is ${legWhere(slow.id, 'en')}: ${f.days(slow.inside)} instead of ${f.days(slow.outside)}.`,
       )
     guess = [de ? 'Vereinbarte Zahlungsziele stehen nicht in den Daten. Eine lange Zeit nach der Rechnung kann also so gewollt sein.' : 'Agreed payment terms are not in the data, so a long time after the invoice may be exactly as intended.']
@@ -100,8 +112,8 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
       id,
       where,
       [
-        { id: 'median', day: mid, text: r`${median}`, small: [de ? 'die Hälfte ist fertig' : 'half are done'] },
-        { id: 'p90', day: slowest, text: r`${p90}`, small: [de ? '9 von 10 sind fertig' : '9 in 10 are done'] },
+        { id: 'median', day: mid, text: r`${median}`, small: [de ? `die Hälfte ist ${done}` : `half are ${done}`] },
+        { id: 'p90', day: slowest, text: r`${p90}`, small: [de ? `9 von 10 sind ${done}` : `9 in 10 are ${done}`] },
       ],
       last,
     ),
@@ -183,7 +195,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     } else if (s.focus === 'end' && !where.length && dropped.length && atEnd) {
       const n = dropped.reduce((a, x) => a + x.size, 0)
       headline = de
-        ? r`Die Daten enden dort: Sie enthalten die Bestellungen aus ${years[0]}, und aus dem ${f.list(dropped.map((x) => f.month(x.name)))} sind nur noch ${f.int(n)} Positionen dabei.`
+        ? r`Hier enden die Daten: Sie enthalten die Bestellungen aus ${years[0]}, und aus dem ${f.list(dropped.map((x) => f.month(x.name)))} sind nur noch ${f.int(n)} Positionen dabei.`
         : r`The data ends there: it holds the orders placed in ${years[0]}, and only ${f.int(n)} items from ${f.list(dropped.map((x) => f.month(x.name)))} are in it.`
       body.push(de ? r`Vorher waren es im Schnitt ${f.int(mean)} Positionen pro Monat, am wenigsten im ${month(low)} (${val(low)}).` : r`Before that it was ${f.int(mean)} items a month on average, fewest in ${month(low)} (${val(low)}).`)
     } else {
@@ -205,7 +217,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     headline = [
       ...answer,
       de
-        ? 'Das sieht nur besser aus. Viele Bestellungen vom Jahresende sind noch nicht fertig, und was noch schiefgeht, steht nicht mehr in den Daten.'
+        ? 'Das sieht nur besser aus. Viele Bestellungen vom Jahresende sind noch nicht abgeschlossen, und was noch schiefgeht, steht nicht mehr in den Daten.'
         : 'It only looks better. Many orders from the end of the year are not finished yet, and what still goes wrong is no longer in the data.',
     ]
     body.push(
@@ -216,7 +228,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   } else if (isSpan(m) && s.focus === 'end') {
     const e = lateOnes.slice(-2)
     headline = de
-      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten. Am Jahresende sind erst die schnellen Bestellungen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
+      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten. Von den Bestellungen vom Jahresende sind erst die schnellen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
       : [`That is not a real improvement but an effect of the data. At the end of the year only the fast orders are paid, and only paid ones have a duration.`]
     if (e.length)
       body.push(
@@ -237,7 +249,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     if (lateOnes.length)
       body.push(
         de
-          ? r`Die Monate danach (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) lassen sich noch nicht vergleichen: Viele dieser Bestellungen sind nicht fertig, aus dem ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
+          ? r`Die Monate danach (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) lassen sich noch nicht vergleichen: Viele dieser Bestellungen sind noch nicht abgeschlossen, aus dem ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
           : r`The months after that (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) cannot be compared yet: many of these orders are not finished, only ${paidShare(lateOnes[lateOnes.length - 1].name)} of ${month(lateOnes[lateOnes.length - 1])} is paid.`,
       )
     body.push([de ? 'Warum sich die Werte ändern, steht nicht in den Daten.' : 'Why the values change is not in the data.'])

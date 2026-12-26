@@ -8,7 +8,7 @@ import { toSql } from '../engine/sql.ts'
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
 import { barsPicture, maskOf, shown, type Row } from './kit.ts'
-import { inScope, itemsPhrase } from './phrases.ts'
+import { happened, inScope, itemsPhrase } from './phrases.ts'
 import { asks } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, measureWords, say, SPAN_WORDS, stepWords, type Pair } from './words.ts'
@@ -126,7 +126,7 @@ export function automatic(c: Ctx): Piece {
               : r`Almost always by hand: ${join(hand.map((x) => `${name(x)} (${f.int(x.person)} of ${f.int(x.events)})`))}.`,
           ]
         : []),
-      ...(all - batch - person > 0.05 * all ? [[de ? 'Der Rest trägt keinen Benutzernamen, zum Beispiel das Rechnungsdatum des Lieferanten.' : 'The rest carries no user, such as the date on the vendor’s invoice.']] : []),
+      ...(all - batch - person > 0.05 * all ? [[de ? 'Beim Rest ist kein Benutzer hinterlegt, zum Beispiel beim Rechnungsdatum des Lieferanten.' : 'The rest carries no user, such as the date on the vendor’s invoice.']] : []),
     ],
     guess: [
       de
@@ -155,7 +155,7 @@ export function sql(c: Ctx, s: Extract<Step, { kind: 'sql' }>): Piece {
       : r`This query measures the time ${say(SPAN_WORDS[s.measure].from, 'en')}${scope}: ${n}.`
     : s.stat === 'share' && isShare(s.measure)
       ? de
-        ? r`Diese Abfrage berechnet die Quote${scope}: ${n} der Positionen ${say(w.did, 'de')}.`
+        ? r`Diese Abfrage berechnet die Quote${scope}: ${happened(s.measure, r`${n} der Positionen`, 'de')}.`
         : r`This query works out the rate${scope}: ${n} of the items ${say(w.did, 'en')}.`
       : de
         ? r`Diese Abfrage zählt ${say(w.cases, 'de')}${scope}: ${n}.`
@@ -164,9 +164,9 @@ export function sql(c: Ctx, s: Extract<Step, { kind: 'sql' }>): Piece {
     headline: what,
     body: [
       c.items.source === 'file'
-        ? [de ? 'Mit Ihrer Datei zählt die App im Browser. So sähe dieselbe Zählung in SQL aus, auf einer Tabelle mit einer Zeile je Position.' : 'With your file, the app counts in the browser. This is the same count in SQL, on a table with one row per item.']
+        ? [de ? 'Mit Ihrer Datei zählt die App im Browser. So sähe dieselbe Zählung in SQL aus, in einer Tabelle mit einer Zeile je Position.' : 'With your file, the app counts in the browser. This is the same count in SQL, on a table with one row per item.']
         : [de ? 'Die Tabelle fct_items baut dbt aus dem Rohprotokoll. In den automatischen Tests läuft dasselbe SQL gegen die Datenbank und muss dieselbe Zahl liefern wie die App.' : 'dbt builds the table fct_items from the raw log. The automatic tests run the same SQL against the database, and it has to return the same number as the app.'],
-      [de ? 'Hinter jeder Zahl in dieser App steckt so eine Abfrage. Ein Tipp auf die Zahl zeigt sie, dazu die Definition und die gezählten Zeilen.' : 'Every number in this app has such a query. Tap the number to see it, together with the definition and the rows it counted.'],
+      [de ? 'Hinter jeder Zahl in dieser App steckt so eine Abfrage. Ein Klick auf die Zahl zeigt sie, dazu die Definition und die gezählten Zeilen.' : 'Every number in this app has such a query. Tap the number to see it, together with the definition and the rows it counted.'],
     ],
     code: toSql(query),
     next: asks(lang, 'numbers', 'how_made'),

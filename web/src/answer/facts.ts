@@ -7,13 +7,14 @@ import { AUTHOR } from '../author.ts'
 import { groups, openMonths, property } from '../engine/measure.ts'
 import { run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
+import { concentration } from '../engine/why.ts'
 import { DAY } from '../engine/spans.ts'
-import { r, type Rich } from '../text/rich.ts'
-import { rank, splitVerb, type Piece } from './counts.ts'
+import { num, r, type Rich } from '../text/rich.ts'
+import { rank, type Piece } from './counts.ts'
 import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
 import { cannot } from './cannot.ts'
 import { period } from './period.ts'
-import { inScope, whenPhrase } from './phrases.ts'
+import { happened, inScope, itemsPhrase, whenPhrase } from './phrases.ts'
 import { askAbout, askAverage, askFix, askMost, asks, askWhy, type ASK } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, measureWords, RULES, say, SPAN_WORDS, stepWords, valueName, type Pair } from './words.ts'
@@ -43,11 +44,15 @@ export function orders(c: Ctx, s: Extract<Step, { kind: 'orders' }>): Piece {
     if (size[k] === 1) single++
     if (size[k] > size[top]) top = k
   }
-  const scope = s.where.length ? ` ${inScope(s.where, lang)}` : ''
+  const mean = f.dec(n / Math.max(1, count))
   return {
-    headline: de
-      ? r`${f.int(count)} Bestellungen${scope}, im Schnitt mit ${f.dec(n / Math.max(1, count))} Positionen.`
-      : r`${f.int(count)} purchase orders${scope}, with ${f.dec(n / Math.max(1, count))} items on average.`,
+    headline: !s.where.length
+      ? de
+        ? r`${f.int(count)} Bestellungen, im Schnitt mit ${mean} Positionen.`
+        : r`${f.int(count)} purchase orders, with ${mean} items on average.`
+      : de
+        ? r`Die ${shown(c, 'items', 'count', s.where, n)} ${itemsPhrase(s.where, lang)} stecken in ${f.int(count)} Bestellungen, im Schnitt ${mean} je Bestellung.`
+        : r`The ${shown(c, 'items', 'count', s.where, n)} ${itemsPhrase(s.where, lang)} sit in ${f.int(count)} purchase orders, ${mean} per order on average.`,
     body: [
       de
         ? r`Die größte ist ${String(ids[top])} mit ${f.int(size[top])} Positionen, von ${items.dims.vendor.names[vendor[top]]}. ${f.pct(single / Math.max(1, count), 0)} der Bestellungen haben nur eine einzige Position.`
@@ -214,8 +219,8 @@ export function example(c: Ctx, s: Extract<Step, { kind: 'example' }>): Piece {
       ? r`Keine andere Position${s.where.length ? ` ${inScope(s.where, 'de')}` : ''} brauchte von der Bestellung bis zur Zahlung ${s.pick === 'longest' ? 'länger' : 'weniger Zeit'}. Üblich sind ${shown(c, 'order_paid', 'median', s.where)}.`
       : r`No other item${s.where.length ? ` ${inScope(s.where, 'en')}` : ''} took ${s.pick === 'longest' ? 'longer' : 'less time'} from order to payment. The usual time is ${shown(c, 'order_paid', 'median', s.where)}.`
     : de
-      ? r`Ein Beispiel von ${f.int(list.length)}: Die App hat eine Position gesucht, die den häufigsten Weg nahm und dafür etwa so lange brauchte wie üblich.`
-      : r`One example out of ${f.int(list.length)}: the app looked for an item that took the most common path in about the usual time.`
+      ? r`Eine von ${f.int(list.length)}: Die App hat eine typische Position ausgewählt, mit dem häufigsten Ablauf und etwa der üblichen Dauer.`
+      : r`One out of ${f.int(list.length)}: the app picked a typical item, with the most common path and about the usual time.`
   const days = f.days(total(best) / DAY)
   // The question was which one took longest, so that comes first.
   const headline = !s.pick
@@ -263,7 +268,7 @@ export const TERMS: Record<string, Term> = {
       const de = c.lang === 'de'
       const names = RULES.map((x, k) => ({ n: say(x.name, c.lang), m: `rule:${k + 1}` as Measure }))
       return [
-        [de ? 'Kein Einkauf soll von einer Person allein durchgezogen werden können. Deshalb gehören bestimmte Schritte in verschiedene Hände.' : 'No purchase should be in the hands of one person alone. So certain steps have to be done by different people.'],
+        [de ? 'Niemand soll einen Einkauf allein abwickeln können. Deshalb gehören bestimmte Schritte in verschiedene Hände.' : 'No purchase should be in the hands of one person alone. So certain steps have to be done by different people.'],
         de
           ? r`Geprüft werden vier Paare: ${names.flatMap((x, k): Rich => [...(k ? ['; '] : []), `${x.n} (`, shown(c, x.m, 'count'), ')'])}.`
           : r`Four pairs are checked: ${names.flatMap((x, k): Rich => [...(k ? ['; '] : []), `${k ? x.n.toLowerCase() : x.n.toLowerCase()} (`, shown(c, x.m, 'count'), ')'])}.`,
@@ -301,7 +306,7 @@ export const TERMS: Record<string, Term> = {
       const de = c.lang === 'de'
       const n = c.facts?.overview.n_purchase_orders ?? (c.items.steps ? c.items.steps.orders.length : 0)
       return [
-        [de ? 'Eine Bestellung ist ein Beleg an einen Lieferanten. Jede Zeile darauf ist eine Position: ein Artikel oder eine Leistung, mit eigener Menge, eigenem Preis und eigenem Weg durch Wareneingang, Rechnung und Zahlung.' : 'A purchase order is one document sent to one vendor. Every line on it is an item: one article or service with its own quantity, price and way through goods receipt, invoice and payment.'],
+        [de ? 'Eine Bestellung ist ein verbindlicher Auftrag an einen Lieferanten. Jede Zeile darauf ist eine Position: ein Artikel oder eine Leistung, mit eigener Menge, eigenem Preis und eigenem Weg durch Wareneingang, Rechnung und Zahlung.' : 'A purchase order is one document sent to one vendor. Every line on it is an item: one article or service with its own quantity, price and way through goods receipt, invoice and payment.'],
         ...(n ? [de ? r`In den Daten sind es ${c.f.int(n)} Bestellungen mit ${shown(c, 'items', 'count')} Positionen. Gezählt werden hier immer Positionen, denn Probleme entstehen je Zeile.` : r`The data has ${c.f.int(n)} orders with ${shown(c, 'items', 'count')} items. Everything here counts items, because problems happen line by line.`] : []),
       ]
     },
@@ -342,7 +347,7 @@ export const TERMS: Record<string, Term> = {
     text: (c) => {
       const w = KINDS.subcontracting
       return [
-        T('The company hands material to a vendor, who works on it and sends the finished product back.', 'Das Unternehmen gibt dem Lieferanten Material, der es bearbeitet und als fertiges Produkt zurückschickt.')(c),
+        T('The company hands material to a vendor, who works on it and sends the finished product back.', 'Das Unternehmen stellt dem Lieferanten Material bei, das dieser bearbeitet und als fertiges Produkt zurückschickt.')(c),
         c.lang === 'de' ? r`${shown(c, 'items', 'count', w)} Positionen; ${shown(c, 'changed', 'share', w)} davon mussten nachgearbeitet werden, im ganzen Unternehmen sind es ${shown(c, 'changed', 'share')}.` : r`${shown(c, 'items', 'count', w)} items; ${shown(c, 'changed', 'share', w)} of them had to be reworked, against ${shown(c, 'changed', 'share')} in the whole company.`,
       ]
     },
@@ -352,7 +357,7 @@ export const TERMS: Record<string, Term> = {
     text: (c) => {
       const w = KINDS.framework
       return [
-        T('An order with a time frame and a limit instead of single deliveries, for example for cleaning or repairs. Invoices are booked against it as they come.', 'Eine Bestellung mit Laufzeit und Limit statt einzelner Lieferungen, zum Beispiel für Reinigung oder Reparaturen. Rechnungen werden dagegen gebucht, wenn sie kommen.')(c),
+        T('An order with a time frame and a limit instead of single deliveries, for example for cleaning or repairs. Invoices are booked against it as they come.', 'Eine Bestellung mit Laufzeit und Limit statt einzelner Lieferungen, zum Beispiel für Reinigung oder Reparaturen. Die Rechnungen werden auf diese Bestellung gebucht, sobald sie kommen.')(c),
         ...(c.items.dims.document ? [c.lang === 'de' ? r`In den Daten sind das ${shown(c, 'items', 'count', w)} Positionen.` : r`The data has ${shown(c, 'items', 'count', w)} such items.`] : []),
       ]
     },
@@ -393,7 +398,7 @@ export const TERMS: Record<string, Term> = {
     title: ['Event and item', 'Event und Item'],
     text: (c) => [
       T('An event is one step with a date, such as a goods receipt. An item is one line of an order, and all of its steps belong to it.', 'Ein Event ist ein Schritt mit Datum, etwa ein Wareneingang. Ein Item ist eine Bestellposition, und zu ihr gehören alle ihre Schritte.')(c),
-      T('Whoever adds up order values over the events counts every item several times. That is why the app counts on a table with one row per item.', 'Wer Bestellwerte über die Events addiert, zählt jede Position mehrfach. Deshalb zählt die App auf einer Tabelle mit einer Zeile je Position.')(c),
+      T('Whoever adds up order values over the events counts every item several times. That is why the app counts on a table with one row per item.', 'Wer Bestellwerte über die Events addiert, zählt jede Position mehrfach. Deshalb zählt die App in einer Tabelle mit einer Zeile je Position.')(c),
     ],
   },
   open: {
@@ -424,7 +429,7 @@ export const TERMS: Record<string, Term> = {
       ...(c.items.source === 'file'
         ? []
         : [
-            T('The data model on GitHub also has a watchlist with 0 to 100 points for vendors with at least 30 invoiced items: up to 50 for invoices before the order, 30 for rework, 20 for payment blocks. It says who to talk to first, not who is good or bad.', 'Im Datenmodell auf GitHub gibt es zusätzlich eine Beobachtungsliste mit 0 bis 100 Punkten für Lieferanten mit mindestens 30 berechneten Positionen: bis zu 50 für Rechnungen vor der Bestellung, 30 für Nacharbeit, 20 für Zahlsperren. Sie sagt, mit wem man zuerst sprechen sollte, nicht wer gut oder schlecht ist.')(c),
+            T('The data model on GitHub also has a watchlist with 0 to 100 points for vendors with at least 30 invoiced items: up to 50 for invoices before the order, 30 for rework, 20 for payment blocks. It says who to talk to first, not who is good or bad.', 'Im Datenmodell auf GitHub gibt es zusätzlich eine Beobachtungsliste mit 0 bis 100 Punkten für Lieferanten mit mindestens 30 in Rechnung gestellten Positionen: bis zu 50 für Rechnungen vor der Bestellung, 30 für Nacharbeit, 20 für Zahlsperren. Sie sagt, mit wem man zuerst sprechen sollte, nicht wer gut oder schlecht ist.')(c),
           ]),
     ],
   },
@@ -489,7 +494,7 @@ export const ABOUT: Record<string, About> = {
     next: asks(c.lang, 'who_made', 'how_made'),
   }),
   contact: (c) => ({
-    headline: c.lang === 'de' ? r`Schreiben Sie an ${AUTHOR.email} oder über LinkedIn.` : r`Write to ${AUTHOR.email} or send a message on LinkedIn.`,
+    headline: c.lang === 'de' ? r`Schreiben Sie an ${AUTHOR.email} oder melden Sie sich über LinkedIn.` : r`Write to ${AUTHOR.email} or send a message on LinkedIn.`,
     body: [r`${say(AUTHOR.wants, c.lang)}. ${say(AUTHOR.when, c.lang)}.`],
     extra: 'author',
     next: asks(c.lang, 'who_made', 'how_made'),
@@ -511,6 +516,27 @@ export const ABOUT: Record<string, About> = {
       body: [...(known === undefined ? [] : [r`${LINE(c, 0)}`]), r`${LINE(c, 1)}`],
       extra: 'author',
       next: asks(c.lang, 'who_made', 'how_made'),
+    }
+  },
+  benefit: (c) => {
+    const de = c.lang === 'de'
+    return {
+      headline: [
+        de
+          ? 'Mit Ihren eigenen Bestelldaten zeigt die App dasselbe für Ihren Einkauf: was schiefgeht, bei wem es sich häuft und was am meisten bringt.'
+          : 'With your own order data the app shows the same for your purchasing: what goes wrong, where it piles up and which change helps most.',
+      ],
+      body: [
+        de
+          ? 'Ausprobieren können Sie das sofort: Ziehen Sie eine Excel- oder CSV-Datei auf diese Seite, zum Beispiel eine Bestellentwicklung aus SAP. Sie bleibt auf Ihrem Gerät.'
+          : 'You can try that right away: drop an Excel or CSV file on this page, for example an order history from SAP. It stays on your device.',
+        de
+          ? 'Dieselbe Arbeit macht Pho Duc Gia Bao auch bei Ihnen: Daten holen und prüfen, die richtigen Fragen stellen und das Ergebnis so zeigen, dass es jeder versteht.'
+          : 'Pho Duc Gia Bao would do the same work for you: get the data and check it, ask the right questions and show the result so that everybody understands it.',
+        `${say(AUTHOR.when, c.lang)}. ${AUTHOR.email}`,
+      ].map((x): Rich => [x]),
+      extra: 'author',
+      next: asks(c.lang, 'own', 'who_made'),
     }
   },
   whyhire: (c) => ({
@@ -582,7 +608,7 @@ export const ABOUT: Record<string, About> = {
         : [de ? 'Wie viele Personen in Ihrer Datei vorkommen, zählt die App nicht.' : 'The app does not count the people in your file.'],
       body: [
         ...(d ? [de ? r`${c.f.int(d.people)} von ihnen haben mindestens einmal zwei Aufgaben erledigt, die in verschiedene Hände gehören. Das betrifft ${shown(c, 'duties', 'count')} Positionen.` : r`${c.f.int(d.people)} of them did two jobs at least once that belong in different hands. That affects ${shown(c, 'duties', 'count')} items.`] : []),
-        [de ? 'Einzelne Beschäftigte zeigt die App nie, auch nicht als Nummer. Solche Auswertungen brauchen in Deutschland in der Regel den Betriebsrat.' : 'The app never shows a single employee, not even as a number. In Germany, such reports usually need the works council.'],
+        [de ? 'Einzelne Beschäftigte zeigt die App nie, auch nicht als Nummer. Solche Auswertungen brauchen in Deutschland in der Regel die Zustimmung des Betriebsrats.' : 'The app never shows a single employee, not even as a number. In Germany, such reports usually need the works council.'],
       ],
       next: [askMost('duties', 'area', c.lang), ...asks(c.lang, 'duties')],
     }
@@ -672,8 +698,8 @@ export const ABOUT: Record<string, About> = {
     }
   },
   company: said(
-    { h: 'A large coatings and paints company in the Netherlands. Its name was not published.', b: ['The data set is the BPI Challenge 2019, a yearly contest for people who analyse business processes. Vendors and people are anonymised as well.'] },
-    { h: 'Ein großer Farben- und Lackhersteller aus den Niederlanden. Der Name wurde nicht veröffentlicht.', b: ['Der Datensatz ist die BPI Challenge 2019, ein jährlicher Wettbewerb für die Analyse von Geschäftsprozessen. Auch Lieferanten und Personen sind anonymisiert.'] },
+    { h: 'A large coatings and paints company in the Netherlands. Its name was not published.', b: ['The data set comes from the BPI Challenge 2019, a yearly contest for people who analyse business processes. Vendors and people are anonymised as well.'] },
+    { h: 'Ein großer Farben- und Lackhersteller aus den Niederlanden. Der Name wurde nicht veröffentlicht.', b: ['Der Datensatz stammt aus der BPI Challenge 2019, einem jährlichen Wettbewerb für die Analyse von Geschäftsprozessen. Auch Lieferanten und Personen sind anonymisiert.'] },
     ['source', 'biggest'],
   ),
   money: said(
@@ -683,12 +709,12 @@ export const ABOUT: Record<string, About> = {
   ),
   numbers: said(
     { h: 'The app counts every number itself, item by item. The AI never produces a number.', b: ['A question is turned into a query, the query runs on the items in your browser, and the AI only helps to understand the question and to phrase longer texts. A sentence whose number is not in the data is left out.', 'Tap any number to see its definition, the SQL and the raw rows behind it. The same SQL is run against the database in the project’s tests.'] },
-    { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
+    { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Ein Klick auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
     ['source', 'privacy'],
   ),
   tested: said(
     { h: 'The numbers are worked out twice: by this page and by SQL in the database. Automatic tests compare the two.', b: ['You can check them yourself: tap any number to see its definition, the SQL and the raw rows behind it.', 'What cannot be proved from the data, such as a cause, is marked as a guess.'] },
-    { h: 'Die Zahlen werden zweimal berechnet: von dieser Seite und mit SQL in der Datenbank. Automatische Tests vergleichen beide.', b: ['Prüfen können Sie das selbst: Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter.', 'Was sich aus den Daten nicht beweisen lässt, etwa eine Ursache, ist als Vermutung gekennzeichnet.'] },
+    { h: 'Die Zahlen werden zweimal berechnet: von dieser Seite und mit SQL in der Datenbank. Automatische Tests vergleichen beide.', b: ['Prüfen können Sie das selbst: Ein Klick auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter.', 'Was sich aus den Daten nicht beweisen lässt, etwa eine Ursache, ist als Vermutung gekennzeichnet.'] },
     ['numbers', 'source'],
   ),
   dots: (c) => ({
@@ -711,8 +737,8 @@ export const ABOUT: Record<string, About> = {
     return {
       headline: big
         ? de
-          ? r`Zufall ist bei ${c.f.int(c.items.n)} Positionen kaum das Problem. Schon ein Prozentpunkt Unterschied zwischen zwei großen Warengruppen ist dafür viel zu viel.`
-          : r`With ${c.f.int(c.items.n)} items, chance is hardly the problem. Even one percentage point between two big spend areas is far too much for that.`
+          ? r`Zufall ist bei ${c.f.int(c.items.n)} Positionen kaum das Problem. Schon ein Prozentpunkt Unterschied zwischen zwei großen Warengruppen ist viel zu groß, um Zufall zu sein.`
+          : r`With ${c.f.int(c.items.n)} items, chance is hardly the problem. Even one percentage point between two big spend areas is far too much to be chance.`
         : [de ? 'Das hängt davon ab, wie viele Positionen hinter einer Quote stehen. Bei weniger als 30 ist vieles Zufall.' : 'That depends on how many items stand behind a rate. Below 30, a lot of it is chance.'],
       body: [
         [
@@ -727,7 +753,7 @@ export const ABOUT: Record<string, About> = {
   },
   faster: said(
     { h: 'Probably, but the data cannot prove it. Long waits and corrections go together, and nothing here shows that one causes the other.', b: ['A likely reading is that quantity and price are not settled yet when the order is placed, and a long wait leaves more time for changes. If so, faster delivery would help, and settling both before ordering would help more.'] },
-    { h: 'Vermutlich, beweisen können die Daten es aber nicht. Lange Wartezeiten und Korrekturen treten zusammen auf, dass das eine zum anderen führt, zeigen sie nicht.', b: ['Gut passen würde: Menge und Preis stehen bei der Bestellung noch nicht fest, und je länger die Ware braucht, desto mehr ändert sich noch. Dann würde eine schnellere Lieferung helfen, und noch mehr, beides vor der Bestellung zu klären.'] },
+    { h: 'Vermutlich, beweisen können die Daten es aber nicht. Lange Wartezeiten und Korrekturen treten zusammen auf; dass das eine zum anderen führt, zeigen sie nicht.', b: ['Eine mögliche Erklärung: Menge und Preis stehen bei der Bestellung noch nicht fest, und je länger die Ware braucht, desto mehr ändert sich noch. Dann würde eine schnellere Lieferung helfen; noch mehr brächte es, beides vor der Bestellung zu klären.'] },
     ['first', 'waiting'],
   ),
   proof: said(
@@ -756,7 +782,7 @@ export const ABOUT: Record<string, About> = {
   ),
   columns: said(
     { h: 'An order number and a few dates are enough. Every further column makes one more check possible.', b: ['An event log needs one row per step: order or case number, name of the step, date. A table with one row per item needs the order number and, as far as you have them, the days of order, goods receipt, invoice and payment.', 'With the user of each step the app also checks segregation of duties; with vendor and spend area it shows where things go wrong. What the file cannot support is left out, and the app says so.'] },
-    { h: 'Eine Bestellnummer und ein paar Datumsangaben reichen. Jede weitere Spalte macht eine Prüfung mehr möglich.', b: ['Ein Ereignisprotokoll braucht eine Zeile je Schritt: Bestell- oder Fallnummer, Name des Schritts, Datum. Eine Tabelle mit einer Zeile je Position braucht die Bestellnummer und, soweit vorhanden, die Tage von Bestellung, Wareneingang, Rechnung und Zahlung.', 'Mit dem Benutzer je Schritt prüft die App auch die Funktionstrennung, mit Lieferant und Warengruppe zeigt sie, wo es hakt. Was die Datei nicht hergibt, lässt die App weg und sagt es.'] },
+    { h: 'Eine Bestellnummer und ein paar Datumsangaben reichen. Jede weitere Spalte macht eine Prüfung mehr möglich.', b: ['Ein Ereignisprotokoll braucht eine Zeile je Schritt: Bestell- oder Fallnummer, Name des Schritts, Datum. Eine Tabelle mit einer Zeile je Position braucht die Bestellnummer und, soweit vorhanden, die Datumsangaben zu Bestellung, Wareneingang, Rechnung und Zahlung.', 'Mit dem Benutzer je Schritt prüft die App auch die Funktionstrennung, mit Lieferant und Warengruppe zeigt sie, wo es hakt. Was die Datei nicht hergibt, lässt die App weg und sagt es.'] },
     ['own', 'upload'], 'file',
   ),
   badfile: said(
@@ -777,12 +803,12 @@ export const ABOUT: Record<string, About> = {
   ),
   gdpr: said(
     { h: 'The app needs no personal data: no account, no cookies, no visitor tracking, and your file stays on your device.', b: ['The purchases shown at the start come from a public data set, anonymised and free to use (CC BY 4.0). Single employees are never shown. In Germany, reports on single employees usually need the works council.', `A question only goes to a language model at ${MODEL.host} if you allow it and the app does not know it well; you can switch that off at any time. Whether your own company may use the app is for its data protection officer to say.`] },
-    { h: 'Die App braucht keine personenbezogenen Daten: kein Konto, keine Cookies, kein Besucher-Tracking, und Ihre Datei bleibt auf Ihrem Gerät.', b: ['Die Einkäufe zu Beginn stammen aus einem öffentlichen Datensatz, anonymisiert und frei nutzbar (CC BY 4.0). Einzelne Beschäftigte zeigt die App nie. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel den Betriebsrat.', `Eine Frage geht nur dann an ein Sprachmodell bei ${MODEL.host}, wenn Sie es erlauben und die App sie nicht gut kennt; das lässt sich jederzeit abschalten. Ob Ihr Unternehmen die App nutzen darf, sagt dessen Datenschutzbeauftragte Person.`] },
+    { h: 'Die App braucht keine personenbezogenen Daten: kein Konto, keine Cookies, kein Besucher-Tracking, und Ihre Datei bleibt auf Ihrem Gerät.', b: ['Die anfangs gezeigten Einkäufe stammen aus einem öffentlichen Datensatz, anonymisiert und frei nutzbar (CC BY 4.0). Einzelne Beschäftigte zeigt die App nie. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel die Zustimmung des Betriebsrats.', `Eine Frage geht nur dann an ein Sprachmodell bei ${MODEL.host}, wenn Sie es erlauben und die App sie nicht gut kennt; das lässt sich jederzeit abschalten. Ob Ihr Unternehmen die App nutzen darf, klärt Ihr Datenschutzbeauftragter.`] },
     ['upload', 'privacy'],
   ),
   limits: said(
     { h: 'Counting is its strong side. Take care with three things: causes, what-if results, and how the app read your question.', b: ['Causes: the log shows what happened and what goes together, never why somebody did it. The app marks such conclusions as a guess.', 'What-if results are a calculation on past orders. They assume that a measure works fully, or as far as you say.', 'And the app can misread a question. Tap any number to see its definition, the SQL and the rows it counted: if that is not what you meant, the answer is not either.'] },
-    { h: 'Zählen kann die App gut. Vorsicht ist bei drei Dingen geboten: Ursachen, Was-wäre-wenn-Ergebnissen und der Deutung Ihrer Frage.', b: ['Ursachen: Das Protokoll zeigt, was passiert ist und was zusammen auftritt, aber nie, warum jemand etwas getan hat. Solche Schlüsse kennzeichnet die App als Vermutung.', 'Was-wäre-wenn-Ergebnisse sind eine Rechnung mit vergangenen Bestellungen. Sie nehmen an, dass eine Maßnahme ganz wirkt oder so weit, wie Sie es angeben.', 'Und die App kann eine Frage falsch verstehen. Ein Tipp auf eine Zahl zeigt Definition, SQL und die gezählten Zeilen: Ist das nicht, was Sie meinten, passt auch die Antwort nicht.'] },
+    { h: 'Zählen kann die App gut. Vorsicht ist bei drei Dingen geboten: Ursachen, Was-wäre-wenn-Ergebnissen und der Deutung Ihrer Frage.', b: ['Ursachen: Das Protokoll zeigt, was passiert ist und was zusammen auftritt, aber nie, warum jemand etwas getan hat. Solche Schlüsse kennzeichnet die App als Vermutung.', 'Was-wäre-wenn-Ergebnisse sind eine Rechnung mit vergangenen Bestellungen. Sie nehmen an, dass eine Maßnahme ganz wirkt oder so weit, wie Sie es angeben.', 'Und die App kann eine Frage falsch verstehen. Ein Klick auf eine Zahl zeigt Definition, SQL und die gezählten Zeilen: Ist das nicht, was Sie meinten, passt auch die Antwort nicht.'] },
     ['numbers', 'source'],
   ),
   price: said(
@@ -817,7 +843,7 @@ export const ABOUT: Record<string, About> = {
   ),
   hello: said(
     { h: 'Hello! Ask me anything about these 251,646 purchases.' },
-    { h: 'Hallo! Fragen Sie mich alles über diese 251.646 Einkäufe.' },
+    { h: 'Hallo! Was möchten Sie über diese 251.646 Einkäufe wissen?' },
     ['biggest', 'who', 'who_made'],
   ),
   thanks: said({ h: 'You are welcome.' }, { h: 'Gern geschehen.' }, ['first', 'who_made']),
@@ -855,7 +881,7 @@ const OWN: Record<string, About> = {
     { h: 'Diese App verfolgt jede Position Ihrer Datei von der Bestellung bis zur Zahlung und zeigt, welche aus der Reihe tanzen, warum, und was helfen würde.', b: ['Stellen Sie eine Frage in eigenen Worten oder tippen Sie auf einen Punkt oder eine Zahl, um zu sehen, woher sie kommt.'] },
     ['biggest', 'first', 'summary'],
   ),
-  hello: (c) => ({ headline: c.lang === 'de' ? r`Hallo! Fragen Sie mich alles über diese ${c.f.int(c.items.n)} Positionen.` : r`Hello! Ask me anything about these ${c.f.int(c.items.n)} items.`, next: asks(c.lang, 'biggest', c.items.source === 'file' ? 'summary' : 'own') }),
+  hello: (c) => ({ headline: c.lang === 'de' ? r`Hallo! Was möchten Sie über diese ${c.f.int(c.items.n)} Positionen wissen?` : r`Hello! Ask me anything about these ${c.f.int(c.items.n)} items.`, next: asks(c.lang, 'biggest', c.items.source === 'file' ? 'summary' : 'own') }),
   anonymous: said(
     { h: 'The names in your file stay as they are, and they stay on your device.', b: ['Only single employees are never shown, not even as a number. The app compares whether two steps were done by the same person, and forgets the rest.'] },
     { h: 'Die Namen aus Ihrer Datei bleiben, wie sie sind, und sie bleiben auf Ihrem Gerät.', b: ['Nur einzelne Beschäftigte zeigt die App nie, auch nicht als Nummer. Sie vergleicht, ob zwei Schritte von derselben Person stammen, und vergisst den Rest.'] },
@@ -897,8 +923,8 @@ export const MISSING: Record<string, Missing> = {
       const ofValue = c.items.value ? run(c.items, { measure: 'problem', stat: 'value' }) : NaN
       return [
         de
-          ? r`Sagen lässt sich, wie viele Positionen betroffen sind: ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} haben mindestens ein Problem${ofValue === ofValue ? r`, und auf sie entfallen ${shown(c, 'problem', 'value', [], ofValue)} des Bestellwerts` : ''}.`
-          : r`What can be said is how many items are affected: ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} have at least one problem${ofValue === ofValue ? r`, and they carry ${shown(c, 'problem', 'value', [], ofValue)} of the order value` : ''}.`,
+          ? r`Die Daten zeigen aber, wie viele Positionen betroffen sind: ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} haben mindestens ein Problem${ofValue === ofValue ? r`, und auf sie entfallen ${shown(c, 'problem', 'value', [], ofValue)} des Bestellwerts` : ''}.`
+          : r`What the data does show is how many items are affected: ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} have at least one problem${ofValue === ofValue ? r`, and they carry ${shown(c, 'problem', 'value', [], ofValue)} of the order value` : ''}.`,
       ]
     },
     next: (c) => asks(c.lang, 'value', 'first'),
@@ -913,9 +939,9 @@ export const MISSING: Record<string, Missing> = {
       const d = c.facts?.duties
       return [
         de
-          ? r`Sagen lässt sich, wo eine Person zwei Aufgaben erledigt hat: ${top}. Bei den Lieferanten liegen ${v} vorn.`
-          : r`What can be said is where one person did two jobs: ${top}. By vendor it is ${v}.`,
-        ...(d && !where.length ? [de ? r`Insgesamt sind es ${shown(c, 'duties', 'count')} Positionen und ${c.f.int(d.people)} Personen. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel den Betriebsrat.` : r`In total it is ${shown(c, 'duties', 'count')} items and ${c.f.int(d.people)} people. In Germany, reports on single employees usually need the works council.`] : []),
+          ? r`Die Daten zeigen aber, wo eine Person zwei Aufgaben erledigt hat: ${top}. Bei den Lieferanten liegen ${v} vorn.`
+          : r`What the data does show is where one person did two jobs: ${top}. By vendor it is ${v}.`,
+        ...(d && !where.length ? [de ? r`Insgesamt sind es ${shown(c, 'duties', 'count')} Positionen und ${c.f.int(d.people)} Personen. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel die Zustimmung des Betriebsrats.` : r`In total it is ${shown(c, 'duties', 'count')} items and ${c.f.int(d.people)} people. In Germany, reports on single employees usually need the works council.`] : []),
       ]
     },
     next: (c) => [askMost('duties', 'area', c.lang), ...asks(c.lang, 'duties')],
@@ -923,25 +949,40 @@ export const MISSING: Record<string, Missing> = {
   },
   forecast: {
     what: (c) => [`That would be a forecast, and this data cannot give one: it only holds past orders${period(c).of}.`, `Das wäre eine Prognose, und die geben diese Daten nicht her: Sie enthalten nur vergangene Bestellungen${period(c).of}.`],
-    instead: (c) => [c.lang === 'de' ? r`Zeigen lässt sich, wie es sich Monat für Monat entwickelt hat, und nachzählen, was ohne bestimmte Probleme anders gewesen wäre.` : r`What can be shown is how things developed month by month, and what would have been different without certain problems.`],
+    instead: (c) => [c.lang === 'de' ? r`Die App kann aber zeigen, wie es sich Monat für Monat entwickelt hat, und nachzählen, was ohne bestimmte Probleme anders gewesen wäre.` : r`What the app can show is how things developed month by month, and what would have been different without certain problems.`],
     next: (c) => [...asks(c.lang, 'trend'), askFix('changed', [], c.lang)],
   },
   late: {
     uses: 'order_goods',
     what: ['Whether a delivery was late is not in the data: the promised delivery dates are missing.', 'Ob eine Lieferung zu spät kam, steht nicht in den Daten: Die zugesagten Liefertermine fehlen.'],
-    instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange die Ware braucht: im Median ${shown(c, 'order_goods', 'median', where)} von der Bestellung bis zum Wareneingang${where.length ? ` ${inScope(where, 'de')}` : ''}, bei den langsamsten 10 % ${shown(c, 'order_goods', 'p90', where)} oder mehr.` : r`What can be measured is how long the goods take: ${shown(c, 'order_goods', 'median', where)} from order to goods receipt${where.length ? ` ${inScope(where, 'en')}` : ''} (median), ${shown(c, 'order_goods', 'p90', where)} or more for the slowest 10%.`],
+    instead: (c, where) => [c.lang === 'de' ? r`Die Daten zeigen aber, wie lange die Ware braucht: im Median ${shown(c, 'order_goods', 'median', where)} von der Bestellung bis zum Wareneingang${where.length ? ` ${inScope(where, 'de')}` : ''}, bei den langsamsten 10 % ${shown(c, 'order_goods', 'p90', where)} oder mehr.` : r`What the data does show is how long the goods take: ${shown(c, 'order_goods', 'median', where)} from order to goods receipt${where.length ? ` ${inScope(where, 'en')}` : ''} (median), ${shown(c, 'order_goods', 'p90', where)} or more for the slowest 10%.`],
     next: (c) => asks(c.lang, 'wait', 'waiting'),
   },
   price: {
     uses: 'step:Change Price',
     what: ['Prices, quantities and article names are not in the data, so neither unit prices nor price comparisons are possible.', 'Preise, Mengen und Artikelnamen stehen nicht in den Daten. Stückpreise und Preisvergleiche sind deshalb nicht möglich.'],
-    instead: (c, where) => [c.lang === 'de' ? r`Sagen lässt sich, wie oft ein Preis nach der Bestellung geändert wurde: bei ${shown(c, 'step:Change Price', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).` : r`What can be said is how often a price was changed after ordering: on ${shown(c, 'step:Change Price', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).`],
+    instead: (c, where) => [c.lang === 'de' ? r`Die Daten zeigen aber, wie oft ein Preis nach der Bestellung geändert wurde: bei ${shown(c, 'step:Change Price', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).` : r`What the data does show is how often a price was changed after ordering: on ${shown(c, 'step:Change Price', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).`],
     next: (c) => [askMost('step:Change Price', 'area', c.lang), askMost('step:Change Price', 'vendor', c.lang)],
+  },
+  ahead: {
+    uses: 'prepaid',
+    what: ['An invoice that comes before the goods is normal. It becomes a problem when it is paid before they arrive.', 'Dass eine Rechnung vor der Ware kommt, ist normal. Zum Problem wird es, wenn sie bezahlt wird, bevor die Ware da ist.'],
+    instead: (c, where) => {
+      if (!c.items.checks.includes('prepaid')) return []
+      const worst = where.length ? undefined : concentration(c.items, 'prepaid', 'vendor', 0.5, where).groups[0]
+      const top = worst && worst.hit > 1 ? num(c.f.int(worst.hit), { measure: 'prepaid', stat: 'count', where: [{ by: 'vendor', is: [worst.name] }] }) : undefined
+      return [
+        c.lang === 'de'
+          ? r`Das war bei ${shown(c, 'prepaid', 'count', where)} Positionen so (${shown(c, 'prepaid', 'share', where)})${top ? r`, am häufigsten bei ${worst!.name} (${top})` : ''}. Wie viele Rechnungen nur früher kamen als die Ware, zählt die App nicht.`
+          : r`That happened on ${shown(c, 'prepaid', 'count', where)} items (${shown(c, 'prepaid', 'share', where)})${top ? r`, most often at ${worst!.name} (${top})` : ''}. The app does not count invoices that merely came before the goods.`,
+      ]
+    },
+    next: (c) => [askMost('prepaid', 'vendor', c.lang), askWhy('prepaid', [], c.lang)],
   },
   terms: {
     uses: 'booked_paid',
     what: ['Payment terms and due dates are not in the data, so nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele und Fälligkeiten stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
-    instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What can be measured is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
+    instead: (c, where) => [c.lang === 'de' ? r`Die Daten zeigen aber, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What the data does show is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
     next: (c) => asks(c.lang, 'slowest', 'long'),
   },
   contract: {
@@ -951,7 +992,7 @@ export const MISSING: Record<string, Missing> = {
       if (!c.items.dims.document) return []
       return [
         c.lang === 'de'
-          ? r`Sehen lässt sich nur, was über Rahmenbestellungen lief: ${shown(c, 'items', 'count', framework)} von ${shown(c, 'items', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''}.`
+          ? r`Zu sehen ist nur, was über Rahmenbestellungen lief: ${shown(c, 'items', 'count', framework)} von ${shown(c, 'items', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''}.`
           : r`What can be seen is what was bought on framework orders: ${shown(c, 'items', 'count', framework)} of ${shown(c, 'items', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''}.`,
       ]
     },
@@ -982,14 +1023,14 @@ export const MISSING: Record<string, Missing> = {
     what: ['Places are not in the data: no countries, no plants, no warehouses.', 'Orte stehen nicht in den Daten: keine Länder, keine Werke, keine Lager.'],
     instead: (c) => {
       const n = (by: 'vendor' | 'area') => c.f.int(groups(c.items, by).names.filter((x) => x).length)
-      return [c.lang === 'de' ? r`Aufteilen lässt sich alles nach ${n('vendor')} Lieferanten, ${n('area')} Warengruppen, Art der Position und Monat.` : r`Everything can be split by ${n('vendor')} vendors, ${n('area')} spend areas, type of item and month.`]
+      return [c.lang === 'de' ? r`Aufteilen kann die App alles nach ${n('vendor')} Lieferanten, ${n('area')} Warengruppen, Art der Position und Monat.` : r`The app can split everything by ${n('vendor')} vendors, ${n('area')} spend areas, type of item and month.`]
     },
     next: (c) => [askMost('problem', 'area', c.lang), askMost('problem', 'vendor', c.lang)],
   },
   effort: {
     uses: 'changed',
     what: ['How much working time that takes is not in the data. It records when a step was done, not how long somebody worked on it.', 'Wie viel Arbeitszeit das kostet, steht nicht in den Daten. Sie halten fest, wann ein Schritt erledigt wurde, nicht wie lange jemand daran saß.'],
-    instead: (c, where) => [c.lang === 'de' ? r`Zählen lässt sich, wie oft Arbeit doppelt anfiel: Bei ${shown(c, 'changed', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} wurde nach der Bestellung etwas geändert oder storniert.` : r`What can be counted is how often work was done twice: on ${shown(c, 'changed', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} something was changed or cancelled after ordering.`],
+    instead: (c, where) => [c.lang === 'de' ? r`Die Daten zeigen aber, wie oft Arbeit doppelt anfiel: Bei ${shown(c, 'changed', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} wurde nach der Bestellung etwas geändert oder storniert.` : r`What the data does show is how often work was done twice: on ${shown(c, 'changed', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} something was changed or cancelled after ordering.`],
     next: (c) => [askMost('changed', 'area', c.lang), askFix('changed', [], c.lang)],
   },
   quality: {
@@ -1019,7 +1060,7 @@ export const MISSING: Record<string, Missing> = {
   benchmark: {
     what: ['There is nothing to compare with other companies: the data holds the purchases of one company only.', 'Ein Vergleich mit anderen Unternehmen ist nicht möglich: Die Daten enthalten nur die Einkäufe eines einzigen.'],
     uses: 'problem',
-    instead: (c) => [c.lang === 'de' ? r`Vergleichen lassen sich Lieferanten, Warengruppen und Monate untereinander. Maßstab ist dann der eigene Durchschnitt: ${shown(c, 'problem', 'share')} der Positionen haben ein Problem.` : r`What can be compared are its own vendors, spend areas and months. The yardstick is then the company’s own average: ${shown(c, 'problem', 'share')} of the items have a problem.`],
+    instead: (c) => [c.lang === 'de' ? r`Die App kann aber Lieferanten, Warengruppen und Monate untereinander vergleichen. Maßstab ist dann der eigene Durchschnitt: ${shown(c, 'problem', 'share')} der Positionen haben ein Problem.` : r`What the app can compare are its own vendors, spend areas and months. The yardstick is then the company’s own average: ${shown(c, 'problem', 'share')} of the items have a problem.`],
     next: (c) => [askAverage('problem', c.lang), ...asks(c.lang, 'trend')],
   },
   nobody: {
@@ -1044,13 +1085,11 @@ export const MISSING: Record<string, Missing> = {
     uses: 'changed',
     what: ['I will not state a number that the data does not show.', 'Eine Zahl, die die Daten nicht hergeben, nenne ich nicht.'],
     instead: (c, where, m) => {
-      const w = measureWords(m)
-      const place = where.length ? ` ${inScope(where, c.lang)}` : ''
-      const verb = splitVerb(w.did[1])
+      const also = where.length ? inScope(where, c.lang) : ''
       return [
         c.lang === 'de'
-          ? r`In Wirklichkeit ${verb[0]}${place} ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen${verb[1] ? ` ${verb[1]}` : ''}. Das sind ${shown(c, m, 'share', where)}.`
-          : r`What the data shows${place}: ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items ${say(w.did, 'en')}. That is ${shown(c, m, 'share', where)}.`,
+          ? r`${happened(m, r`${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen`, 'de', { lead: 'In Wirklichkeit', also })}. Das sind ${shown(c, m, 'share', where)}.`
+          : r`${happened(m, r`${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items`, 'en', { lead: 'In fact', also })}. That is ${shown(c, m, 'share', where)}.`,
       ]
     },
     next: (c, where) => [askFix('changed', where, c.lang), ...asks(c.lang, 'first')],

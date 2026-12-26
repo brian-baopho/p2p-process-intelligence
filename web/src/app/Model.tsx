@@ -213,7 +213,7 @@ export function PrivacySheet() {
       <h3>{de ? 'Menschen in den Daten' : 'People in the data'}</h3>
       <p>
         {de
-          ? 'Der öffentliche Datensatz ist anonymisiert. Die App zeigt nie, was eine einzelne Person getan hat, auch nicht in Ihrer eigenen Datei. Solche Auswertungen brauchen in Deutschland in der Regel den Betriebsrat.'
+          ? 'Der öffentliche Datensatz ist anonymisiert. Die App zeigt nie, was eine einzelne Person getan hat, auch nicht in Ihrer eigenen Datei. Solche Auswertungen brauchen in Deutschland in der Regel die Zustimmung des Betriebsrats.'
           : 'The public data set is anonymised. The app never shows what a single person did, not even in your own file. In Germany, such reports usually need the works council.'}
       </p>
       <p className="note">

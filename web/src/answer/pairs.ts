@@ -4,13 +4,13 @@
 
 import { ANY_CHECK, BIT, type Check } from '../data/items.ts'
 import { share } from '../engine/measure.ts'
-import { itemsPhrase, scopeName } from './phrases.ts'
+import { happened, itemsPhrase, scopeName } from './phrases.ts'
 import { barsPicture, maskOf, shown } from './kit.ts'
 import { asks, askWhy } from './questions.ts'
 import { kindsOf } from './causes.ts'
-import { splitVerb, type Piece } from './counts.ts'
+import type { Piece } from './counts.ts'
 import type { Ctx, Step } from './types.ts'
-import { cap, measureWords, say } from './words.ts'
+import { cap, say } from './words.ts'
 import { r, type Rich } from '../text/rich.ts'
 
 /** Short names that also read well inside a sentence. */
@@ -18,7 +18,7 @@ const SHORT: Record<Check, [string, string]> = {
   changed: ['rework', 'Nacharbeit'],
   early: ['invoices before the order', 'Rechnungen vor der Bestellung'],
   duties: ['two jobs in one hand', 'zwei Aufgaben in einer Hand'],
-  prepaid: ['payments before the goods', 'Zahlungen vor der Ware'],
+  prepaid: ['payments before the goods', 'Zahlungen vor dem Wareneingang'],
 }
 
 interface Pair {
@@ -55,12 +55,7 @@ export function pairs(c: Ctx, s: Extract<Step, { kind: 'pairs' }>): Piece {
   if (s.goal === 'sum' || s.goal === 'several') return several(c, s, by, mask)
   const name = (p: Pair) => `${say(SHORT[p.b], lang)} ${de ? 'und' : 'and'} ${say(SHORT[p.a], lang)}`
   const all = (p: Pair) => shown(c, `all:${p.b}+${p.a}`, 'count', where, p.both)
-  const sentence = (p: Pair): Rich => {
-    const did = splitVerb(say(measureWords(p.b).did, 'de'))
-    return de
-      ? r`${all(p)} von ${shown(c, p.a, 'count', where)} ${itemsPhrase([{ check: p.a }], lang, { dative: true })} ${did[0]} auch ${did[1]}`
-      : r`${all(p)} of ${shown(c, p.a, 'count', where)} ${itemsPhrase([{ check: p.a }], lang)} also ${say(measureWords(p.b).did, 'en')}`
-  }
+  const sentence = (p: Pair): Rich => happened(p.b, r`${all(p)} ${de ? 'von' : 'of'} ${shown(c, p.a, 'count', where)} ${itemsPhrase([{ check: p.a }], lang, { dative: true })}`, lang, { also: de ? 'auch' : 'also' })
   const tied = [...list].sort((x, y) => y.tied - x.tied)
   const freed = [...list].sort((x, y) => y.freed - x.freed)
   const top = tied[0]
@@ -150,13 +145,13 @@ function several(c: Ctx, s: Extract<Step, { kind: 'pairs' }>, by: Uint32Array, m
           ? r`${f.int(more)} Positionen haben mehr als eines. In der Gesamtquote von ${shown(c, 'problem', 'share', where)} zählen sie einmal, in den Quoten der einzelnen Probleme jedes Mal.`
           : r`${f.int(more)} items have more than one. They count once in the overall rate of ${shown(c, 'problem', 'share', where)}, but every time in the rates of the single problems.`
         : de
-          ? r`Von den ${n} Positionen mit Problem haben ${f.int(with1[0])} genau eines, ${f.int(with1[1])} zwei und ${f.int(with1[2] + with1[3])} drei oder vier.`
+          ? r`Von den ${n} Positionen mit Problemen haben ${f.int(with1[0])} genau eines, ${f.int(with1[1])} zwei und ${f.int(with1[2] + with1[3])} drei oder vier.`
           : r`Of the ${n} items with a problem, ${f.int(with1[0])} have exactly one, ${f.int(with1[1])} have two and ${f.int(with1[2] + with1[3])} have three or four.`,
       ...(s.goal === 'sum' && early && prepaid
         ? [
             [
               de
-                ? 'Außerdem haben die Quoten verschiedene Grundmengen: Eine Rechnung vor der Bestellung wird an allen Positionen gemessen, zu denen eine Rechnung erwartet wird, eine Zahlung vor der Ware nur an den bezahlten.'
+                ? 'Außerdem haben die Quoten verschiedene Grundmengen: Rechnungen vor der Bestellung misst die App an allen Positionen, für die eine Rechnung erwartet wird, Zahlungen vor dem Wareneingang nur an den bezahlten.'
                 : 'The rates also have different bases: an invoice before the order is measured against all items that expect an invoice, a payment before the goods only against paid ones.',
             ],
           ]

@@ -40,7 +40,7 @@ export const STEPS: Record<string, StepWords> = {
   'SRM: Deleted': step('Shopping cart deleted', 'Einkaufswagen gelöscht', 'a deleted cart', 'einen gelöschten Einkaufswagen', 'deleted carts', 'gelöschte Einkaufswagen'),
   'Create Purchase Order Item': step('Ordered', 'Bestellt', 'an order', 'eine Bestellung', 'orders', 'Bestellungen'),
   'Release Purchase Order': step('Order approved', 'Bestellung freigegeben', 'an approval', 'eine Freigabe', 'order approvals', 'Bestellfreigaben'),
-  'Receive Order Confirmation': step('Vendor confirmed the order', 'Lieferant bestätigt die Bestellung', 'an order confirmation', 'eine Auftragsbestätigung', 'order confirmations', 'Auftragsbestätigungen'),
+  'Receive Order Confirmation': step('Vendor confirmed the order', 'Bestellung vom Lieferanten bestätigt', 'an order confirmation', 'eine Auftragsbestätigung', 'order confirmations', 'Auftragsbestätigungen'),
   'Update Order Confirmation': step('Order confirmation changed', 'Auftragsbestätigung geändert', 'a changed confirmation', 'eine geänderte Auftragsbestätigung', 'changed confirmations', 'geänderte Auftragsbestätigungen'),
   'Change Quantity': step('Quantity changed', 'Menge geändert', 'a quantity change', 'eine Mengenänderung', 'quantity changes', 'Mengenänderungen'),
   'Change Price': step('Price changed', 'Preis geändert', 'a price change', 'eine Preisänderung', 'price changes', 'Preisänderungen'),
@@ -61,12 +61,28 @@ export const STEPS: Record<string, StepWords> = {
   'Vendor creates invoice': step('Vendor dates the invoice', 'Rechnungsdatum des Lieferanten', 'an invoice from the vendor', 'eine Rechnung des Lieferanten', 'vendor invoices', 'Lieferantenrechnungen'),
   'Record Invoice Receipt': step('Invoice booked', 'Rechnung gebucht', 'a booked invoice', 'eine gebuchte Rechnung', 'booked invoices', 'gebuchte Rechnungen'),
   'Record Subsequent Invoice': step('Follow-up invoice booked', 'Nachbelastung gebucht', 'a follow-up invoice', 'eine Nachbelastung', 'follow-up invoices', 'Nachbelastungen'),
-  'Vendor creates debit memo': step('Vendor corrects the invoice', 'Lieferant korrigiert die Rechnung', 'a vendor correction', 'eine Rechnungskorrektur des Lieferanten', 'vendor corrections', 'Rechnungskorrekturen des Lieferanten'),
+  'Vendor creates debit memo': step('Vendor corrects the invoice', 'Rechnung vom Lieferanten korrigiert', 'a vendor correction', 'eine Rechnungskorrektur des Lieferanten', 'vendor corrections', 'Rechnungskorrekturen des Lieferanten'),
   'Cancel Invoice Receipt': step('Invoice cancelled', 'Rechnung storniert', 'a cancelled invoice', 'eine stornierte Rechnung', 'cancelled invoices', 'stornierte Rechnungen'),
   'Cancel Subsequent Invoice': step('Follow-up invoice cancelled', 'Nachbelastung storniert', 'a cancelled follow-up invoice', 'eine stornierte Nachbelastung', 'cancelled follow-up invoices', 'stornierte Nachbelastungen'),
   'Set Payment Block': step('Payment blocked', 'Zahlung gesperrt', 'a new payment block', 'eine neue Zahlsperre', 'new payment blocks', 'neue Zahlsperren'),
   'Remove Payment Block': step('Payment block lifted', 'Zahlsperre aufgehoben', 'a payment block', 'eine Zahlsperre', 'payment blocks', 'Zahlsperren'),
   'Clear Invoice': step('Invoice paid', 'Rechnung bezahlt', 'a payment', 'eine Zahlung', 'payments', 'Zahlungen'),
+}
+/** "einen stornierten Wareneingang" after "mit": "einem stornierten Wareneingang". */
+export const withOne = (one: string): string =>
+  one
+    .replace(/^einen /, 'einem ')
+    .replace(/^den /, 'dem ')
+    .replace(/^ein ([a-zäöüß]+)es /, 'einem $1en ')
+    .replace(/^ein /, 'einem ')
+    .replace(/^eine ([a-zäöüß]+)e /, 'einer $1en ')
+    .replace(/^eine /, 'einer ')
+
+/** Where "had a deletion" would be no way to put it. */
+const STEP_DID: Record<string, { did: Pair; at?: true; cases?: Pair }> = {
+  'Change Price': { did: ['had a price change', 'wurde der Preis geändert'], at: true },
+  'Change Quantity': { did: ['had a quantity change', 'wurde die Menge geändert'], at: true },
+  'Delete Purchase Order Item': { did: ['were deleted', 'wurden gelöscht'], cases: ['deleted items', 'gelöschte Positionen'] },
 }
 const plainStep = (name: string): StepWords => ({ event: [name, name], one: [`the step "${name}"`, `den Schritt „${name}“`], many: [`"${name}"`, `„${name}“`] })
 export const stepWords = (name: string): StepWords => (Object.hasOwn(STEPS, name) ? STEPS[name] : plainStep(name))
@@ -144,8 +160,10 @@ export function valueName(by: DimensionId | 'weekday', name: string, lang: Lang)
 export interface MeasureWords {
   /** Stands alone as a title: "Rework rate". */
   title: Pair
-  /** Follows the items: "… had to be reworked". */
+  /** Follows the items: "… had to be reworked". The German one starts with its verb. */
   did: Pair
+  /** German says some things about the items, not of them: "bei 9.473 Positionen hat eine Person …". */
+  at?: true
   /** The cases in the plural: "reworked items". */
   cases: Pair
   /** As the subject of a sentence, without an article: "rework". */
@@ -166,10 +184,10 @@ const M: Record<string, MeasureWords> = {
     means: ['One item is one line of a purchase order: one article or one service.', 'Eine Position ist eine Zeile einer Bestellung: ein Artikel oder eine Leistung.'],
   },
   problem: {
-    title: ['Items out of line', 'Positionen mit Problem'],
+    title: ['Items out of line', 'Positionen mit Problemen'],
     did: ['had at least one problem', 'hatten mindestens ein Problem'],
-    cases: ['items with a problem', 'Positionen mit Problem'],
-    topic: ['the share of items with a problem', 'der Anteil der Positionen mit Problem'],
+    cases: ['items with a problem', 'Positionen mit Problemen'],
+    topic: ['the share of items with a problem', 'der Anteil der Positionen mit Problemen'],
     of: ['of all items', 'aller Positionen'],
     means: [
       'The item has at least one of four problems. It was reworked, the invoice is older than the order, it was paid before the goods arrived, or one person did two jobs that belong in different hands.',
@@ -200,7 +218,8 @@ const M: Record<string, MeasureWords> = {
   },
   duties: {
     title: ['Two jobs in one hand', 'Zwei Aufgaben in einer Hand'],
-    did: ['had one person do two jobs that belong in different hands', 'hatten eine Person für zwei Aufgaben, die in verschiedene Hände gehören'],
+    did: ['had the same person do two jobs that belong in different hands', 'hat eine Person zwei Aufgaben erledigt, die in verschiedene Hände gehören'],
+    at: true,
     cases: ['items with a segregation of duties conflict', 'Positionen mit fehlender Funktionstrennung'],
     topic: ['missing segregation of duties', 'fehlende Funktionstrennung'],
     of: ['of all items', 'aller Positionen'],
@@ -242,11 +261,12 @@ const M: Record<string, MeasureWords> = {
     cases: ['unpaid items', 'unbezahlte Positionen'],
     topic: ['the share of unpaid items', 'der Anteil unbezahlter Positionen'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
-    means: ['No payment by the time the data ends. Many of them are late orders that were simply not due yet.', 'Keine Zahlung bis zum Ende der Daten. Viele davon sind späte Bestellungen, die einfach noch nicht an der Reihe waren.'],
+    means: ['No payment by the time the data ends. Many of them are recent orders that were simply not due yet.', 'Keine Zahlung bis zum Ende der Daten. Viele davon sind jüngere Bestellungen, deren Zahlung noch aussteht.'],
   },
   blocked: {
     title: ['Payment block', 'Zahlsperre'],
-    did: ['had a payment block', 'hatten eine Zahlsperre'],
+    did: ['had a payment block', 'war die Zahlung gesperrt'],
+    at: true,
     cases: ['items with a payment block', 'Positionen mit Zahlsperre'],
     topic: ['payment blocks', 'Zahlsperren'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
@@ -254,30 +274,30 @@ const M: Record<string, MeasureWords> = {
   },
 }
 
-/** The four pairs of duties. `did` follows the items, `name` stands alone. */
+/** The four pairs of duties. `did` follows the items ("bei … Positionen" in German), `name` stands alone. */
 export const RULES: { name: Pair; did: Pair; cases: Pair; risk: Pair }[] = [
   {
     name: ['Order and receive', 'Bestellen und Ware annehmen'],
-    did: ['were ordered and received by the same person', 'wurden von derselben Person bestellt und angenommen'],
-    cases: ['items ordered and received by the same person', 'Positionen, die dieselbe Person bestellt und angenommen hat'],
+    did: ['were ordered and received by the same person', 'hat dieselbe Person bestellt und den Wareneingang gebucht'],
+    cases: ['items ordered and received by the same person', 'Positionen mit Bestellung und Wareneingang durch dieselbe Person'],
     risk: ['One person could order goods and confirm a delivery that never came.', 'Eine Person könnte Ware bestellen und eine Lieferung bestätigen, die nie ankam.'],
   },
   {
     name: ['Order and approve', 'Bestellen und freigeben'],
-    did: ['were ordered and approved by the same person', 'wurden von derselben Person bestellt und freigegeben'],
-    cases: ['items ordered and approved by the same person', 'Positionen, die dieselbe Person bestellt und freigegeben hat'],
+    did: ['were ordered and approved by the same person', 'hat dieselbe Person bestellt und freigegeben'],
+    cases: ['items ordered and approved by the same person', 'Positionen mit Bestellung und Freigabe durch dieselbe Person'],
     risk: ['One person could approve their own purchase.', 'Eine Person könnte den eigenen Einkauf freigeben.'],
   },
   {
     name: ['Book the invoice and lift its payment block', 'Rechnung buchen und Zahlsperre aufheben'],
-    did: ['had their invoice booked and its payment block lifted by the same person', 'hatten eine Person, die die Rechnung buchte und ihre Zahlsperre aufhob'],
-    cases: ['items with the invoice booked and unblocked by the same person', 'Positionen, deren Rechnung dieselbe Person gebucht und freigegeben hat'],
+    did: ['had their invoice booked and its payment block lifted by the same person', 'hat dieselbe Person die Rechnung gebucht und ihre Zahlsperre aufgehoben'],
+    cases: ['items with the invoice booked and unblocked by the same person', 'Positionen mit Rechnungsbuchung und Freigabe durch dieselbe Person'],
     risk: ['One person could book an invoice and lift the block that stops it.', 'Eine Person könnte eine Rechnung buchen und die Sperre aufheben, die sie stoppt.'],
   },
   {
     name: ['Book the invoice and clear it', 'Rechnung buchen und ausgleichen'],
-    did: ['had their invoice booked and cleared by the same person', 'hatten eine Person, die die Rechnung buchte und ausglich'],
-    cases: ['items with the invoice booked and cleared by the same person', 'Positionen, deren Rechnung dieselbe Person gebucht und ausgeglichen hat'],
+    did: ['had their invoice booked and cleared by the same person', 'hat dieselbe Person die Rechnung gebucht und ausgeglichen'],
+    cases: ['items with the invoice booked and cleared by the same person', 'Positionen mit Rechnungsbuchung und Ausgleich durch dieselbe Person'],
     risk: ['One person could book an invoice and settle it without a second check.', 'Eine Person könnte eine Rechnung buchen und ohne zweite Prüfung ausgleichen.'],
   },
 ]
@@ -288,7 +308,7 @@ export const SPAN_WORDS: Record<SpanId, { title: Pair; from: Pair; means: Pair }
   order_paid: {
     title: ['Order to payment', 'Bestellung bis Zahlung'],
     from: ['from order to payment', 'von der Bestellung bis zur Zahlung'],
-    means: ['Days from creating the order item to clearing its first invoice. Only paid items have this time.', 'Tage vom Anlegen der Bestellposition bis zum Ausgleich der ersten Rechnung. Nur bezahlte Positionen haben diese Zeit.'],
+    means: ['Days from creating the order item to clearing its first invoice. Only paid items have this time.', 'Tage vom Anlegen der Bestellposition bis zum Ausgleich der ersten Rechnung. Messen lässt sich das nur bei bezahlten Positionen.'],
   },
   order_goods: {
     title: ['Order to goods receipt', 'Bestellung bis Wareneingang'],
@@ -323,20 +343,21 @@ export const SPAN_WORDS: Record<SpanId, { title: Pair; from: Pair; means: Pair }
 }
 
 /** Is the topic of a measure plural? "Payment blocks are", but "rework is". */
-export const isMany = (m: Measure): boolean => m === 'early' || m === 'prepaid' || m === 'blocked' || m.startsWith('step:')
+export const isMany = (m: Measure): boolean => m === 'problem' || m === 'early' || m === 'prepaid' || m === 'blocked' || m.startsWith('step:')
 
 export function measureWords(m: Measure): MeasureWords {
   if (Object.hasOwn(M, m)) return M[m]
   if (m.startsWith('rule:')) {
     const rule = RULES[Number(m.slice(5)) - 1]
-    return { title: rule.name, did: rule.did, cases: rule.cases, topic: rule.name, of: M.duties.of, means: rule.risk }
+    return { title: rule.name, did: rule.did, at: true, cases: rule.cases, topic: rule.name, of: M.duties.of, means: rule.risk }
   }
   if (m.startsWith('all:')) {
     const parts = m.slice(4).split('+').map((c) => M[c])
     const both = (k: 0 | 1, and: string) => parts.map((p) => p.topic[k]).join(` ${and} `)
     return {
       title: [both(0, 'and'), both(1, 'und')],
-      did: [`had both ${both(0, 'and')}`, `hatten beides: ${both(1, 'und')}`],
+      did: [`had both ${both(0, 'and')}`, `gab es beides, ${both(1, 'und')}`],
+      at: true,
       cases: ['items with both problems', 'Positionen mit beiden Problemen'],
       topic: [both(0, 'and'), both(1, 'und')],
       of: M.problem.of,
@@ -346,10 +367,12 @@ export function measureWords(m: Measure): MeasureWords {
   if (m.startsWith('step:')) {
     const parts = m.slice(5).split('|').map(stepWords)
     const join = (k: 0 | 1, what: 'one' | 'many', or: string) => parts.map((p) => p[what][k]).join(` ${or} `)
+    const own = parts.length === 1 ? STEP_DID[m.slice(5)] : undefined
     return {
       title: [cap(join(0, 'many', 'or')), cap(join(1, 'many', 'oder'))],
-      did: [`had ${join(0, 'one', 'or')}`, `hatten ${join(1, 'one', 'oder')}`],
-      cases: [`items with ${join(0, 'one', 'or')}`, `Positionen mit ${join(1, 'many', 'oder')}`],
+      did: own?.did ?? [`had ${join(0, 'one', 'or')}`, `gab es ${join(1, 'one', 'oder')}`],
+      at: own ? own.at : true,
+      cases: own?.cases ?? [`items with ${join(0, 'one', 'or')}`, `Positionen mit ${parts.map((p) => withOne(p.one[1])).join(' oder ')}`],
       topic: [join(0, 'many', 'and'), join(1, 'many', 'und')],
       of: M.problem.of,
       means: [`The history of the item contains the step ${m.slice(5).split('|').map((s) => `"${s}"`).join(' or ')}.`, `Der Verlauf der Position enthält den Schritt ${m.slice(5).split('|').map((s) => `„${s}“`).join(' oder ')}.`],
@@ -359,8 +382,21 @@ export function measureWords(m: Measure): MeasureWords {
   return { title: s.title, did: s.from, cases: M.items.cases, topic: s.from, of: M.items.of, means: s.means }
 }
 
+/** What a share is measured against, standing alone: "paid items that need a goods receipt". */
+export const basis = (m: Measure, lang: Lang): string =>
+  say(measureWords(m).of, lang)
+    .replace(/^of (?:all |the )?/, '')
+    .replace(/^(?:der|aller) (bezahlte)n /, '$1 ')
+    .replace(/^(?:der|aller) /, '')
+
 /** "die meisten nachgearbeiteten Positionen": the cases after an article, which bends the adjective in German. */
 export const theCases = (m: Measure, lang: Lang) => say(measureWords(m).cases, lang).replace(/^(\S+e) Positionen$/, '$1n Positionen')
 
+/** German puts the verb second: "mussten nachgearbeitet werden" -> ["mussten", "nachgearbeitet werden"]. */
+export function splitVerb(did: string): [string, string] {
+  const k = did.indexOf(' ')
+  return k < 0 ? [did, ''] : [did.slice(0, k), did.slice(k + 1)]
+}
+
 /** Capital first letter for the start of a sentence; ids such as vendorID_0550 stay as they are. */
-export const cap = (s: string) => (s.startsWith('vendorID') ? s : s.charAt(0).toUpperCase() + s.slice(1))
+export const cap = (s: string) => (/^(?:vendor|company)ID/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1))

@@ -124,7 +124,7 @@ function emptyBase(c: Ctx, m: Check | 'clean' | 'paid' | 'unpaid', where: Filter
       ? ['none of them is paid and needs a goods receipt', 'Keine davon ist bezahlt und braucht einen Wareneingang']
       : m === 'clean'
         ? ['none of them is paid', 'Keine davon ist bezahlt']
-        : ['no invoice is expected for them', 'Zu ihnen wird keine Rechnung erwartet']
+        : ['no invoice is expected for them', 'Für sie wird keine Rechnung erwartet']
   return { what: [`That does not apply to ${itemsPhrase(where, 'en')}: ${why[0]}.`, `Für ${itemsPhrase(where, 'de')} gilt das nicht: ${why[1]}.`] }
 }
 

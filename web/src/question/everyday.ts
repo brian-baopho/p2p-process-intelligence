@@ -134,6 +134,24 @@ const RULES: Rule[] = [
     de: [`warum (?:sollte|sollten|soll|sollen) (?:ich|wir|man|ein unternehmen) ${IHN} (?:einstellen|nehmen|einladen|waehlen)`, `warum (?:gerade |ausgerechnet )?${IHN}`, `(?:ist|sind) ${ER} (?:gut|geeignet|qualifiziert|gut geeignet)`, `passt ${ER} (?:zu uns|zur stelle|ins team)`, `was zeichnet ${IHN} aus`, `was macht ${IHN} (?:besonders|aus)`, `(?:kann|koennen|sollte|sollten|soll) (?:ich|wir|man) ${IHN} (?:einstellen|einladen|anstellen)`, `(?:wuerde|lohnt)(?: sich)? (?:sich )?(?:ein )?(?:gespraech|vorstellungsgespraech|anruf|interview)(?: mit ${IHN})?(?: lohnen)?`, `(?:(?:ist|sind) (?:${ER}|der typ|die person) gut )?(?:also )?(?:wuerde|lohnt)(?: sich)? (?:ein |das )?(?:gespraech|vorstellungsgespraech|interview)(?: mit ${IHN})?(?: lohnen)?(?: oder ist das (?:\\w+ ){0,5}(?:projekt|\\w+projekt|spielerei|hausaufgabe))?`, `was (?:zeigt|sagt|verraet|beweist) ${DAS}(?: mir| uns)? ueber (?:${IHN}|${SEIN} (?:faehigkeiten|koennen|kenntnisse|staerken|arbeitsweise|arbeit))`, `(?:ist|sind) (?:der typ|der kerl|die person|der junge mann|die junge frau) gut`],
   },
   {
+    steps: [about('benefit')],
+    en: [
+      `(?:what|how) (?:would|could|can|does|do|will|might) ${THIS} (?:really |actually )?(?:do|bring|give|offer|help|be good|be useful|contribute|change)(?: (?:for|to|us|me))* ?(?:our |my |the |a |your )?(?:company|firm|business|team|department|purchasing|procurement|us|me)?(?: \\w+)?`,
+      `(?:what|how) (?:would|could|can|will|might) ${HE} (?:really |actually )?(?:do|bring|give|offer|help|contribute|change)(?: (?:for|to|with|in))? (?:us|me|(?:our|my|the|a) (?:company|firm|business|team|department|purchasing|procurement))`,
+      `(?:what|whats)(?: is| s)?(?: in)? (?:it|this|that) (?:in it )?for (?:us|me|our company|my company|our business)`,
+      `(?:what|which) (?:benefit|benefits|value|use|good) (?:does|do|is|are|would) (?:${THIS}|${HE}|it)(?: \\w+){0,5}`,
+      `(?:what do|how do|how would) (?:we|i) (?:get|gain|benefit|profit)(?: (?:from|out of|with) (?:${THIS}|${HIM}|it))?`,
+      `(?:is|would) (?:${THIS}|it) (?:be )?(?:any )?(?:useful|helpful|of (?:any )?use|good) (?:for|to) (?:us|me|our company|my company|our business)`,
+    ],
+    de: [
+      `was (?:bringt|brachte|braechte|nuetzt|nutzt|hilft|haben|hat|bietet)(?: (?:${DAS}|${ER}|uns|mir|wir|ich|man|denn|eigentlich|konkret|ganz|genau|davon|es|das|alles|so))*(?: (?:unserer|unserem|meiner|meinem|unsere|einer|einem|der|dem|fuer|unser|mein))*(?: (?:firma|unternehmen|betrieb|einkauf|abteilung|team))?(?: (?:eigentlich|konkret|davon|genau|wirklich))*`,
+      `(?:wie|was|womit) (?:kann|koennte|koennen|wuerde) (?:${DAS}|${ER})(?: (?:uns|mir|bei uns|fuer uns|konkret|denn))*(?: (?:in |fuer |bei )?(?:unserer|unserem|unsere|unser|meiner|meinem) (?:firma|unternehmen|betrieb|einkauf|abteilung|team))?(?: (?:konkret|denn))* (?:helfen|nuetzen|bringen|machen|tun|leisten|bieten)`,
+      `was (?:habe|haben|haette|haetten) (?:ich|wir|man)(?: \\w+)? davon(?: \\w+)?`,
+      `(?:wozu|wofuer) (?:ist|braucht man|brauchen wir|soll) (?:${DAS})(?: (?:gut|nuetzlich|da))?`,
+      `welchen (?:nutzen|vorteil|mehrwert) (?:hat|bringt|haben|haette|braechte)(?: \\w+){0,6}`,
+    ],
+  },
+  {
     steps: [about('cv')],
     en: [`(?:(?:can|could|may) i (?:see|get|have|download|read) |do you have |is there |where is |show me |send me )?(?:a |an |any )?(?:${HIS} )?(?:cv|resume|curriculum vitae)(?: please| somewhere)?`],
     de: [`(?:(?:kann|koennte|darf) ich |gibt es |hast du |haben sie |wo ist |wo finde ich |zeig mir |schick mir )?(?:einen |auch einen )?(?:${SEIN} )?(?:lebenslauf|cv)(?: (?:sehen|haben|bekommen|herunterladen|lesen|ansehen))?`],

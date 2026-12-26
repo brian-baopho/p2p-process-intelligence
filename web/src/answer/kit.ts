@@ -10,7 +10,8 @@ import { barsScene, fieldScene, lineScene, oneInk, type Bar } from '../stage/pic
 import { format, type Lang } from '../text/format.ts'
 import { num, r, type Num, type Rich } from '../text/rich.ts'
 import type { Ctx, Label, PictureSpec } from './types.ts'
-import { measureWords, say } from './words.ts'
+import { happened, inScope, itemsPhrase } from './phrases.ts'
+import { cap, measureWords, say } from './words.ts'
 
 export const context = (items: Items, sketch: Sketch, facts: CompanyFacts | undefined, lang: Lang): Ctx => ({ items, sketch, facts, lang, f: format[lang] })
 
@@ -21,6 +22,9 @@ export function shown(c: Ctx, measure: Measure, stat: Stat, where: Filter = [], 
   const text = stat === 'share' || stat === 'value' ? c.f.pct(v) : stat === 'count' || stat === 'base' ? c.f.int(v) : c.f.days(v)
   return num(text, q)
 }
+
+/** "a, b and c", for texts that carry numbers. */
+export const joinRich = (parts: Rich[], c: Ctx, last = c.lang === 'de' ? ' und ' : ' and '): Rich => parts.flatMap((x, k) => [...(k ? [k === parts.length - 1 ? last : ', '] : []), ...x])
 
 /** German says "von 79 Tagen" and "nach 51 Tagen": some words ask for the dative. */
 export const tagen = (days: string) => days.replace(/Tage$/, 'Tagen')
@@ -37,6 +41,15 @@ export function verdict(value: number, usual: number, lang: Ctx['lang']): string
   if (k >= 0.96) return de ? 'praktisch gleich' : 'about the same as'
   if (k >= 0.62) return de ? 'unter' : 'below'
   return de ? 'deutlich unter' : 'far below'
+}
+
+/** "In Packaging 15.8% of the items had to be reworked", as a sentence without its full stop. */
+export function shareInside(c: Ctx, m: ShareId, where: Filter): Rich {
+  const here = inScope(where, c.lang)
+  const part = shown(c, m, 'share', where)
+  if (c.lang !== 'de') return happened(m, r`${part} of ${itemsPhrase(where, 'en')}`, 'en')
+  // "Bei Dienstleistungspositionen … der Positionen" would say the same thing twice.
+  return /positionen/i.test(here) ? happened(m, r`${part} der ${itemsPhrase(where, 'de', { dative: true })}`, 'de') : happened(m, r`${part} der Positionen`, 'de', { lead: cap(here) })
 }
 
 export const isVendor = (c: Condition): c is Extract<Condition, { by: unknown }> => 'by' in c && c.by === 'vendor'

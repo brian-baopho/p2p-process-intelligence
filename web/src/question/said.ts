@@ -4,7 +4,7 @@
 import type { Measure } from '../engine/query.ts'
 import type { Name } from './names.ts'
 import { findNumbers, type Amounts } from './names.ts'
-import { DEFINE, FLAGS, GROUPS, MEASURES, PHRASES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
+import { AHEAD, DEFINE, FLAGS, GROUPS, MEASURES, PHRASES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
 
 export interface Said {
   measures: { m: Measure; at: number; /** "not reworked" */ not?: boolean }[]
@@ -103,6 +103,7 @@ export function read(clause: string, names: Name[]): Said {
       if (!out.measures.some((x) => x.m === m)) out.measures.push({ m, at, not: not || / (?:not|nicht|never|nie) /.test(` ${words} `) })
     })
   }
+  if (!out.measures.some((x) => x.m === 'early' || x.m === 'prepaid')) take(AHEAD, () => void out.beyond.push('ahead'))
   // "Should we fix rework or early invoices first?" has the measures in the middle.
   if (/ (?:should|shall) (?:we|i|you|they) .* first /.test(clause)) out.flags.set('first', 0)
   // "If you could only fix one thing"
