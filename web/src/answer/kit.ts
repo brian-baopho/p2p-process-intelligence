@@ -1,15 +1,18 @@
 // Small tools shared by all answers: numbers that carry their query, comparisons in words, and
 // the standard pictures.
 
-import { ANY_CHECK, BIT, CHECKS, type Check, type Items } from '../data/items.ts'
+import { ANY_CHECK, BIT, CHECKS, type Check, type CompanyFacts, type Items, type Sketch } from '../data/items.ts'
 import { INK } from '../crowd/formation.ts'
 import { property, rate, share, type Groups, type ShareId } from '../engine/measure.ts'
 import { isShare, run, type Measure, type Query, type Stat } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
 import { barsScene, fieldScene, lineScene, type Bar } from '../stage/pictures.ts'
+import { format, type Lang } from '../text/format.ts'
 import { num, r, type Num, type Rich } from '../text/rich.ts'
 import type { Ctx, Label, PictureSpec } from './types.ts'
 import { measureWords, say } from './words.ts'
+
+export const context = (items: Items, sketch: Sketch, facts: CompanyFacts | undefined, lang: Lang): Ctx => ({ items, sketch, facts, lang, f: format[lang] })
 
 /** A number together with the query behind it. */
 export function shown(c: Ctx, measure: Measure, stat: Stat, where: Filter = [], value?: number): Num {

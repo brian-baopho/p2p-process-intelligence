@@ -1,5 +1,7 @@
-// The top line: what this is, who made it, and the way to reach them.
+// The top line: what this is, who made it, and the way to reach them. Name and contact are links,
+// so they work even before the code has arrived.
 
+import type { MouseEvent } from 'react'
 import { AUTHOR } from '../author.ts'
 import { ui } from '../text/ui.ts'
 import { Moon, Sun } from './icons.tsx'
@@ -10,6 +12,11 @@ export function Header() {
   const { lang, theme, data } = useApp()
   const other = lang === 'de' ? 'en' : 'de'
   const own = data?.items.source === 'file' ? data.items.title : ''
+  const author = (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    store.open({ kind: 'author' })
+  }
   return (
     <header className="top">
       <p className="brand">
@@ -26,9 +33,9 @@ export function Header() {
             <a href="#" onClick={(e) => (e.preventDefault(), store.set({ playing: false }), store.go('line'))}>
               P2P Process Intelligence
             </a>
-            <button type="button" className="plain" onClick={() => store.open({ kind: 'author' })}>
+            <a href="#author" className="plain" onClick={author}>
               {ui('by', lang)} {AUTHOR.name}
-            </button>
+            </a>
           </>
         )}
       </p>
@@ -39,12 +46,14 @@ export function Header() {
             {other.toUpperCase()}
           </span>
         </button>
-        <button type="button" className="icon" aria-label={ui(theme === 'dark' ? 'toLight' : 'toDark', lang)} title={ui(theme === 'dark' ? 'toLight' : 'toDark', lang)} onClick={() => store.setTheme(theme === 'dark' ? 'light' : 'dark')}>
-          {theme === 'dark' ? <Sun /> : <Moon />}
+        {/* The style sheet shows the sign that fits, because the finished page does not know the theme yet. */}
+        <button type="button" className="icon theme" aria-label={ui('colours', lang)} title={ui('colours', lang)} onClick={() => store.setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          <Sun />
+          <Moon />
         </button>
-        <button type="button" className="solid" onClick={() => store.open({ kind: 'author' })}>
+        <a href="#author" className="solid" onClick={author}>
           {ui('contact', lang)}
-        </button>
+        </a>
       </nav>
     </header>
   )

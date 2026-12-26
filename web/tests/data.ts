@@ -7,7 +7,7 @@ export const file = (path: string): ArrayBuffer => {
   const b = readFileSync(new URL(path, import.meta.url))
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
 }
-const pack = (name: string) => file(`../public/data/${name}.bin`)
+const pack = (name: string) => file(`../src/pack/${name}.bin`)
 
 export const company = readCore(pack('core'))
 addPaths(company.items, pack('paths'))

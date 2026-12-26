@@ -34,7 +34,7 @@ import numpy as np
 
 from p2p.paths import ROOT, reports_dir, warehouse_path
 
-WEB_PACK = ROOT / "web" / "public" / "data"
+WEB_PACK = ROOT / "web" / "src" / "pack"
 MAGIC = b"P2PK"
 FILES = ("core", "paths", "times", "values", "steps")
 

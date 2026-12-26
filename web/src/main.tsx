@@ -1,4 +1,5 @@
-import { createRoot } from 'react-dom/client'
+import { useEffect } from 'react'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './app/App.tsx'
 import { read } from './app/links.ts'
 import { modelState, Store, StoreContext } from './app/store.ts'
@@ -6,32 +7,35 @@ import type { Theme } from './crowd/palette.ts'
 import type { Lang } from './text/format.ts'
 import './app/app.css'
 
-const saved = (key: string) => {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function language(): Lang {
-  const asked = new URLSearchParams(location.search).get('lang') ?? saved('p2p-lang') ?? navigator.language
-  return asked.toLowerCase().startsWith('de') ? 'de' : 'en'
-}
-
-const lang = language()
+const html = document.documentElement
+// index.html has already worked out the language, because the finished page must not flash up in
+// the wrong one.
+const lang: Lang = html.dataset.lang === 'de' ? 'de' : 'en'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const target = read(location.hash, lang)
 const first = 'scene' in target && target.scene === 'line' && !target.file
-const store = new Store({ lang, theme: (document.documentElement.dataset.theme as Theme) ?? 'light', moving: !calm, playing: first && !calm, ai: modelState() })
+const store = new Store({ lang, theme: html.dataset.theme as Theme, moving: !calm, playing: first && !calm, ai: modelState() })
 if (!first && 'scene' in target) store.state.show = { kind: 'scene', id: target.scene }
-void store.start(first ? undefined : target)
 addEventListener('popstate', () => store.visit())
 addEventListener('hashchange', () => store.visit())
 if (import.meta.env.DEV) Object.assign(window, { store })
 
-createRoot(document.getElementById('root')!).render(
+/** Data may only arrive once React has taken over the page. */
+function Start() {
+  useEffect(() => {
+    delete html.dataset.wait
+    void store.start(first ? undefined : target)
+  }, [])
+  return null
+}
+
+const root = document.getElementById('root')!
+const app = (
   <StoreContext value={store}>
     <App />
-  </StoreContext>,
+    <Start />
+  </StoreContext>
 )
+// The build puts the first screen into the page. If that is the one to show, React keeps it.
+if (root.firstElementChild && html.lang === lang && first && !calm) hydrateRoot(root, app)
+else createRoot(root).render(app)

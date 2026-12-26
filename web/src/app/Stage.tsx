@@ -8,7 +8,6 @@ import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
 import { INK } from '../crowd/formation.ts'
 import { ANY_CHECK } from '../data/items.ts'
 import type { Anchor, Picture, Room } from '../stage/pictures.ts'
-import { ItemHint } from './Item.tsx'
 import { RichText } from './Rich.tsx'
 import { useApp, useStore } from './store.ts'
 
@@ -24,7 +23,7 @@ let last = 0
 const idOf = (o: object) => ids.get(o) ?? (ids.set(o, ++last), last)
 
 const PHONE = 760
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Colour of a label's dot; the CSS variables hold the same inks as the palette of the crowd. */
 export const inkVar = (ink: number): string => {
@@ -51,7 +50,7 @@ export function Stage({ picture, intro, swift, hole, onOut }: {
   onOut?(): void
 }) {
   const store = useStore()
-  const { data, theme, moving, marked } = useApp()
+  const { data, theme, moving, marked, later } = useApp()
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const crowd = useRef<CrowdView | null>(null)
@@ -205,7 +204,7 @@ export function Stage({ picture, intro, swift, hole, onOut }: {
           })}
         </div>
       )}
-      {hint && marked < 0 && room && <ItemHint {...hint} width={room.width} />}
+      {hint && later && marked < 0 && room && <later.ItemHint {...hint} width={room.width} />}
     </div>
   )
 }

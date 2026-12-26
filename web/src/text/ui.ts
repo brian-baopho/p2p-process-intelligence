@@ -6,8 +6,7 @@ type Pair = [string, string]
 export const UI = {
   by: ['by', 'von'],
   contact: ['Contact', 'Kontakt'],
-  toDark: ['Switch to dark colours', 'Dunkle Farben'],
-  toLight: ['Switch to light colours', 'Helle Farben'],
+  colours: ['Switch between light and dark', 'Zwischen Hell und Dunkel wechseln'],
   otherLanguage: ['Deutsch', 'English'],
   skip: ['Skip to the question field', 'Zum Fragefeld springen'],
 
@@ -21,6 +20,9 @@ export const UI = {
   send: ['Send the question', 'Frage absenden'],
   own: ['Use your own file', 'Eigene Datei öffnen'],
   ownShort: ['Your own file', 'Eigene Datei'],
+  failed: ['Something could not be loaded. Please reload the page.', 'Etwas konnte nicht geladen werden. Bitte laden Sie die Seite neu.'],
+  drop: ['Drop it here', 'Hier loslassen'],
+  stays: ['The file stays on this device.', 'Die Datei bleibt auf diesem Gerät.'],
   leave: ['Back to the public data', 'Zurück zu den öffentlichen Daten'],
   leaveShort: ['Close the file', 'Datei schließen'],
   howRead: ['How the file was read', 'So wurde die Datei gelesen'],

@@ -1,10 +1,8 @@
 // From a plan to an answer. A question can have several parts; each part becomes its own piece
 // with its own picture, told one after the other.
 
-import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import { isSpan, partsFor, type Part } from '../engine/query.ts'
 import type { Condition, Filter } from '../engine/select.ts'
-import { format, type Lang } from '../text/format.ts'
 import { cannot } from './cannot.ts'
 import { first, fix, gap, why } from './causes.ts'
 import { compare, count, half, profile, rank, type Piece } from './counts.ts'
@@ -24,7 +22,7 @@ export interface Told {
   winner?: Piece['winner']
 }
 
-export const context = (items: Items, sketch: Sketch, facts: CompanyFacts | undefined, lang: Lang): Ctx => ({ items, sketch, facts, lang, f: format[lang] })
+export { context } from './kit.ts'
 
 export function make(c: Ctx, s: Step): Piece {
   const gap1 = cannot(c, s)

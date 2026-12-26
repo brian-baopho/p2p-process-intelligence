@@ -7,7 +7,7 @@ import type { Plan, Step } from '../answer/types.ts'
 import { inScope } from '../answer/phrases.ts'
 import { cap, measureWords, say, type Pair } from '../answer/words.ts'
 import type { Filter } from '../engine/select.ts'
-import { SCENES, type SceneId } from '../story/scenes.ts'
+import { SCENES, type SceneId } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
 
 export type Target =

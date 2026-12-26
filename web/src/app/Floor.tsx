@@ -3,10 +3,9 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { asks, openQuestion } from '../answer/questions.ts'
-import { TABS } from '../story/scenes.ts'
+import { TABS } from '../story/opening.ts'
 import { ui } from '../text/ui.ts'
 import { Clip, Pause, Play, Send } from './icons.tsx'
-import { MayI } from './Model.tsx'
 import { RichText } from './Rich.tsx'
 import { useApp, useStore, type Told } from './store.ts'
 
@@ -73,7 +72,7 @@ function useSettled(text: string, ms: number): string {
 
 export function Floor({ told, typed, ms }: { told: Told | null; typed: string; ms: number }) {
   const store = useStore()
-  const { lang, data, have, ai, pending } = useApp()
+  const { lang, data, have, later, ai, pending } = useApp()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -82,7 +81,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
   const small = useSmall()
   const slow = useDeferredValue(text)
   const settled = useSettled(text, 500)
-  const peek = useMemo(() => (open ? store.peek(slow) : null), [slow, open, have, data, lang, store])
+  const peek = useMemo(() => (open ? store.peek(slow) : null), [slow, open, have, data, later, lang, store])
 
   // The picture on phones and in split view ends where the floor begins.
   useEffect(() => {
@@ -119,8 +118,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
 
   const send = (e?: FormEvent) => {
     e?.preventDefault()
-    if (!text.trim() || !data) return
-    ask(text)
+    if (text.trim()) ask(text)
   }
   /** A question that may not leave the device yet stays in the field until the visitor has decided. */
   const ask = (question: string) => {
@@ -146,9 +144,9 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
 
   return (
     <footer className="floor" ref={box} data-open={open || undefined}>
-      {pending ? (
+      {pending && later ? (
         <div className="panel">
-          <MayI done={leave} />
+          <later.MayI done={leave} />
         </div>
       ) : open && (
         <div className="panel" onPointerDown={(e) => e.preventDefault()}>

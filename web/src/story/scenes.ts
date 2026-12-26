@@ -7,72 +7,15 @@ import { first, guessFor, levers, leverSummary, waiting } from '../answer/causes
 import { kindsOf } from '../answer/causes.ts'
 import { linePicture, shown } from '../answer/kit.ts'
 import { askMost, askWhy, asks } from '../answer/questions.ts'
-import type { Answer, Ctx, Label } from '../answer/types.ts'
+import type { Ctx, Label } from '../answer/types.ts'
 import { valueName } from '../answer/words.ts'
 import { rate, groups, share, shareBy, span } from '../engine/measure.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
 import { drivers, outliers, standing } from '../engine/why.ts'
 import { mapScene, wordScene, type Block } from '../stage/pictures.ts'
-import { format, oneIn, type Lang } from '../text/format.ts'
 import { r, type Rich } from '../text/rich.ts'
-
-export const SCENES = ['line', 'where', 'why', 'fix', 'author'] as const
-export type SceneId = (typeof SCENES)[number]
-
-export interface Scene extends Answer {
-  id: SceneId
-  /** The question the app asks itself before this scene. */
-  question?: string
-  /** Wide pictures stand under the text, tall texts stand beside the picture. */
-  layout: 'wide' | 'split'
-}
-
-export const TABS: Record<SceneId, [string, string]> = {
-  line: ['What happens', 'Was passiert'],
-  where: ['Where', 'Wo'],
-  why: ['Why', 'Warum'],
-  fix: ['What to do', 'Was tun'],
-  author: ['Who made this', 'Wer das gemacht hat'],
-}
-
-/** Totals of the public data for the very first paint, before any data has arrived. */
-export const FIRST = { items: 251_646, problems: 51_696 }
-
-const TH = ['', '', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte', 'achte', 'neunte', 'zehnte']
-
-/** The two sentences everything else follows from: the plan, and what became of it. */
-export function opening(lang: Lang, n: number, problems: number, file?: string, checked = true): { plan: string; reality: string; key: string } {
-  const f = format[lang]
-  const k = oneIn(problems / n)
-  if (lang === 'de')
-    return {
-      plan: 'Auf dem Papier läuft jeder Einkauf in gerader Linie.',
-      reality: !checked
-        ? 'Ob das hier stimmt, zeigt diese Datei nicht.'
-        : !problems
-        ? 'Und hier läuft es wirklich so.'
-        : k && k <= 10
-          ? `In Wirklichkeit tanzt jeder ${TH[k]} aus der Reihe.`
-          : `In Wirklichkeit tanzen ${f.pct(problems / n, 0)} aus der Reihe.`,
-      key: file
-        ? `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen aus ${file}.${problems ? ' Die Farbe zeigt, warum sie ausschert.' : ''}`
-        : `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen eines Farbenherstellers. Die Farbe zeigt, warum sie ausschert.`,
-    }
-  return {
-    plan: 'On paper, every purchase runs in a straight line.',
-    reality: !checked ? 'Whether that is true here, this file does not show.' : !problems ? 'And here it really does.' : k && k <= 12 ? `In reality, one in ${f.word(k)} steps out of line.` : `In reality, ${f.pct(problems / n, 0)} step out of line.`,
-    key: file
-      ? `Each dot is one of ${f.int(n)} ordered items in ${file}.${problems ? ' The colour shows why it left the line.' : ''}`
-      : `Each dot is one of ${f.int(n)} items that a paint company ordered. The colour shows why it left the line.`,
-  }
-}
-
-function line(c: Ctx): Scene {
-  const { items, lang } = c
-  const o = opening(lang, items.n, share(items, 'problem').hit, items.source === 'file' ? items.title : undefined, items.checks.length > 0)
-  return { id: 'line', layout: 'wide', headline: [`${o.plan}\n${o.reality}`], body: [[o.key]], picture: linePicture(c), next: [] }
-}
+import { line, type Scene, type SceneId } from './opening.ts'
 
 /** A map of the company; the block where most goes wrong stands out by its colour. */
 function where(c: Ctx): Scene | null {

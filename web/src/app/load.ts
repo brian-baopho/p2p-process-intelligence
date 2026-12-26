@@ -3,12 +3,19 @@
 
 import { addPaths, addSteps, addTimes, addValues, readCore, type Company, type Items } from '../data/items.ts'
 import type { Part } from '../engine/query.ts'
+import core from '../pack/core.bin?url'
+import paths from '../pack/paths.bin?url'
+import steps from '../pack/steps.bin?url'
+import times from '../pack/times.bin?url'
+import values from '../pack/values.bin?url'
 
+/** The names carry a fingerprint of the content, so old code never meets new data. */
+const URLS: Record<Part | 'core', string> = { core, paths, times, values, steps }
 const ADD: Record<Part, (items: Items, b: ArrayBuffer) => void> = { paths: addPaths, times: addTimes, values: addValues, steps: addSteps }
 
-async function fetchPack(name: string, tries = 2): Promise<ArrayBuffer> {
+async function fetchPack(name: Part | 'core', tries = 2): Promise<ArrayBuffer> {
   try {
-    const res = await fetch(`./data/${name}.bin`)
+    const res = await fetch(URLS[name])
     if (!res.ok) throw new Error(`${name}: ${res.status}`)
     return await res.arrayBuffer()
   } catch (e) {

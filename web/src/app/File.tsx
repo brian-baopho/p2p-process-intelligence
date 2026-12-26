@@ -6,6 +6,7 @@ import { FileError, type Answers, type ColumnMap, type Field, type FileKind, typ
 import { askColumn, COLUMNS, errorText, fieldName, kindName, KINDS, noteText, SAMPLES, type Trouble } from '../text/file.ts'
 import type { Lang } from '../text/format.ts'
 import { format } from '../text/format.ts'
+import { ui } from '../text/ui.ts'
 import { Sheet } from './Sheet.tsx'
 import { useApp, useStore } from './store.ts'
 
@@ -38,8 +39,6 @@ const TEXT = {
     none: 'not in this file',
     again: 'Read again',
     back: 'Back to the public data',
-    drop: 'Drop it here',
-    stays: 'The file stays on this device.',
   },
   de: {
     title: 'Ihre eigene Datei',
@@ -62,8 +61,6 @@ const TEXT = {
     none: 'steht nicht in der Datei',
     again: 'Neu einlesen',
     back: 'Zurück zu den öffentlichen Daten',
-    drop: 'Hier loslassen',
-    stays: 'Die Datei bleibt auf diesem Gerät.',
   },
 }
 
@@ -175,7 +172,7 @@ export function FileSheet({ files }: { files?: File[] }) {
             {t.reading}: {work.name}
           </p>
           <progress value={work.share} max={1} aria-label={t.reading} />
-          <p className="note">{t.stays}</p>
+          <p className="note">{ui('stays', lang)}</p>
         </div>
       ) : work.at === 'asking' ? (
         <Questions key={work.opened.inspection.name} opened={work.opened} lang={lang} onDone={(a) => void finish(work.opened, a)} />
@@ -354,64 +351,4 @@ function Columns({ opened, answers, lang, open, onDone }: { opened: Opened; answ
       </form>
     </details>
   )
-}
-
-/** Files may be dropped anywhere, and a table copied in Excel can simply be pasted. */
-export function Drop() {
-  const store = useStore()
-  const { lang } = useApp()
-  const [over, setOver] = useState(false)
-  useEffect(() => {
-    let depth = 0
-    const has = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files')
-    const enter = (e: DragEvent) => {
-      if (!has(e)) return
-      e.preventDefault()
-      depth++
-      setOver(true)
-    }
-    const move = (e: DragEvent) => has(e) && e.preventDefault()
-    const leave = (e: DragEvent) => {
-      if (has(e) && --depth <= 0) setOver(false)
-    }
-    const drop = (e: DragEvent) => {
-      if (!has(e)) return
-      e.preventDefault()
-      depth = 0
-      setOver(false)
-      const files = [...(e.dataTransfer?.files ?? [])]
-      if (files.length) store.open({ kind: 'file', files })
-    }
-    const paste = (e: ClipboardEvent) => {
-      const files = [...(e.clipboardData?.files ?? [])].filter((x) => !x.type.startsWith('image/'))
-      const text = e.clipboardData?.getData('text/plain') ?? ''
-      // A table: at least three rows, all with the same number of tabs.
-      const rows = text.trimEnd().split(/\r?\n/)
-      const wide = rows[0].split('\t').length
-      const table = rows.length >= 3 && wide >= 3 && rows.slice(0, 20).every((x) => x.split('\t').length === wide)
-      if (!files.length && !table) return
-      e.preventDefault()
-      store.open({ kind: 'file', files: files.length ? files : [new File([text], lang === 'de' ? 'Eingefügte Tabelle' : 'Pasted table', { type: 'text/tab-separated-values' })] })
-    }
-    addEventListener('dragenter', enter)
-    addEventListener('dragover', move)
-    addEventListener('dragleave', leave)
-    addEventListener('drop', drop)
-    addEventListener('paste', paste)
-    return () => {
-      removeEventListener('dragenter', enter)
-      removeEventListener('dragover', move)
-      removeEventListener('dragleave', leave)
-      removeEventListener('drop', drop)
-      removeEventListener('paste', paste)
-    }
-  }, [store, lang])
-  return over ? (
-    <div className="drop" aria-hidden="true">
-      <p>
-        <b>{TEXT[lang].drop}</b>
-        {TEXT[lang].stays}
-      </p>
-    </div>
-  ) : null
 }

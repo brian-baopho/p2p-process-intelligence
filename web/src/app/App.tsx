@@ -4,28 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
-import { FIRST } from '../story/scenes.ts'
+import { FIRST } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
 import { ui } from '../text/ui.ts'
 import { AUTHOR } from '../author.ts'
-import { AuthorCard } from './Author.tsx'
-import { gapsText } from '../text/file.ts'
-import { Opening, Part } from './Answer.tsx'
+import { Drop } from './Drop.tsx'
 import { Floor } from './Floor.tsx'
-import { Drop, FileSheet } from './File.tsx'
 import { Header } from './Header.tsx'
-import { ItemCard } from './Item.tsx'
-import { AskModel, Doubts, PrivacySheet, Reading, Said } from './Model.tsx'
-import { NumberSheet } from './Number.tsx'
+import { Opening } from './Opening.tsx'
 import { Ask, RichText } from './Rich.tsx'
-import { Sheet } from './Sheet.tsx'
 import { Stage } from './Stage.tsx'
 import { useStory } from './story.ts'
 import { useApp, useStore, type Asked } from './store.ts'
 
 export function App() {
   const store = useStore()
-  const { lang, theme, data, show, playing, moving, sheet, part, marked, failed, thought } = useApp()
+  const { lang, theme, data, show, playing, moving, sheet, part, marked, failed, thought, later } = useApp()
   const c = store.ctx()
   const told = store.told()
   const { typed, ms } = useStory(told)
@@ -95,7 +89,7 @@ export function App() {
       <Header />
       <main data-id={id}>
         {scene === 'line' ? (
-          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={gapsText(data?.notes ?? [], lang)} out={out} />
+          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={later && data?.notes ? later.gapsText(data.notes, lang) : ''} out={out} />
         ) : told?.layout === 'wide' ? (
           <div className="head" key={`${id}:head`}>
             <h1>
@@ -104,9 +98,9 @@ export function App() {
           </div>
         ) : null}
         <Stage picture={picture} intro={scene === 'line' && !file ? calm : null} swift={switched} hole={hole} onOut={() => setOut(true)} />
-        {reads && asked ? (
-          <Reading question={asked.question} lang={asked.lang} />
-        ) : !told ? (
+        {reads && asked && later ? (
+          <later.Reading question={asked.question} lang={asked.lang} />
+        ) : !told || !later ? (
           scene !== 'line' && <p className="wait">{ui(data ? 'thinking' : 'loading', lang)}</p>
         ) : (
           scene !== 'line' && (
@@ -117,11 +111,11 @@ export function App() {
                   {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {told.reading}
                 </p>
               )}
-              {asked && <Doubts show={asked} thought={thought} known={!clueless} />}
-              {onTop && <Said thought={said} lang={told.c.lang} evidence={!letter} />}
+              {asked && <later.Doubts show={asked} thought={thought} known={!clueless} />}
+              {onTop && <later.Said thought={said} lang={told.c.lang} evidence={!letter} />}
               {!(onTop && letter) &&
                 told.parts.map((a, k) => (
-                  <Part
+                  <later.Part
                     key={k}
                     a={a}
                     c={told.c}
@@ -133,25 +127,25 @@ export function App() {
                     onSeen={told.parts.length > 1 ? () => store.state.part !== k && store.set({ part: k }) : undefined}
                   />
                 ))}
-              {clueless && asked && store.canAskModel() && <AskModel lang={asked.lang} />}
-              {said && !onTop && <Said thought={said} lang={told.c.lang} evidence />}
+              {clueless && asked && store.canAskModel() && <later.AskModel lang={asked.lang} />}
+              {said && !onTop && <later.Said thought={said} lang={told.c.lang} evidence />}
               {asked && <Next asked={asked} questions={told.parts[told.parts.length - 1].next.slice(0, 4)} lang={told.c.lang} explain={!thought || (thought.reply === 'numbers' && !thought.trouble)} />}
             </div>
           )
         )}
       </main>
       <div className="hole" ref={hole} />
-      {marked >= 0 && c && <ItemCard i={marked} />}
+      {marked >= 0 && c && later && <later.ItemCard i={marked} />}
       <Floor told={told} typed={typed} ms={ms} />
-      {failed && !data && <p role="alert">{lang === 'de' ? 'Die Daten konnten nicht geladen werden. Bitte laden Sie die Seite neu.' : 'The data could not be loaded. Please reload the page.'}</p>}
+      {failed && <p role="alert">{ui('failed', lang)}</p>}
       <Drop />
-      {sheet?.kind === 'file' && <FileSheet files={sheet.files} />}
-      {sheet?.kind === 'number' && c && <NumberSheet text={sheet.text} query={sheet.query} />}
-      {sheet?.kind === 'privacy' && <PrivacySheet />}
-      {sheet?.kind === 'author' && (
-        <Sheet title={AUTHOR.name}>
-          <AuthorCard lang={lang} full />
-        </Sheet>
+      {later && sheet?.kind === 'file' && <later.FileSheet files={sheet.files} />}
+      {later && sheet?.kind === 'number' && c && <later.NumberSheet text={sheet.text} query={sheet.query} />}
+      {later && sheet?.kind === 'privacy' && <later.PrivacySheet />}
+      {later && sheet?.kind === 'author' && (
+        <later.Sheet title={AUTHOR.name}>
+          <later.AuthorCard lang={lang} full />
+        </later.Sheet>
       )}
     </div>
   )

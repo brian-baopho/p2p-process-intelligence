@@ -123,6 +123,9 @@ svg {
   display: block;
 }
 .solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 40px;
   padding: 0 18px;
   border-radius: 20px;
@@ -130,6 +133,7 @@ svg {
   color: var(--paper);
   font-size: 15px;
   font-weight: 600;
+  text-decoration: none;
 }
 .plain {
   font-size: 15px;
@@ -151,6 +155,10 @@ svg {
 }
 .icon:hover {
   background: var(--wash);
+}
+[data-theme='dark'] .theme svg:last-child,
+:not([data-theme='dark']) > body .theme svg:first-child {
+  display: none;
 }
 .num {
   font-weight: inherit;
@@ -209,8 +217,7 @@ main > * {
   gap: 0 12px;
   line-height: 1.35;
 }
-.brand > a,
-.brand > b {
+.brand > :first-child {
   font-weight: 700;
   text-decoration: none;
 }

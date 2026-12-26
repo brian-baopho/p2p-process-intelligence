@@ -3,23 +3,23 @@
 
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { askPlan, askText, modelThere, Unanswered, type Trouble } from '../ai/client.ts'
-import { heardAs, readPlan } from '../ai/plan.ts'
 import type { Earlier, Reply, Style } from '../ai/prompt.ts'
-import { factsOf, read as readText, type Written } from '../ai/write.ts'
-import { context, needsOf, tell } from '../answer/answer.ts'
+import type { Written } from '../ai/write.ts'
+import { context } from '../answer/kit.ts'
 import type { Answer, Ctx, Plan } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Measure, Part, Query } from '../engine/query.ts'
 import type { Answers, Built, Note, Opened } from '../file/contract.ts'
-import { languageOf } from '../question/language.ts'
-import { normal } from '../question/normal.ts'
-import { understand, type Before } from '../question/understand.ts'
-import { scene, SCENES, type SceneId } from '../story/scenes.ts'
+import type { Before } from '../question/understand.ts'
+import { line, SCENES, type SceneId } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
 import { plain } from '../text/rich.ts'
 import { linkTo, read, type Target } from './links.ts'
 import { Pack } from './load.ts'
+
+/** Everything the first screen can do without; it is loaded right after it. */
+export type Later = typeof import('./later.ts')
 
 export interface Data {
   items: Items
@@ -60,6 +60,7 @@ export interface State {
   theme: Theme
   data: Data | null
   have: ReadonlySet<Part>
+  later: Later | null
   show: Show
   /** The app leads through the story on its own. */
   playing: boolean
@@ -110,9 +111,12 @@ export class Store {
   private thoughts = new Map<string, { show: Asked; thought: Thought }>()
   private contexts?: { data: Data } & Partial<Record<Lang, Ctx>>
   private cache = new Map<string, Told | null>()
+  private waking?: Promise<Later>
+  /** A question asked before the app could answer. */
+  private early?: () => void
 
   constructor(first: Pick<State, 'lang'> & Partial<State>) {
-    this.state = { theme: 'light', data: null, have: new Set(), show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
+    this.state = { theme: 'light', data: null, have: new Set(), later: null, show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
   }
 
   subscribe = (f: () => void) => {
@@ -130,15 +134,31 @@ export class Store {
   /** Loads the public data; a link that asks a question is answered as soon as it can be. */
   async start(target?: Target) {
     try {
+      // Only the opening can do without the rest of the app.
+      if (target) void this.wake()
       const { items, sketch, facts } = await this.pack.open()
       this.company = { items, sketch, facts }
       this.set({ data: this.company, failed: false })
       if (target) this.follow(target)
+      await this.wake()
+      this.answerEarly()
       await this.need(['paths', 'times'])
       await this.need(['values', 'steps'])
     } catch {
-      if (!this.state.data) this.set({ failed: true })
+      if (!this.state.data || !this.state.later) this.set({ failed: true })
     }
+  }
+
+  /** Loads the rest of the app, once. */
+  wake(): Promise<Later> {
+    this.waking ??= import('./later.ts').then((later) => (this.set({ later }), later))
+    this.waking.catch(() => (this.waking = undefined))
+    return this.waking
+  }
+
+  private answerEarly() {
+    this.early?.()
+    this.early = undefined
   }
 
   async need(parts: Iterable<Part>) {
@@ -186,10 +206,12 @@ export class Store {
   // ---- What is on the page
 
   ready(show: Show = this.state.show): boolean {
-    const { data, have } = this.state
+    const { data, have, later } = this.state
     if (!data) return false
+    if (show.kind === 'scene' && show.id === 'line') return true
+    if (!later || (show.kind === 'asked' && !show.plan.steps.length)) return false
     if (data !== this.company) return true
-    return [...(show.kind === 'scene' ? NEEDS[show.id] : needsOf(show.plan))].every((p) => have.has(p))
+    return [...(show.kind === 'scene' ? NEEDS[show.id] : later.needsOf(show.plan))].every((p) => have.has(p))
   }
 
   /** Scenes this data can tell; the public data can tell them all. */
@@ -201,7 +223,7 @@ export class Store {
 
   told(show: Show = this.state.show): Told | null {
     if (!this.ready(show) || (show === this.state.show && this.state.thought?.now === 'reading')) return null
-    const { lang, have } = this.state
+    const { lang, have, later } = this.state
     // A scene keeps its picture while more data arrives; an answer may use what came in.
     const key = JSON.stringify(show.kind === 'scene' ? [show, lang] : [show, lang, have.has('steps'), have.has('values')])
     const old = this.cache.get(key)
@@ -209,11 +231,11 @@ export class Store {
     let out: Told | null
     if (show.kind === 'scene') {
       const c = this.ctx()!
-      const s = scene(show.id, c)
+      const s = show.id === 'line' ? line(c) : later!.scene(show.id, c)
       out = s && { id: `${show.id}:${lang}`, c, question: s.question, parts: [s], layout: s.layout }
     } else {
       const c = this.ctx(show.lang)!
-      const t = tell(c, show.question, show.plan)
+      const t = later!.tell(c, show.question, show.plan)
       this.before = { plan: show.plan, winner: t.winner }
       this.earlier = { question: show.question, reading: t.reading ?? plain(t.parts[0].headline).slice(0, 300) }
       out = { id: key, c, question: show.question, reading: t.reading, parts: t.parts, layout: 'split' }
@@ -228,7 +250,7 @@ export class Store {
   private display(show: Show, how: 'push' | 'replace' | 'silent' = 'push', thought: Thought | null = null) {
     this.thinking?.abort()
     this.set({ show, thought, pending: null, marked: -1, part: 0, sheet: null })
-    void this.need(show.kind === 'scene' ? NEEDS[show.id] : needsOf(show.plan)).catch(() => {})
+    void this.need(show.kind === 'scene' ? NEEDS[show.id] : (this.state.later?.needsOf(show.plan) ?? [])).catch(() => {})
     if (typeof history === 'undefined' || how === 'silent') return
     const url = `${location.pathname}${location.search}${linkTo(show)}`
     if (how === 'push') history.pushState(null, '', url)
@@ -241,30 +263,39 @@ export class Store {
     this.display({ kind: 'scene', id }, how)
   }
 
-  /** `plan` comes with old links. A question from a link is never sent anywhere by itself. */
-  ask(question: string, o: { how?: 'push' | 'replace' | 'silent'; plan?: Plan } = {}) {
+  /** `plan` comes with old links. Only a question a visitor typed or pressed may ever leave the device. */
+  ask(question: string, o: { how?: 'push' | 'replace' | 'silent'; plan?: Plan; typed?: boolean } = {}) {
     const text = question.trim()
-    const c = this.ctx()
-    if (!text || !c) return
+    if (!text) return
     this.set({ playing: false })
-    const lang = languageOf(normal(text)) ?? this.state.lang
+    const { later } = this.state
+    const c = this.ctx()
+    const typed = o.typed ?? (o.how ?? 'push') === 'push'
+    if (!c || !later) {
+      // Too early: the question stands on the page until everything it needs has arrived.
+      this.early = () => this.ask(text, { ...o, how: o.how === 'silent' ? 'silent' : 'replace', typed })
+      this.display({ kind: 'asked', question: text, plan: { steps: [] }, sure: true, lost: [], lang: this.state.lang }, o.how)
+      return void this.wake()
+    }
+    const lang = later.languageOf(later.normal(text)) ?? this.state.lang
     const old = this.thoughts.get(`${lang}|${text}`)
     if (old && !o.plan) return this.display(old.show, o.how, old.thought)
-    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : understand(text, c.items, this.before)
+    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : later.understand(text, c.items, this.before)
     const show: Asked = { kind: 'asked', question: text, plan: u.plan, sure: u.sure, lost: u.lost, lang }
-    if (u.sure || (o.how ?? 'push') !== 'push' || !this.canThink()) return this.display(show, o.how)
+    if (u.sure || !typed || !this.canThink()) return this.display(show, o.how)
     if (this.state.ai === 'ask') return this.set({ pending: { question: text } })
-    this.think(show, u.heard)
+    this.think(show, u.heard, o.how === 'replace' ? 'replace' : undefined)
   }
 
   /** What Enter would do with a question that is still being typed. */
   peek(question: string): { sure: boolean; answer?: Answer } | null {
     const c = this.ctx()
-    if (!c || question.trim().length < 6) return null
-    const u = understand(question, c.items, this.before)
+    const { later, have } = this.state
+    if (!c || !later || question.trim().length < 6) return null
+    const u = later.understand(question, c.items, this.before)
     if (!u.sure) return { sure: false }
-    if (![...needsOf(u.plan)].every((p) => this.state.have.has(p))) return { sure: true }
-    return { sure: true, answer: tell(this.ctx(languageOf(normal(question)))!, question, u.plan).parts[0] }
+    if (![...later.needsOf(u.plan)].every((p) => have.has(p))) return { sure: true }
+    return { sure: true, answer: later.tell(this.ctx(later.languageOf(later.normal(question)))!, question, u.plan).parts[0] }
   }
 
   // ---- The language model
@@ -296,13 +327,13 @@ export class Store {
     if (show.kind !== 'asked' || thought?.now !== 'reading') return
     this.thinking?.abort()
     this.set({ thought: null })
-    void this.need(needsOf(show.plan))
+    void this.need(this.state.later!.needsOf(show.plan))
   }
   /** The visitor wants the model for the question on the page, whatever the switch says. */
   askModel() {
-    const { show } = this.state
+    const { show, later } = this.state
     const c = this.ctx()
-    if (show.kind === 'asked' && c && this.state.ai !== 'none') this.think(show, understand(show.question, c.items).heard, 'replace')
+    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, later.understand(show.question, c.items).heard, 'replace')
   }
   /** Puts the answer on the page into simple words. */
   explain() {
@@ -334,20 +365,21 @@ export class Store {
   private async readQuestion(show: Asked, heard: Measure[] | undefined, earlier: Earlier | undefined) {
     const stop = (this.thinking = new AbortController())
     const failed = (trouble: Thought['trouble']) => this.done(show, { now: 'done', reply: 'numbers', trouble })
+    const later = this.state.later!
     let raw: unknown
     try {
-      raw = await askPlan(show.question, show.lang, earlier, heardAs(heard), stop.signal)
+      raw = await askPlan(show.question, show.lang, earlier, later.heardAs(heard), stop.signal)
     } catch (e) {
       if (!stop.signal.aborted) failed(e instanceof Unanswered ? e.why : 'away')
       return
     }
     if (stop.signal.aborted) return
-    const found = readPlan(raw, this.company!.items, show.question)
+    const found = later.readPlan(raw, this.company!.items, show.question)
     if (!found) return failed('unread')
     const next: Asked = { ...show, plan: found.plan, sure: true, lost: [], by: 'model' }
     if (found.reply !== 'numbers') return this.write(next, { now: 'writing', reply: found.reply })
     this.done(next, { now: 'done', reply: 'numbers' })
-    await this.need(needsOf(next.plan))
+    await this.need(later.needsOf(next.plan))
   }
 
   /** Lets the model put counted facts into words, and shows only sentences that pass the check. */
@@ -355,6 +387,7 @@ export class Store {
     const stop = (this.thinking = new AbortController())
     const { reply } = thought
     const { lang } = show
+    const { needsOf, factsOf, readText } = this.state.later!
     this.set({ show, thought, part: 0 })
     try {
       await this.need(needsOf(show.plan))
@@ -391,6 +424,7 @@ export class Store {
 
   open(sheet: Sheet) {
     this.set({ sheet, playing: false })
+    void this.wake().catch(() => {})
   }
 
   /** The choice wins over an old ?lang= in the address, so that goes. */
