@@ -1,7 +1,7 @@
 // The first minutes: the app leads through the story on its own until a visitor takes over, and
 // from any number the way goes down to the single item.
 
-import { ask, expect, field, headline, open, test } from './app.ts'
+import { ask, dots, expect, field, headline, open, test } from './app.ts'
 
 test.describe('with motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } })
@@ -216,6 +216,18 @@ test('everything can be reached with the keyboard', async ({ page }) => {
   await page.keyboard.type('who built this?')
   await page.keyboard.press('Enter')
   await expect(headline(page)).toContainText('Pho Duc Gia Bao')
+})
+
+test('without a graphics card only part of the crowd flies, but all of them arrive', async ({ page }) => {
+  // With reduced motion the picture stands at once, with everybody in it.
+  await open(page, '/?render=cpu#where')
+  await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
+  const all = await dots(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page, '/?lang=en&render=cpu#why')
+  await page.keyboard.press('ArrowLeft')
+  await expect(headline(page)).toContainText('has an address')
+  await expect.poll(async () => Math.abs((await dots(page)) / all - 1), { timeout: 10_000 }).toBeLessThan(0.02)
 })
 
 test('without a graphics card the same picture is drawn another way', async ({ page }) => {

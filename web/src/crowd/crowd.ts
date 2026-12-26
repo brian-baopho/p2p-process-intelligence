@@ -330,8 +330,9 @@ abstract class Base implements CrowdView {
     }
     if (strolls || (moving && s.a.walks)) s.time += (dt / 1000 / WALK_SECONDS) * pace
     if (moving || strolls || this.dirty) this.draw(moving)
-    this.dirty = false
-    if (s.t < 1 || strolls) this.raf = requestAnimationFrame(this.frame)
+    // On a slow machine only part of the crowd moves. As soon as it stands, everybody is drawn.
+    this.dirty = moving && s.t === 1
+    if (s.t < 1 || strolls || this.dirty) this.raf = requestAnimationFrame(this.frame)
     else this.raf = 0
   }
 
