@@ -178,12 +178,17 @@ function gapOf(c: Ctx, s: Step): Gap | null {
       return measureGap(c, 'problem', undefined, [])
     case 'pairs':
       return filterGap(c, s.where) ?? measureGap(c, 'problem', undefined, s.where) ?? (c.items.checks.length > 1 ? null : NO_CHECKS)
+    case 'sql':
+      return of(s.measure, s.where, s.stat)
+    case 'surprise':
+      return measureGap(c, 'problem', undefined, [])
     case 'write':
       return of(s.measure && !isSpan(s.measure) ? s.measure : 'problem', s.where)
     case 'example':
       return s.pick ? of('order_paid', s.where) : filterGap(c, s.where)
     case 'profile':
     case 'orders':
+    case 'events':
     case 'paths':
       return filterGap(c, s.where)
     default:

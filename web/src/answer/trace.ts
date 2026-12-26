@@ -1,7 +1,7 @@
 // Everything about where a number comes from: what it means, what was divided by what, which
 // fields it would need in SAP, and which file in the repository defines it.
 
-import { isShare, isSpan, run, type Measure, type Query } from '../engine/query.ts'
+import { isPercentile, isShare, isSpan, partOf, run, type Measure, type Query } from '../engine/query.ts'
 import { AUTHOR } from '../author.ts'
 
 import { inScope } from './phrases.ts'
@@ -78,7 +78,12 @@ export function trace(c: Ctx, q: Query): Trace {
   let count: string | undefined
   if (isShare(q.measure) && q.stat !== 'value') count = de ? `${n('count')} von ${n('base')} Positionen` : `${n('count')} of ${n('base')} items`
   else if (isSpan(q.measure)) {
-    const how = q.stat === 'median' ? (de ? 'Mittlerer Wert' : 'Middle value') : q.stat === 'p90' ? (de ? 'Neun von zehn Positionen sind schneller' : 'Nine in ten items are faster') : de ? 'Durchschnitt' : 'Average'
+    const how =
+      q.stat === 'median' ? (de ? 'Mittlerer Wert' : 'Middle value')
+      : q.stat === 'p90' ? (de ? 'Neun von zehn Positionen sind schneller' : 'Nine in ten items are faster')
+      : isPercentile(q.stat) ? (de ? `${f.pct(partOf(q.stat), 0)} der Positionen sind schneller` : `${f.pct(partOf(q.stat), 0)} of the items are faster`)
+      : q.stat === 'sd' ? (de ? 'Standardabweichung' : 'Standard deviation')
+      : de ? 'Durchschnitt' : 'Average'
     count = de ? `${how} aus ${n('count')} Positionen` : `${how} of ${n('count')} items`
   }
   const path = FILE[kind] ?? 'dbt/models/marts/fct_items.sql'

@@ -10,7 +10,7 @@ import { ui } from '../text/ui.ts'
 import { Sheet } from './Sheet.tsx'
 import { useApp, useStore } from './store.ts'
 
-function Code({ text, label }: { text: string; label: string }) {
+export function Code({ text, label }: { text: string; label: string }) {
   const { lang } = useApp()
   const [copied, setCopied] = useState(false)
   return (

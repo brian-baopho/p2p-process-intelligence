@@ -2,7 +2,7 @@
 // commas and full stops, and small typing errors corrected against the words the app knows.
 
 /** Slips in words too short for the general correction. */
-const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for' }
+const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to' }
 
 /** Openings that say nothing about the question, but contain words like "would". */
 const POLITE =
@@ -22,6 +22,11 @@ export function normal(s: string): string {
     .replace(/\be\.?g\.?(?=\s)|\bz\.\s?b\.|\bi\.e\./g, ' ')
     .replace(/\bt\s?&\s?ep?\b/g, 'trading & end products')
     .replace(/\be-?mail/g, 'email')
+    // Not the item type "Standard".
+    .replace(/\b(?:standard ?deviations?|standardabweichung(?:en)?|std\.? ?dev(?:iation)?|stdev)\b/g, 'stddev')
+    .replace(/\bwas is\b/g, 'was ist')
+    .replace(/\bwhen it comes to\b/g, 'for')
+    .replace(/\bwenn es um (.{3,40}?) geht\b/g, 'bei $1')
     .replace(/\btop(?=\d)/g, 'top ')
     .replace(/%|\bprozent\b|\bpct\b|\bper cent\b/g, ' percent ')
     .replace(/€/g, ' euro ')
@@ -34,7 +39,7 @@ export function normal(s: string): string {
     .replace(/[^a-z0-9_&·,.]+/g, ' ')
     .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
     .trim()
-  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ').replace(/ {2,}/g, ' ')
+  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+(?:\d+)?/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ').replace(/ {2,}/g, ' ')
 }
 
 /** Words that were not understood, the way the visitor wrote them. */

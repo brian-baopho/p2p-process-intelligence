@@ -91,6 +91,10 @@ export const GROUP: Record<GroupId | 'step' | 'check' | 'rule', { one: Pair; man
   rule: { one: ['rule', 'Regel'], many: ['rules', 'Regeln'] },
 }
 
+const FEMININE = new Set<keyof typeof GROUP>(['area', 'subarea', 'flow', 'document', 'company', 'wait', 'path', 'step', 'rule'])
+/** "ein Lieferant", "eine Warengruppe": the ending that German needs for one group. */
+export const eine = (by: keyof typeof GROUP) => (FEMININE.has(by) ? 'e' : '')
+
 /** How "Packaging items" is said for values that are not simply a name. */
 const VALUES: Partial<Record<DimensionId, Record<string, Pair>>> = {
   area: {
@@ -317,6 +321,9 @@ export const SPAN_WORDS: Record<SpanId, { title: Pair; from: Pair; means: Pair }
     means: ['How many days the invoice was dated before the order.', 'Wie viele Tage die Rechnung vor der Bestellung datiert war.'],
   },
 }
+
+/** Is the topic of a measure plural? "Payment blocks are", but "rework is". */
+export const isMany = (m: Measure): boolean => m === 'early' || m === 'prepaid' || m === 'blocked' || m.startsWith('step:')
 
 export function measureWords(m: Measure): MeasureWords {
   if (Object.hasOwn(M, m)) return M[m]

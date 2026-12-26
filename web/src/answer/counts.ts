@@ -11,7 +11,7 @@ import { barsPicture, checkLabel, countOf, fieldPicture, linePicture, maskOf, pa
 import { inScope, itemsPhrase, restName, scopeName } from './phrases.ts'
 import { askAbout, askAverage, askFix, askHalf, askMost, asks, askSlow, askWhy } from './questions.ts'
 import type { Answer, Ctx, RankBy, Step } from './types.ts'
-import { cap, GROUP, measureWords, RULES, say, stepWords, theCases, valueName } from './words.ts'
+import { cap, eine, GROUP, measureWords, RULES, say, stepWords, theCases, valueName } from './words.ts'
 
 /** What a maker returns: an answer, plus the group that came first for "and how often there?". */
 export type Piece = Answer & { winner?: { by: GroupId; name: string } }
@@ -111,7 +111,9 @@ function against(c: Ctx, s: Extract<Step, { kind: 'count' }>, m: ShareId): Piece
   const did = say(w.did, lang)
   return {
     headline: de
-      ? r`${yes}: ${cap(inScope(where, lang))} ${splitVerb(did)[0]} ${shown(c, m, 'share', where)} der Positionen ${splitVerb(did)[1]}, sonst sind es ${f.pct(rate(outside))}.`
+      ? where.length === 1 && 'ordered' in where[0]
+        ? r`${yes}: Von den ${itemsPhrase(where, lang, { dative: true })} ${splitVerb(did)[0]} ${shown(c, m, 'share', where)} ${splitVerb(did)[1]}, sonst sind es ${f.pct(rate(outside))}.`
+        : r`${yes}: ${cap(inScope(where, lang))} ${splitVerb(did)[0]} ${shown(c, m, 'share', where)} der Positionen ${splitVerb(did)[1]}, sonst sind es ${f.pct(rate(outside))}.`
       : r`${yes}: ${shown(c, m, 'share', where)} of ${itemsPhrase(where, lang)} ${did}, against ${f.pct(rate(outside))} elsewhere.`,
     body: [
       de ? r`Das sind ${countOf(c, m, where)} Positionen, überall sonst ${f.int(outside.hit)} von ${f.int(outside.base)}.` : r`That is ${countOf(c, m, where)} items, against ${f.int(outside.hit)} of ${f.int(outside.base)} everywhere else.`,
@@ -259,6 +261,7 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const de = lang === 'de'
   const { by, measure: m, stat, where } = s
   if (by === 'check') return problems(c, s)
+  if (s.mean && by !== 'step' && by !== 'rule' && !isSpan(m)) return perGroup(c, s)
   if (s.many && by !== 'step' && by !== 'rule' && !isSpan(m)) return howMany(c, s)
   const { rows: all, of, keep, usual } = ranked(c, s)
   const named = by === 'step' || by === 'rule' ? all : all.filter((x) => x.name && x.key >= 0)
@@ -266,12 +269,20 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const small = named.filter((x) => x.size < min)
   let rows = named.filter((x) => x.size >= min)
   if (s.than === 'average' && usual !== undefined) rows = rows.filter((x) => (s.least ? x.value < usual : x.value > usual))
-  rows.sort((a, b) => (s.least ? a.value - b.value : b.value - a.value))
+  const limit = s.over ?? s.under
+  // "100%" means all of them; nothing can be above that.
+  const past = (x: Ranked) => (s.over !== undefined ? x.value > s.over || (s.over === 1 && stat === 'share' && x.value === 1) : x.value < s.under!)
+  if (limit !== undefined) {
+    if (!rows.some(past)) return nonePast(c, s, limit, rows, small.filter(past))
+    rows = rows.filter(past)
+  }
+  const cut = s.than || limit !== undefined
+  rows.sort((a, b) => (s.least || s.under !== undefined ? a.value - b.value : b.value - a.value))
   // Groups without a single case do not belong into "who has the most".
   if (!s.least && rows[0]?.value > 0) rows = rows.filter((x) => x.value > 0)
   const found = rows.length
   const day = by === 'weekday' || by === 'payday'
-  const most = s.than ? 12 : (s.top ?? (day ? 7 : 5))
+  const most = cut ? 12 : (s.top ?? (day ? 7 : 5))
   const list = rows.slice(0, most)
   const group = GROUP[by]
   const w = measureWords(m)
@@ -292,8 +303,17 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const lead = inText(first)
   if (s.than) {
     headline = de
-      ? r`${found === 1 ? `Eine ${one} liegt` : `${cap(f.word(found))} ${many} liegen`} ${s.least ? 'unter' : 'über'} dem Durchschnitt von ${shown(c, m, isSpan(m) ? 'median' : 'share', where)}, allen voran ${inline(first)}.`
+      ? r`${found === 1 ? `Ein${eine(by)} ${one} liegt` : `${cap(f.word(found))} ${many} liegen`} ${s.least ? 'unter' : 'über'} dem Durchschnitt von ${shown(c, m, isSpan(m) ? 'median' : 'share', where)}, allen voran ${inline(first)}.`
       : r`${cap(f.word(found))} ${found === 1 ? `${one} is` : `${many} are`} ${s.least ? 'below' : 'above'} the average of ${shown(c, m, isSpan(m) ? 'median' : 'share', where)}, led by ${inline(first)}.`
+  } else if (limit !== undefined) {
+    const past1 = pastWords(c, s, limit, found === 1)
+    headline = de
+      ? found === 1
+        ? r`Ein${eine(by)} ${one} ${past1}: ${inline(first)}.`
+        : r`${cap(f.word(found))} ${many} ${past1}, allen voran ${inline(first)}.`
+      : found === 1
+        ? r`One ${one} ${past1}: ${inline(first)}.`
+        : r`${cap(f.word(found))} ${many} ${past1}, led by ${inline(first)}.`
   } else if (isSpan(m)) {
     headline = de
       ? r`${lead} braucht ${s.least ? 'am kürzesten' : 'am längsten'} ${say(w.topic, lang)}${scope}: ${first.text}.`
@@ -334,17 +354,19 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   } else if (rows[1] && by !== 'step') {
     body.push(de ? r`Auf Platz zwei: ${inline(rows[1])}.` : r`Second: ${inline(rows[1])}.`)
   }
-  if (usual !== undefined && !s.than && isSpan(m)) {
+  if (usual !== undefined && !cut && isSpan(m)) {
     const all = shown(c, m, stat === 'mean' ? 'mean' : 'median', where)
     body.push(de ? r`Über alle gerechnet sind es ${all}${stat === 'mean' ? ' im Durchschnitt' : ' (Median)'}.` : r`Over all of them it is ${all}${stat === 'mean' ? ' on average' : ' (median)'}.`)
   } else if (usual !== undefined && !s.than && stat === 'share') {
     body.push(de ? r`Der Durchschnitt liegt${where.length ? ' dort' : ''} bei ${shown(c, m, 'share', where)}.` : r`The average${where.length ? ' there' : ''} is ${shown(c, m, 'share', where)}.`)
   }
-  if (by === 'vendor' && m === 'items' && !s.least && rows.length > 1) body.push(de ? r`Auf ${f.int(rows.length)} Lieferanten verteilt sind das im Schnitt ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} Positionen je Lieferant.` : r`Spread over ${f.int(rows.length)} vendors, that is ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} items each on average.`)
+  if (by === 'vendor' && m === 'items' && !s.least && !cut && rows.length > 1) body.push(de ? r`Auf ${f.int(rows.length)} Lieferanten verteilt sind das im Schnitt ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} Positionen je Lieferant.` : r`Spread over ${f.int(rows.length)} vendors, that is ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} items each on average.`)
   body.push(...otherView(c, s, first, usual))
   if (by === 'month' && (stat === 'count' || stat === 'share')) body.push([de ? 'Gezählt nach dem Monat der Bestellung.' : 'Counted by the month of the order.'])
   if (day) body.push([by === 'payday' ? (de ? 'Gezählt nach dem Tag der Zahlung.' : 'Counted by the day of the payment.') : de ? 'Gezählt nach dem Tag der Bestellung.' : 'Counted by the day of the order.'])
-  const note = min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? 'eine kleinere bleibt' : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
+  const tiny = limit === undefined ? 0 : small.filter(past).length
+  const side = s.over === undefined ? (de ? 'darunter' : 'below') : de ? 'darüber' : 'above'
+  const note = tiny ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen. ${tiny === 1 ? `Ein${eine(by)} kleiner${eine(by) || 'er'} liegt` : `${f.int(tiny)} kleinere liegen`} ebenfalls ${side}.` : `Only ${many} with at least ${f.int(min)} items are compared; ${tiny === 1 ? 'one smaller one is' : `${f.int(tiny)} smaller ones are`} ${side} it as well.`] : min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? 'eine kleinere bleibt' : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
   const ask = (x: Ranked) => (by === 'vendor' || by === 'area' ? askAbout(x.name, by, lang) : undefined)
   const drawn = by === 'month' || day ? [...list].sort((a, b) => a.key - b.key) : list
   const bars: Row[] = drawn.map((x) => ({ id: x.id, name: by === 'month' ? f.monthShort(monthOf(c, x.key)) : x.name, tiny: day ? x.name.slice(0, de ? 2 : 3) : undefined, tinyText: (day || by === 'month') && stat === 'share' && !isSpan(m) ? f.pct(x.value, 0) : undefined, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
@@ -362,9 +384,79 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   }
 }
 
+/** "are above 20%", "take more than 60 days", "have more than 1,000 items". */
+function pastWords(c: Ctx, s: Extract<Step, { kind: 'rank' }>, limit: number, one: boolean): string {
+  const { lang, f } = c
+  const de = lang === 'de'
+  const over = s.over !== undefined
+  const w = measureWords(s.measure)
+  if (isSpan(s.measure)) return de ? `${one ? 'braucht' : 'brauchen'} ${say(w.topic, lang)} ${over ? 'mehr' : 'weniger'} als ${f.days(limit)}` : `${one ? 'takes' : 'take'} ${over ? 'more' : 'less'} than ${f.days(limit)} ${say(w.topic, lang)}`
+  if (s.stat === 'share') {
+    const at = f.pct(limit, Math.abs(limit * 100 - Math.round(limit * 100)) < 1e-9 ? 0 : 1)
+    const all = over && limit === 1
+    return de ? `${one ? 'liegt' : 'liegen'} ${all ? 'bei' : over ? 'über' : 'unter'} ${at}` : `${one ? 'is' : 'are'} ${all ? 'at' : over ? 'above' : 'below'} ${at}`
+  }
+  const cases = s.measure === 'items' ? (de ? 'Positionen' : 'items') : say(w.cases, lang)
+  return de ? `${one ? 'hat' : 'haben'} ${over ? 'mehr' : 'weniger'} als ${f.int(limit)} ${cases}` : `${one ? 'has' : 'have'} ${over ? 'more' : 'fewer'} than ${f.int(limit)} ${cases}`
+}
+
+/** Nobody is past the limit, or only groups too small to compare. */
+function nonePast(c: Ctx, s: Extract<Step, { kind: 'rank' }>, limit: number, rows: Ranked[], small: Ranked[]): Piece {
+  const { lang, f } = c
+  const de = lang === 'de'
+  const { by } = s
+  const over = s.over !== undefined
+  const min = floorFor(c, by, s.stat, s.measure, s.min)
+  const [one, many] = [say(GROUP[by].one, lang), say(GROUP[by].many, lang)]
+  const next = rows.sort((a, b) => (over ? b.value - a.value : a.value - b.value))[0]
+  const same = rank(c, { ...s, over: undefined, under: undefined, least: !over })
+  return {
+    ...same,
+    headline: small.length
+      ? de
+        ? r`Nur kleine ${many} ${pastWords(c, s, limit, false)}: ${f.int(small.length)}, alle mit weniger als ${f.int(min)} Positionen.`
+        : r`Only small ${many} ${pastWords(c, s, limit, false)}: ${f.int(small.length)} of them, all with fewer than ${f.int(min)} items.`
+      : de
+        ? r`Kein${eine(by)} ${one} ${pastWords(c, s, limit, true)}.`
+        : r`No ${one} ${pastWords(c, s, limit, true)}.`,
+    body: [
+      ...(small.length && s.stat === 'share' ? [de ? r`Zusammen haben sie nur ${f.int(small.reduce((a, x) => a + x.size, 0))} Positionen. Bei so kleinen ${many} sagt der Anteil wenig.` : r`Together they have only ${f.int(small.reduce((a, x) => a + x.size, 0))} items, so their rates say little.`] : []),
+      ...(next ? [de ? r`Am ${over ? 'höchsten' : 'niedrigsten'} liegt${small.length ? ' unter den größeren' : ''} ${inText(next)} mit ${next.text}.` : r`${small.length ? 'Among the bigger ones, the' : 'The'} ${over ? 'highest' : 'lowest'} is ${inText(next)} at ${next.text}.`] : []),
+    ],
+    winner: undefined,
+  }
+}
+
+/** "How many items does a vendor have on average?" Groups are rarely alike, so the middle one stands beside the average. */
+function perGroup(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
+  const { lang, f, items } = c
+  const de = lang === 'de'
+  const m = s.measure
+  const by = s.by as GroupId
+  const names = groups(items, by).names
+  const base = ranked(c, { ...s, measure: 'items', stat: 'count' }).rows.filter((x) => names[x.key])
+  const hits = new Map((m === 'items' ? base : ranked(c, { ...s, stat: 'count' }).rows).map((x) => [x.key, x.value]))
+  const values = base.map((x) => hits.get(x.key) ?? 0).sort((a, b) => a - b)
+  const mean = values.reduce((a, b) => a + b, 0) / Math.max(1, values.length)
+  const middle = values[values.length >> 1] ?? 0
+  const uneven = middle < 0.6 * mean
+  const cases = m === 'items' ? (de ? 'Positionen' : 'items') : say(measureWords(m).cases, lang)
+  const [one, many] = [say(GROUP[by].one, lang), say(GROUP[by].many, lang)]
+  const digits = (n: number) => (n < 10 ? f.dec(n) : f.int(n))
+  const list = rank(c, { ...s, mean: undefined, stat: 'count' })
+  return {
+    ...list,
+    headline: de
+      ? r`Im Schnitt hat ein${eine(by)} ${one} ${digits(mean)} ${cases}${uneven ? r`, aber das täuscht: Die Hälfte der ${f.int(values.length)} ${many} hat höchstens ${f.int(middle)}` : ''}.`
+      : r`On average ${/^[aeiou]/.test(one) ? 'an' : 'a'} ${one} has ${digits(mean)} ${cases}${uneven ? r`, but that is misleading: half of the ${f.int(values.length)} ${many} have ${f.int(middle)} or fewer` : ''}.`,
+    body: [list.headline],
+    note: undefined,
+  }
+}
+
 /** A ranking by number shows who is big, one by rate shows who is different. Each names the other. */
 function otherView(c: Ctx, s: Extract<Step, { kind: 'rank' }>, first: Ranked, usual?: number): Rich[] {
-  if (!isReason(s.measure) || s.least || s.than || s.top === 1 || !['vendor', 'area', 'type', 'flow', 'document', 'month'].includes(s.by)) return []
+  if (!isReason(s.measure) || s.least || s.than || s.over !== undefined || s.under !== undefined || s.top === 1 || !['vendor', 'area', 'type', 'flow', 'document', 'month'].includes(s.by)) return []
   const de = c.lang === 'de'
   const by = s.stat === 'share' ? 'count' : 'share'
   const min = floorFor(c, s.by, 'share', s.measure, s.min)
@@ -544,6 +636,9 @@ function volumeText(c: Ctx, by: GroupId, few: { key: number }[], cases: number, 
 
 // ---- A against B
 
+/** "Packaging takes", but "items with rework take". */
+const isOne = (where: Filter) => where.length === 1 && 'by' in where[0] && ['vendor', 'area', 'subarea'].includes(where[0].by) && where[0].is.length === 1 && !where[0].not
+
 export function compare(c: Ctx, s: Extract<Step, { kind: 'compare' }>): Piece {
   const { lang, items, f } = c
   const de = lang === 'de'
@@ -551,7 +646,7 @@ export function compare(c: Ctx, s: Extract<Step, { kind: 'compare' }>): Piece {
   const stat: Stat = isSpan(m) ? (s.stat === 'mean' ? 'mean' : 'median') : 'share'
   const sides = s.sides.map((x) => {
     const where = [...s.where, ...x]
-    return { where, name: scopeName(x, lang), value: run(items, { measure: m, stat, where }) }
+    return { where, name: scopeName(x, lang), one: isOne(x), value: run(items, { measure: m, stat, where }) }
   })
   const w = measureWords(m)
   const all = sides.flatMap((x, k): Rich => [...(k ? [k === sides.length - 1 ? (de ? ' und ' : ' and ') : ', '] : []), `${x.name} `, shown(c, m, stat, x.where, x.value)])
@@ -566,8 +661,8 @@ export function compare(c: Ctx, s: Extract<Step, { kind: 'compare' }>): Piece {
   if (isSpan(m)) {
     const gap = Math.round(high.value - low.value)
     headline = de
-      ? r`${yes}${cap(high.name)} braucht länger: ${shown(c, m, stat, high.where, high.value)}, bei ${low.name} sind es ${shown(c, m, stat, low.where, low.value)}.`
-      : r`${yes}${cap(high.name)} takes longer: ${shown(c, m, stat, high.where, high.value)} against ${shown(c, m, stat, low.where, low.value)} for ${low.name}.`
+      ? r`${yes}${cap(high.name)} ${high.one ? 'braucht' : 'brauchen'} länger: ${shown(c, m, stat, high.where, high.value)}, bei ${low.name} sind es ${shown(c, m, stat, low.where, low.value)}.`
+      : r`${yes}${cap(high.name)} ${high.one ? 'takes' : 'take'} longer: ${shown(c, m, stat, high.where, high.value)} against ${shown(c, m, stat, low.where, low.value)} for ${low.name}.`
     if (gap < 1) headline = de ? r`Beide brauchen praktisch gleich lang: ${all}.` : r`Both take about the same time: ${all}.`
   } else
     headline = de
@@ -633,7 +728,7 @@ export function profile(c: Ctx, s: Extract<Step, { kind: 'profile' }>): Piece {
   const rest = restName(where, lang)
   const but = mixed ? (de ? ` Auffällig ${STANDS_OUT[worse[0].m as Check][1]}.` : ` But it stands out on ${STANDS_OUT[worse[0].m as Check][0]}.`) : ''
   // "Packaging does", but "items ordered in March do".
-  const one = where.length === 1 && 'by' in where[0] && ['vendor', 'area', 'subarea'].includes(where[0].by) && where[0].is.length === 1 && !where[0].not
+  const one = isOne(where)
   const headline = de
     ? r`Insgesamt ${one ? 'steht' : 'stehen'} ${name} ${side} der Rest: ${shown(c, 'problem', 'share', where)} der ${shown(c, 'items', 'count', where)} Positionen haben ein Problem, sonst sind es ${f.pct(rate(problem.outside))}.${but}`
     : r`Overall, ${name} ${one ? 'does' : 'do'} ${side} the rest: ${shown(c, 'problem', 'share', where)} of the ${shown(c, 'items', 'count', where)} items have a problem, against ${f.pct(rate(problem.outside))} elsewhere.${but}`

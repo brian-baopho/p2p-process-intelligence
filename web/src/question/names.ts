@@ -235,6 +235,9 @@ export interface Amounts {
   part?: number
   target?: number
   percent?: number
+  /** "Above 20 percent", "below 5 percent": a limit for a rate. */
+  over?: number
+  below?: number
   /** More or less than so many days, as [from, to). */
   days?: [number, number]
 }
@@ -266,6 +269,8 @@ export function findNumbers(raw: string): Amounts {
   const UNIT = '(days?|tage?n?|weeks?|wochen?|months?|monate?n?)'
   take(rx(`(?:longer than|more than|over|above|at least|exceed\\w*|laenger als|mehr als|ueber|mindestens) (\\d+(?:·\\d+)?) ${UNIT}`), (m) => void (out.days = [days(m[1], m[2]), Infinity]))
   take(rx(`(?:less than|under|below|within|in under|faster than|shorter than|at most|weniger als|unter|innerhalb von|innerhalb|binnen|schneller als|hoechstens|maximal) (\\d+(?:·\\d+)?) ${UNIT}`), (m) => void (out.days = [0, days(m[1], m[2])]))
+  take(rx(`(?:over|above|more than|higher than|greater than|exceed\\w*|at least|ueber|oberhalb von|mehr als|hoeher als|groesser als|mindestens) (\\d+(?:·\\d+)?) percent`), (m) => void (out.over = +m[1].replace('·', '.') / 100))
+  take(rx(`(?:under|below|less than|lower than|fewer than|at most|unter|unterhalb von|weniger als|niedriger als|kleiner als|hoechstens) (\\d+(?:·\\d+)?) percent`), (m) => void (out.below = +m[1].replace('·', '.') / 100))
   take(rx(`(?:by|um) (\\d+(?:·\\d+)?) percent`), (m) => void (out.part = +m[1].replace('·', '.') / 100))
   take(rx(`(\\d+(?:·\\d+)?) percent (?:less|fewer|lower|weniger|niedriger)`), (m) => void (out.part = +m[1].replace('·', '.') / 100))
   take(rx(`(?:to|down to|auf|at|only|nur|nur noch|bei) (\\d+(?:·\\d+)?) percent`), (m) => void (out.target = +m[1].replace('·', '.') / 100))

@@ -35,12 +35,13 @@ export type Problem = (typeof PROBLEMS)[number]
 export const BY = ['spend_area', 'vendor', 'sub_area', 'item_type', 'invoice_check', 'month', 'weekday', 'waiting_time', 'kind_of_problem', 'kind_of_change', 'duties_rule'] as const
 export type By = (typeof BY)[number]
 /** Steps that count something, so they always say what. */
-export const COUNTS = ['count', 'rank', 'compare', 'trend', 'time', 'why', 'concentration'] as const
-export const OTHERS = ['what_if', 'best_measures', 'overlap', 'profile', 'usual_paths', 'explain_term', 'about', 'cannot'] as const
+export const COUNTS = ['count', 'rank', 'compare', 'trend', 'time', 'why', 'concentration', 'sql'] as const
+export const OTHERS = ['what_if', 'best_measures', 'overlap', 'profile', 'example', 'surprise', 'usual_paths', 'steps_per_item', 'automation', 'explain_term', 'about', 'cannot'] as const
+export const AS = ['share', 'count', 'median', 'mean', 'sd', 'p75', 'p90', 'p95', 'p99'] as const
 /** Keys of the texts in src/answer/facts.ts; a test compares them. */
 export const TERMS = ['rework', 'duties', 'early', 'prepaid', 'problem', 'clean', 'block', 'match', 'item', 'p2p', 'mining', 'time', 'median', 'consignment', 'subcontracting', 'framework', 'vendor', 'invoice', 'goods', 'spend'] as const
-export const TOPICS = ['author', 'hire', 'contact', 'education', 'languages', 'experience', 'skills', 'system', 'sapskill', 'source', 'age', 'anonymous', 'download', 'company', 'money', 'numbers', 'limits', 'model', 'asked', 'gdpr', 'price', 'privacy', 'file', 'built', 'method', 'app'] as const
-export const CANNOT = ['money', 'people', 'forecast', 'late', 'price', 'terms', 'reason', 'place', 'quality', 'customers', 'period', 'benchmark', 'outside'] as const
+export const TOPICS = ['author', 'hire', 'contact', 'education', 'languages', 'experience', 'skills', 'salary', 'system', 'sapskill', 'source', 'age', 'anonymous', 'download', 'company', 'money', 'numbers', 'limits', 'model', 'asked', 'gdpr', 'price', 'privacy', 'tracked', 'file', 'built', 'code', 'runs', 'excluded', 'people', 'method', 'app'] as const
+export const CANNOT = ['money', 'people', 'legal', 'effort', 'forecast', 'late', 'price', 'terms', 'reason', 'place', 'quality', 'customers', 'period', 'benchmark', 'outside'] as const
 export const REPLY = ['numbers', 'explain', 'text'] as const
 export type Reply = (typeof REPLY)[number]
 
@@ -49,16 +50,20 @@ export type WireFilter = string[]
 export interface WireStep {
   do: (typeof COUNTS)[number] | (typeof OTHERS)[number]
   what?: What
-  as?: 'share' | 'count' | 'median'
+  as?: (typeof AS)[number]
   by?: By
   least?: boolean
   top?: number
   at_least?: number
+  /** A limit: percent, days or items, whatever the step measures. */
+  over?: number
+  under?: number
   where?: WireFilter
   against?: WireFilter
   /** cut = percent of the problem that goes away. */
   measures?: { stop: Problem; where?: WireFilter; cut?: number | 'average' }[]
   solve?: boolean
+  several?: boolean
   term?: string
   topic?: string
 }
@@ -89,13 +94,14 @@ export const SCHEMA = shape(
       maxItems: 4,
       items: {
         anyOf: [
-          shape({ do: { enum: COUNTS }, what: { enum: WHAT }, as: { enum: ['share', 'count', 'median'] }, by: { enum: BY }, least: { type: 'boolean' }, top: { type: 'integer' }, at_least: { type: 'integer' }, where: filter, against: filter }, ['do', 'what']),
+          shape({ do: { enum: COUNTS }, what: { enum: WHAT }, as: { enum: AS }, by: { enum: BY }, least: { type: 'boolean' }, top: { type: 'integer' }, at_least: { type: 'integer' }, over: { type: 'number' }, under: { type: 'number' }, where: filter, against: filter }, ['do', 'what']),
           shape(
             {
               do: { enum: OTHERS },
               where: filter,
               measures: { type: 'array', maxItems: 4, items: shape({ stop: { enum: PROBLEMS }, where: filter, cut: { anyOf: [{ type: 'integer' }, { enum: ['average'] }] } }, ['stop']) },
               solve: { type: 'boolean' },
+              several: { type: 'boolean' },
               term: { enum: TERMS },
               topic: { enum: [...TOPICS, ...CANNOT] },
             },
@@ -116,21 +122,26 @@ Spend areas: ${AREAS.join(', ')}. Vendors are codes like vendorID_0197. Item typ
 
 Steps, one for each thing asked. These count something and say it in "what" (items = how many were ordered, paid = the payment was made, unpaid = still open):
 count: how many or what share. as, where
-rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as, least, top, at_least (items a group must have), where
-compare: two groups. where = first group, against = second group. One step for each thing compared
+rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as (mean = average per vendor, area ...), least, top, at_least (items a group must have), over or under (a limit in percent, days or items: "above 20%" is over 20), where
+compare: two groups. where = first group, against = second group. One step for each thing compared. Does one thing slow down or go along with another: where ["price_changed"], against ["not price_changed"]
 trend: over the months
-time: how long it takes. what = days_...
+time: how long it takes. what = days_..., as = median, mean, sd (standard deviation, spread), p90, p95 ...
 why: what is behind it, where it concentrates, what goes along with it, whose doing it is
 concentration: whether a few vendors cause it or many
+sql: the visitor wants to see the query, SQL or formula behind a number
 These do not:
 what_if: result if problems were gone. measures [{stop, where, cut}]. cut = percent that goes away, or "average" = down to the company's average; leave it out for all. Fixed prices = price_changed, no PO no pay = invoice_before_order
 best_measures: what to do first, biggest levers, priorities
-overlap: which problems come together on one item. solve = true: which two are worth solving
+overlap: which problems come together on one item. solve = true: which two are worth solving. several = true: how many items have more than one problem, or why the rates add up to more than the total
 profile: how one vendor, area or month is doing. where
-usual_paths: the usual order of steps, a typical item
+example: one single item that shows it. where = what it must be like, ["rework"] or ["rework", "one_person_two_jobs"]
+surprise: what is most striking, unusual or interesting
+usual_paths: the usual order of steps
+steps_per_item: how many steps or events an item has. where
+automation: which steps run automatically, which are done by hand, what could be automated
 explain_term: what a word means or how it is counted: ${TERMS.join(', ')}. p2p = the whole process, early = invoice before the order and which dates count, match = two-way or three-way check
-about: this app, its data or its author. topic: source (which data, what was left out), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), method, built (technology), model (which AI), asked (what happens to questions), privacy, price, file (use it with your own data or SAP extract), author, hire (looking for a job), contact, education, languages, experience, skills (what the author can do), sapskill
-cannot: the data does not contain it. topic: money (euros, savings, costs), people (names, single employees), forecast (after January 2019), late (due dates, delays against a promise), price, terms (payment terms, discount, paid too late), reason (true motives), place, quality, customers, period (before 2018), benchmark (other companies), outside (nothing to do with purchasing here)
+about: this app, its data or its author. topic: source (which data), excluded (rows left out, outliers, bad dates), people (how many people are in the data), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), method, built (technology), code (source code, repository), runs (browser or server, where it is calculated), model (which AI), asked (what happens to questions), privacy, tracked (does anybody see that the visitor was here), price, file (use it with your own data or SAP extract), author, hire (looking for a job), salary, contact, education, languages, experience, skills (what the author can do), sapskill
+cannot: the data does not contain it. topic: money (euros, savings, costs), people (who of the staff, names, single buyers), legal (illegal, forbidden, fraud, corruption), effort (working hours, workload), forecast (after January 2019), late (due dates, delays against a promise), price, terms (payment terms, discount, paid too late), reason (true motives), place, quality, customers, period (before 2018), benchmark (other companies), outside (nothing to do with purchasing here)
 
 where: conditions an item must meet, all of them: names ("Packaging", "vendorID_0197", "Service"), months ("2018-04..2018-06"), what happened to it ("rework", "price_changed", "payment_blocked", "goods_receipt_cancelled", "unpaid", "no_goods_receipt", "with_requisition", "without_requisition", "waited over 60 days"), or the biggest and worst ("biggest 5 vendors", "worst 3 vendors"). Each also with not: "not Packaging". Only what the visitor says; leave it out for the whole company.
 What if a vendor was gone: count any_problem where "not vendorID_...".

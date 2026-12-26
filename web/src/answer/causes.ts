@@ -3,7 +3,7 @@
 // the difference, what they change, how long they wait. Anything beyond that is marked as a guess.
 
 import { type Check, type Items } from '../data/items.ts'
-import { groups, openMonths, property, rate, share, WAIT_EDGES, type ShareId } from '../engine/measure.ts'
+import { groups, openMonths, property, rate, share, shareBy, WAIT_EDGES, type ShareId } from '../engine/measure.ts'
 import { isSpan, run, type Measure } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
 import { whatIf, type Fix } from '../engine/whatif.ts'
@@ -17,7 +17,7 @@ import { period } from './period.ts'
 import { inScope, scopeName } from './phrases.ts'
 import { legWhere, time } from './times.ts'
 import type { Ctx, Step } from './types.ts'
-import { cap, measureWords, RULES, say, stepWords } from './words.ts'
+import { cap, isMany, measureWords, RULES, say, stepWords } from './words.ts'
 
 const joinRich = (parts: Rich[], c: Ctx, last = c.lang === 'de' ? ' und ' : ' and '): Rich => parts.flatMap((x, k) => [...(k ? [k === parts.length - 1 ? last : ', '] : []), ...x])
 
@@ -321,8 +321,8 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
     )
   } else {
     headline = de
-      ? r`${cap(here)} ist ${topic} häufiger als sonst: ${inRate} gegenüber ${outRate}.`
-      : r`${cap(topic)} is more common ${here} than elsewhere: ${inRate} against ${outRate}.`
+      ? r`${cap(here)} ${isMany(m) ? 'sind' : 'ist'} ${topic} häufiger als sonst: ${inRate} gegenüber ${outRate}.`
+      : r`${cap(topic)} ${isMany(m) ? 'are' : 'is'} more common ${here} than elsewhere: ${inRate} against ${outRate}.`
     body.length = 0
     body.push(de ? r`Das sind ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen.` : r`That is ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items.`, ...pattern(c, m, where))
   }
@@ -782,3 +782,45 @@ export function first(c: Ctx): Piece {
   }
 }
 
+
+/** What stands out most: a single vendor behind a big part of one problem. */
+export function surprise(c: Ctx): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const g = groups(items, 'vendor')
+  const top = items.checks
+    .flatMap((k) => {
+      const all = share(items, k)
+      return shareBy(items, k, g)
+        .filter((x) => x.name && x.hit >= 10)
+        .map((x) => ({ k, name: x.name, hit: x.hit, part: x.hit / all.hit, lift: rate(x) / rate(all) }))
+    })
+    .filter((x) => x.lift > 2)
+    // Many cases, and many more than usual: a big vendor alone is no surprise, and neither is a tiny one.
+    .sort((a, b) => b.hit * Math.log(b.lift) - a.hit * Math.log(a.lift))[0]
+  if (!top) return first(c)
+  const where: Filter = [{ by: 'vendor', is: [top.name] }]
+  const w = measureWords(top.k)
+  const did = say(w.did, lang)
+  const longer = top.k === 'changed' ? null : waitPattern(c, 'changed')
+  const span = (k: number): Filter => [{ took: 'order_goods', days: [WAIT_EDGES[k], WAIT_EDGES[k + 1]] }]
+  return {
+    headline: de
+      ? r`Am meisten fällt ${top.name} auf: ${shown(c, top.k, 'count', where)} von ${shown(c, top.k, 'base', where)} Positionen ${did}. Das sind ${f.pct(top.part, 0)} aller Fälle im ganzen Unternehmen, bei einem einzigen Lieferanten.`
+      : r`${top.name} stands out most: ${shown(c, top.k, 'count', where)} of its ${shown(c, top.k, 'base', where)} items ${did}. That is ${f.pct(top.part, 0)} of all such cases in the whole company, from a single vendor.`,
+    body: [
+      ...pattern(c, top.k, where),
+      ...(longer
+        ? [
+            de
+              ? r`Ebenfalls auffällig: Je länger die Ware braucht, desto mehr Nacharbeit. In der ersten Woche sind es ${shown(c, 'changed', 'share', span(longer.first.key), rate(longer.first))}, nach ${WAIT_EDGES[longer.last.key]} Tagen und mehr ${shown(c, 'changed', 'share', span(longer.last.key), rate(longer.last))}.`
+              : r`Also striking: the longer the goods take, the more rework. Within a week it is ${shown(c, 'changed', 'share', span(longer.first.key), rate(longer.first))}, after ${WAIT_EDGES[longer.last.key]} days or more ${shown(c, 'changed', 'share', span(longer.last.key), rate(longer.last))}.`,
+          ]
+        : []),
+    ],
+    guess: guessFor(top.k, c),
+    picture: fieldPicture(c, top.k, where),
+    next: [askWhy(top.k, where, lang), ...asks(lang, 'waiting')],
+    winner: { by: 'vendor', name: top.name },
+  }
+}

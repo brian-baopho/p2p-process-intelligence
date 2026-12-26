@@ -75,6 +75,10 @@ export const ASK = {
   order: ['What is the difference between an order and an item?', 'Was ist der Unterschied zwischen Bestellung und Position?'],
   duties: ['What does segregation of duties mean?', 'Was bedeutet Funktionstrennung?'],
   kinds: ['What is changed most often?', 'Was wird am häufigsten geändert?'],
+  path: ['Which path do most items take?', 'Welchen Weg nehmen die meisten Positionen?'],
+  together: ['Which problems come together?', 'Welche Probleme treten zusammen auf?'],
+  automatic: ['Which steps are automated?', 'Welche Schritte laufen automatisch?'],
+  surprise: ['What stands out most in this data?', 'Was fällt in diesen Daten am meisten auf?'],
 } satisfies Record<string, Pair>
 export const asks = (lang: Lang, ...keys: (keyof typeof ASK)[]) => keys.map((k) => say(ASK[k] as Pair, lang))
 

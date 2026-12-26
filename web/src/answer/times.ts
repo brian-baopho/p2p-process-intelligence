@@ -1,8 +1,8 @@
 // Answers about time: how long, where the days go, how something developed over the months.
 
 import { ANY_CHECK } from '../data/items.ts'
-import { days, groups, openMonths, property, rate, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
-import { isSpan, run } from '../engine/query.ts'
+import { days, groups, openMonths, property, rate, share, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
+import { isSpan, partOf, run, type Percentile } from '../engine/query.ts'
 import { legs } from '../engine/why.ts'
 import type { Filter } from '../engine/select.ts'
 import { daysScene } from '../stage/pictures.ts'
@@ -42,10 +42,30 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
   const median = shown(c, id, 'median', where)
   const p90 = shown(c, id, 'p90', where)
   const scope = where.length ? ` ${inScope(where, lang)}` : ''
-  const headline = de
-    ? r`${cap(say(w.from, lang))} dauert es${scope} im Median ${median}, bei den langsamsten 10 % sind es ${p90} oder mehr.`
-    : r`${cap(say(w.from, lang))} takes ${median}${scope}; the slowest 10% need ${p90} or more.`
+  const mean = shown(c, id, 'mean', where)
+  const asked = s.stat && s.stat !== 'p90' ? shown(c, id, s.stat, where) : null
+  const from = say(w.from, lang)
   const body: Rich[] = []
+  let headline = de
+    ? r`${cap(from)} dauert es${scope} im Median ${median}, bei den langsamsten 10 % sind es ${p90} oder mehr.`
+    : r`${cap(from)} takes ${median}${scope}; the slowest 10% need ${p90} or more.`
+  if (asked && s.stat === 'mean')
+    headline = de
+      ? r`Im Durchschnitt dauert es${scope} ${from} ${asked}. Die Hälfte der Positionen ist nach ${dative(median)} fertig.`
+      : r`On average it takes ${asked}${scope} ${from}. Half of the items are done within ${median}.`
+  else if (asked && s.stat === 'sd') {
+    headline = de
+      ? r`Die Standardabweichung beträgt${scope} ${asked}, bei einem Durchschnitt von ${dative(mean)} ${from}.`
+      : r`The standard deviation is ${asked}${scope}, around an average of ${mean} ${from}.`
+    const [low, high] = [shown(c, id, 'p25', where), shown(c, id, 'p75', where)]
+    body.push(de ? r`Anschaulicher: Die mittlere Hälfte der Positionen braucht zwischen ${low.text.replace(/ .*/, '')} und ${dative(high)}.` : r`Easier to picture: the middle half of the items takes between ${low.text.replace(/ .*/, '')} and ${high}.`)
+  } else if (asked) {
+    const part = f.pct(partOf(s.stat as Percentile), 0)
+    headline = de
+      ? r`${part} der Positionen sind${scope} nach höchstens ${dative(asked)} durch, gemessen ${from}.`
+      : r`${part} of the items${scope} are through within ${asked}, measured ${from}.`
+    body.push(de ? r`Der Median liegt bei ${dative(median)}, bei den langsamsten 10 % sind es ${p90} oder mehr.` : r`The median is ${median}; the slowest 10% need ${p90} or more.`)
+  }
   let guess: Rich | undefined
   if (id === 'order_paid') {
     const parts = legs(items, where)
@@ -53,8 +73,8 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
     const slow = where.length ? parts.slice(1).reduce((a, b) => (b.inside - b.outside > a.inside - a.outside ? b : a)) : parts.slice(1).reduce((a, b) => (b.inside > a.inside ? b : a))
     body.push(
       de
-        ? r`Die Etappen: ${f.days(value(1))} bis zur Ware, danach ${f.days(value(2))} bis zur gebuchten Rechnung und ${f.days(value(3))} bis zur Zahlung.`
-        : r`The legs: ${f.days(value(1))} until the goods arrive, then ${f.days(value(2))} until the invoice is booked and ${f.days(value(3))} until it is paid.`,
+        ? r`Die Etappen, jeweils im Median: ${f.days(value(1))} bis zur Ware, danach ${f.days(value(2))} bis zur gebuchten Rechnung und ${f.days(value(3))} bis zur Zahlung.`
+        : r`The legs, as medians: ${f.days(value(1))} until the goods arrive, then ${f.days(value(2))} until the invoice is booked and ${f.days(value(3))} until it is paid.`,
     )
     if (where.length)
       body.push(
@@ -64,7 +84,9 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
       )
     guess = [de ? 'Vereinbarte Zahlungsziele stehen nicht in den Daten. Eine lange Zeit nach der Rechnung kann also so gewollt sein.' : 'Agreed payment terms are not in the data, so a long time after the invoice may be exactly as intended.']
   } else body.push([say(w.means, lang)])
-  body.push(de ? r`Der Durchschnitt liegt bei ${dative(shown(c, id, 'mean', where))}. ${id === 'order_paid' ? 'Gezählt werden nur bezahlte Positionen.' : ''}` : r`The average is ${shown(c, id, 'mean', where)}. ${id === 'order_paid' ? 'Only paid items are counted.' : ''}`)
+  const only = id === 'order_paid' ? (de ? 'Gezählt werden nur bezahlte Positionen.' : 'Only paid items are counted.') : ''
+  if (s.stat !== 'mean' && s.stat !== 'sd') body.push(de ? r`Der Durchschnitt liegt bei ${dative(mean)}.${only && ` ${only}`}` : r`The average is ${mean}.${only && ` ${only}`}`)
+  else if (only) body.push([only])
   const mid = run(items, { measure: id, stat: 'median', where })
   const slowest = run(items, { measure: id, stat: 'p90', where })
   const last = Math.max(10, Math.ceil((slowest * 1.35) / 10) * 10)
@@ -157,6 +179,12 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
           ? r`Am schwächsten waren ${month(low)} (${val(low)}) und ${month(second)} (${val(second)}), nicht der Sommer.`
           : r`The weakest months were ${month(low)} (${val(low)}) and ${month(second)} (${val(second)}), not the summer.`,
       )
+    } else if (s.focus === 'end' && !where.length && dropped.length && atEnd) {
+      const n = dropped.reduce((a, x) => a + x.size, 0)
+      headline = de
+        ? r`Die Daten enden dort: Sie enthalten die Bestellungen aus ${years[0]}, und aus dem ${f.list(dropped.map((x) => f.month(x.name)))} sind nur noch ${f.int(n)} Positionen dabei.`
+        : r`The data ends there: it holds the orders placed in ${years[0]}, and only ${f.int(n)} items from ${f.list(dropped.map((x) => f.month(x.name)))} are in it.`
+      body.push(de ? r`Vorher waren es im Schnitt ${f.int(mean)} Positionen pro Monat, am wenigsten im ${month(low)} (${val(low)}).` : r`Before that it was ${f.int(mean)} items a month on average, fewest in ${month(low)} (${val(low)}).`)
     } else {
       headline = de
         ? r`Im Schnitt ${f.int(mean)} Positionen pro Monat${scope}, am meisten im ${month(high)} (${val(high)}), am wenigsten im ${month(low)} (${val(low)}).`
@@ -164,7 +192,17 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     }
   } else if (s.focus === 'end' && !isSpan(m) && lateOnes.length) {
     const e = lateOnes.slice(-2)
+    const asked = s.claim && s.month ? rows.find((x) => x.name === s.month) : undefined
+    const usualRate = share(items, m as ShareId, mask)
+    const up = asked && asked.value > rate(usualRate)
+    // "It went up in December, right?": first the number, then why it is not to be trusted.
+    const answer: Rich = asked
+      ? de
+        ? r`${(s.claim === 'more') === up ? 'Ja' : 'Nein'}, im ${month(asked)} waren es ${val(asked)}, im ganzen Zeitraum ${shown(c, m, 'share', where)}. `
+        : r`${(s.claim === 'more') === up ? 'Yes' : 'No'}, it was ${val(asked)} in ${month(asked)}, against ${shown(c, m, 'share', where)} over the whole period. `
+      : []
     headline = [
+      ...answer,
       de
         ? 'Das sieht nur besser aus: Viele Bestellungen vom Jahresende sind noch nicht fertig, und was noch schiefgeht, steht nicht mehr in den Daten.'
         : 'It only looks better: many orders from the end of the year are not finished yet, and what still goes wrong is no longer in the data.',

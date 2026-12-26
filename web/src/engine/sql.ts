@@ -1,7 +1,7 @@
 // The SQL and the DAX behind a number. tests/test_sql_trace.py runs the SQL of many numbers
 // against the packed items and checks that it returns exactly what the app shows.
 
-import { isSpan, type Measure, type Query } from './query.ts'
+import { isPercentile, isSpan, partOf, type Measure, type Query } from './query.ts'
 import type { SpanId } from './measure.ts'
 import type { Condition } from './select.ts'
 import type { DimensionId } from '../data/items.ts'
@@ -93,7 +93,7 @@ export function toSql({ measure, stat, where = [] }: Query): string {
     const [a, b] = SPAN_TIMES[measure].map((t) => TIME[t])
     const days = `date_diff('minute', ${a}, ${b}) / 1440.0`
     const what =
-      stat === 'p90' ? `quantile_cont(${days}, 0.9)` : stat === 'mean' ? `avg(${days})` : stat === 'median' ? `median(${days})` : `count(*)`
+      isPercentile(stat) ? `quantile_cont(${days}, ${partOf(stat)})` : stat === 'mean' ? `avg(${days})` : stat === 'sd' ? `stddev_samp(${days})` : stat === 'median' ? `median(${days})` : `count(*)`
     const need = measure === 'order_paid' ? 'is_completed' : `${b} >= ${a}`
     return `select ${what}\n${tail}\n  and ${need}`
   }
@@ -160,7 +160,7 @@ export function toDax({ measure, stat, where = [] }: Query): string {
   if (isSpan(measure)) {
     const [a, b] = SPAN_TIMES[measure].map((t) => D(TIME[t]))
     const days = `DATEDIFF(${a}, ${b}, MINUTE) / 1440`
-    const x = stat === 'p90' ? `PERCENTILEX.INC(fct_items, ${days}, 0.9)` : stat === 'mean' ? `AVERAGEX(fct_items, ${days})` : `MEDIANX(fct_items, ${days})`
+    const x = isPercentile(stat) ? `PERCENTILEX.INC(fct_items, ${days}, ${partOf(stat)})` : stat === 'mean' ? `AVERAGEX(fct_items, ${days})` : stat === 'sd' ? `STDEVX.S(fct_items, ${days})` : `MEDIANX(fct_items, ${days})`
     return calc(x, [measure === 'order_paid' ? `${D('is_completed')} = TRUE()` : `${b} >= ${a}`])
   }
   const { hit, base } = daxFlag(measure)

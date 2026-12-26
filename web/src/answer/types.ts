@@ -4,7 +4,7 @@
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { GroupId, SpanId } from '../engine/measure.ts'
-import type { Measure, Stat } from '../engine/query.ts'
+import type { Measure, Percentile, Stat } from '../engine/query.ts'
 import type { Filter } from '../engine/select.ts'
 import type { Picture, Room } from '../stage/pictures.ts'
 import type { Format, Lang } from '../text/format.ts'
@@ -63,6 +63,8 @@ export interface Answer {
   letter?: Rich[]
   picture?: PictureSpec
   table?: Table
+  /** The query itself, when somebody asks for it. */
+  code?: string
   /** Questions that lead on. */
   next: string[]
   /** Fixes shown as switches. */
@@ -78,12 +80,14 @@ export type Claim = 'more' | 'less'
 /** A question, taken apart. One question can need several steps. */
 export type Step =
   | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
-  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
   | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
   | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
-  | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end' }
-  | { kind: 'time'; where: Filter; span?: SpanId }
+  /** `claim`: "it went up in December, right?" is checked for that `month`. */
+  | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end'; claim?: Claim; month?: string }
+  /** `stat`: asked for something else than the usual median. */
+  | { kind: 'time'; where: Filter; span?: SpanId; stat?: 'mean' | 'sd' | Percentile }
   | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean }
   | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean }
   | { kind: 'first' }
@@ -93,10 +97,19 @@ export type Step =
   | { kind: 'item'; name: string }
   /** "Show me an example": the app looks for one item that is typical, or for the slowest. */
   | { kind: 'example'; where: Filter; pick?: 'longest' | 'shortest' }
-  | { kind: 'define'; term: string }
+  /** `sameDay`: what counts when both things happen on one day. */
+  | { kind: 'define'; term: string; sameDay?: boolean }
   | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
-  /** Which problems come together, or which two are worth solving. */
-  | { kind: 'pairs'; where: Filter; goal?: 'solve' }
+  /** Which problems come together, which two are worth solving, how many items have several, or why the four rates add up to more. */
+  | { kind: 'pairs'; where: Filter; goal?: 'solve' | 'several' | 'sum' }
+  /** The SQL behind a number. */
+  | { kind: 'sql'; measure: Measure; stat: Stat; where: Filter }
+  /** How many steps an item takes. */
+  | { kind: 'events'; where: Filter }
+  /** Which steps are booked by batch jobs, and which by hand. */
+  | { kind: 'automatic' }
+  /** "Show me something interesting." */
+  | { kind: 'surprise' }
   | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure; /** A vendor that does not exist. */ name?: string }
   | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** "In three sentences." */ lines?: number; /** An email to colleagues or to a manager instead of a vendor. */ to?: 'team' | 'boss' }
 

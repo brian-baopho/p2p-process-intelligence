@@ -138,13 +138,13 @@ Haben wir mehr Nacharbeit oder mehr frühe Rechnungen?
 How long does delivery take?
     {"kind":"time","where":[],"span":"order_goods"}
 Wie lange warten wir im Schnitt auf die Ware?
-    {"kind":"time","where":[],"span":"order_goods"}
+    {"kind":"time","where":[],"span":"order_goods","stat":"mean"}
 How long until invoices are paid?
     {"kind":"time","where":[],"span":"booked_paid"}
 Wie lange dauert es in Marketing von der Bestellung bis zur Zahlung?
     {"kind":"time","where":[{"by":"area","is":["Marketing"]}]}
 What is the average lead time for Titanium Dioxides?
-    {"kind":"time","where":[{"by":"area","is":["Titanium Dioxides"]}]}
+    {"kind":"time","where":[{"by":"area","is":["Titanium Dioxides"]}],"stat":"mean"}
 How many days does it take vendorID_0136 to deliver?
     {"kind":"time","where":[{"by":"vendor","is":["vendorID_0136"]}],"span":"order_goods"}
 What is the median time from invoice to payment?
@@ -470,7 +470,7 @@ Wie hat sich die Durchlaufzeit über die Monate entwickelt?
 How long do we wait for goods from vendorID_0197?
     {"kind":"time","where":[{"by":"vendor","is":["vendorID_0197"]}],"span":"order_goods"}
 Wie lange liegt eine Rechnung im Schnitt, bis sie bezahlt wird?
-    {"kind":"time","where":[],"span":"booked_paid"}
+    {"kind":"time","where":[],"span":"booked_paid","stat":"mean"}
 Wie lange brauchen die langsamsten zehn Prozent?
     {"kind":"time","where":[]}
 Is the end of the year faster?

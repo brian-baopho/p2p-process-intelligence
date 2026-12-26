@@ -4,10 +4,11 @@
 import { isSpan, partsFor, type Part } from '../engine/query.ts'
 import type { Condition, Filter } from '../engine/select.ts'
 import { cannot } from './cannot.ts'
-import { first, fix, gap, why } from './causes.ts'
+import { first, fix, gap, surprise, why } from './causes.ts'
 import { compare, count, half, profile, rank, type Piece } from './counts.ts'
 import { about, define, example, item, missing, orders, paths } from './facts.ts'
 import { write } from './letters.ts'
+import { automatic, events, sql } from './log.ts'
 import { pairs } from './pairs.ts'
 import { time, trend } from './times.ts'
 import { plain } from '../text/rich.ts'
@@ -56,6 +57,14 @@ export function make(c: Ctx, s: Step): Piece {
       return paths(c, s)
     case 'pairs':
       return pairs(c, s)
+    case 'sql':
+      return sql(c, s)
+    case 'events':
+      return events(c, s)
+    case 'automatic':
+      return automatic(c)
+    case 'surprise':
+      return surprise(c)
     case 'item':
       return item(c, s)
     case 'example':
@@ -100,11 +109,11 @@ export function needsOf(plan: Plan): Set<Part> {
     if (s.kind === 'about' || s.kind === 'define') all('paths', 'times')
     else if (s.kind === 'missing') all('paths', 'times', ...(s.topic === 'money' ? (['values'] as const) : []))
     else all('paths', 'times')
-    if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || (s.kind === 'define' && s.term === 'item')) all('steps')
+    if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || s.kind === 'events' || s.kind === 'surprise' || (s.kind === 'define' && s.term === 'item')) all('steps')
     if (s.kind === 'write' && s.what === 'mail') all('steps')
     if (s.kind === 'why' && !isSpan(s.measure)) all('steps')
     if (s.kind === 'rank' && s.by === 'check') all('values')
-    if ((s.kind === 'rank' || s.kind === 'count') && s.stat === 'value') for (const p of partsFor({ measure: s.measure, stat: s.stat, where: s.where })) out.add(p)
+    if ((s.kind === 'rank' || s.kind === 'count' || s.kind === 'sql') && s.stat === 'value') for (const p of partsFor({ measure: s.measure, stat: s.stat, where: s.where })) out.add(p)
   }
   return out
 }

@@ -2,11 +2,13 @@
 // description gives the number itself, its definition in words, its SQL and the raw rows.
 
 import type { Items } from '../data/items.ts'
-import { property, rate, share, SPANS, span, valueShare, type ShareId, type SpanId } from './measure.ts'
+import { property, quantile, rate, share, SPANS, span, valueShare, type ShareId, type SpanId } from './measure.ts'
 import { needs, select, type Filter } from './select.ts'
 
 export type Measure = 'items' | ShareId | SpanId
-export type Stat = 'share' | 'count' | 'base' | 'value' | 'median' | 'mean' | 'p90'
+/** "p90": nine in ten items are faster. */
+export type Percentile = `p${number}`
+export type Stat = 'share' | 'count' | 'base' | 'value' | 'median' | 'mean' | 'sd' | Percentile
 
 export interface Query {
   measure: Measure
@@ -15,6 +17,9 @@ export interface Query {
 }
 
 export const isSpan = (m: Measure): m is SpanId => m in SPANS
+export const isPercentile = (s: Stat): s is Percentile => /^p\d+$/.test(s)
+/** p90 -> 0.9 */
+export const partOf = (s: Percentile) => Number(s.slice(1)) / 100
 export const isShare = (m: Measure): m is ShareId => m !== 'items' && !isSpan(m)
 
 export function run(items: Items, q: Query): number {
@@ -27,7 +32,8 @@ export function run(items: Items, q: Query): number {
   }
   if (isSpan(q.measure)) {
     const s = span(items, q.measure, mask)
-    return q.stat === 'p90' ? s.p90 : q.stat === 'mean' ? s.mean : q.stat === 'count' || q.stat === 'base' ? s.n : s.median
+    if (isPercentile(q.stat)) return quantile(s.sorted, partOf(q.stat))
+    return q.stat === 'mean' || q.stat === 'sd' ? s[q.stat] : q.stat === 'count' || q.stat === 'base' ? s.n : s.median
   }
   if (q.stat === 'value') return rate(valueShare(items, q.measure, mask))
   const s = share(items, q.measure, mask)

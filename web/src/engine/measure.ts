@@ -214,13 +214,20 @@ export interface Spread {
   p10: number
   p90: number
   mean: number
+  /** Standard deviation, as DuckDB's stddev_samp. */
+  sd: number
+  /** All values, shortest first. */
+  sorted: Float64Array
 }
 
 function spreadOf(values: Float64Array): Spread {
   values.sort()
   let sum = 0
   for (const v of values) sum += v
-  return { n: values.length, median: quantile(values, 0.5), p10: quantile(values, 0.1), p90: quantile(values, 0.9), mean: values.length ? sum / values.length : NaN }
+  const mean = values.length ? sum / values.length : NaN
+  let squares = 0
+  for (const v of values) squares += (v - mean) ** 2
+  return { n: values.length, median: quantile(values, 0.5), p10: quantile(values, 0.1), p90: quantile(values, 0.9), mean, sd: values.length > 1 ? Math.sqrt(squares / (values.length - 1)) : NaN, sorted: values }
 }
 
 export function span(items: Items, id: SpanId, mask?: Uint8Array): Spread {

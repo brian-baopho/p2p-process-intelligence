@@ -26,12 +26,16 @@ export interface Said {
 }
 
 /** Topics that ask for something outside the data; everything else is about the app. */
-const BEYOND = new Set(['inject', 'benchmark', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
+const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
 /** Only looked at when nothing else explains the clause. */
-const WEAK = new Set(['app', 'hello', 'thanks', 'built'])
+const WEAK = new Set(['app', 'hello', 'thanks', 'built', 'code', 'tracked'])
+/** Words that point at an answer before any measure is looked for: "the most unusual vendor" is no "problem". */
+const FIRST = new Set(['surprise', 'sql', 'automatic', 'events', 'sd', 'outliers', 'nearly'])
 const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|stimmt|zahlen|kommt|kommen) /
 /** Words of the trade that only repeat what a measure already says. */
 const NOUNS = /^(?:goods|waren?|invoices?|bills?|rechnung(?:en)?|payments?|zahlung(?:en)?|deliver(?:y|ies|s|ed|ing)?|lieferung(?:en)?|lieferzeit|liefern?|liefert|geliefert|receipts?|wareneingang|arriv(?:e|es|ed|al|ing)|wait(?:s|ed|ing)?|warten|wartet|gewartet|pay|pays|paid|bezahlt|zahlen|until|bis)$/
+/** "Does the author know SQL?", "kann Bao DAX?" */
+const ABOUT_SKILL = / (?:he|she|they|you|bao|er|sie|du|author|autor|entwickler|person)(?: \S+){0,4} (?:sql|dax)| (?:sql|dax)(?: \S+){0,2} (?:skills?|experience|kenntnisse|erfahrung) | (?:skills?|experience|kenntnisse|erfahrung)(?: \S+){0,3} (?:sql|dax) | (?:wrote|written|built|gebaut|geschrieben|uses?|using|nutzt|tool|tools|technolog\w*)(?: \S+){0,4} (?:sql|dax) /
 const EACH = / (?:per|by|each|every|pro|je|jede[mnrs]?) (?:\w+ )?(?:month|monat|vendor|supplier|lieferant|area|warengruppe|weekday|wochentag) /
 const NOT = rx('(?:not|never|no|nicht|nie|kein|keine|keinen|keiner|keinerlei|without|ohne)')
 
@@ -55,6 +59,8 @@ export function read(clause: string, names: Name[]): Said {
   }
   topic(TOPICS.filter(([t]) => t === 'inject'))
   for (const [m, re] of PHRASES) take(re, (at) => void out.measures.push({ m, at }))
+  // How many people there are is known; who they are is not.
+  topic(TOPICS.filter(([t]) => t === 'headcount' || t === 'excluded'))
   // "The same person ordered and received" is one of the four duties rules.
   if (SELF.test(text)) {
     for (const [m, re] of RULE_WORDS) {
@@ -69,7 +75,10 @@ export function read(clause: string, names: Name[]): Said {
   // What lies beyond the data is noted, but the words stay: "the rework rate next year".
   for (const [name, re] of TOPICS) if (BEYOND.has(name) && name !== 'inject') take(re, () => void out.beyond.push(name), true)
   // "A message to my colleagues" asks for a text, not for single people.
-  if (out.write) out.beyond = out.beyond.filter((x) => x !== 'people')
+  if (out.write || out.topics.includes('headcount')) out.beyond = out.beyond.filter((x) => x !== 'people')
+  // "Does the author know SQL?" is no question about a query.
+  const early = FLAGS.filter(([name]) => FIRST.has(name) && !(name === 'sql' && ABOUT_SKILL.test(clause)))
+  for (const [name, re] of early) take(re, (at) => void (out.flags.has(name) || out.flags.set(name, at)))
   const group = ([g, re]: (typeof GROUPS)[number]) => void take(re, (at) => void out.groups.push({ g, at }))
   // "Which pair of problems" is neither a pair of duties nor a list of the four problems.
   const [together] = FLAGS.filter(([name]) => name === 'pairs')
@@ -79,6 +88,8 @@ export function read(clause: string, names: Name[]): Said {
   for (const [m, re] of MEASURES) {
     take(re, (at, words) => {
       if (/(?:rate|quote|quota)/.test(words)) out.flags.set('share', at)
+      // "Are they doing a good job?" wants a number, not "yes, 51,696 items".
+      if (m === 'problem' && / (?:good|bad|well|great|decent|poor|terrible|gut|gute|schlecht|schlechte|schlimm|ordentliche) /.test(` ${words} `)) out.yesNo = false
       const before = text.slice(Math.max(0, at - 24), at + 1)
       const not = m !== 'clean' && m !== 'unpaid' && [...before.matchAll(NOT)].length > 0 && !/ (?:not|no|nicht|kein\w*) (?:only|just|nur) /.test(before)
       // "How many invoices came per month before the order?": the group stands inside the phrase.
@@ -89,7 +100,7 @@ export function read(clause: string, names: Name[]): Said {
   // "Should we fix rework or early invoices first?" has the measures in the middle.
   if (/ (?:should|shall) (?:we|i|you|they) .* first /.test(clause)) out.flags.set('first', 0)
   // "If you could only fix one thing"
-  if (/ (?:only|just) (?:\S+ )?(?:fix|change|do|solve|pick|choose|tackle|have) (?:only |just )?one | nur (?:eine|ein|eins|einen) (?:einzige\w* )?(?:sache|ding|problem|massnahme|punkt|baustelle|hebel) /.test(clause) && !out.names.length) out.flags.set('first', 0)
+  if (/ (?:only|just|exactly) (?:\S+ )?(?:fix|change|do|solve|pick|choose|tackle|have) (?:only |just |exactly )?one | (?:fix|change|do|solve|pick|choose|tackle|improve) (?:exactly |only |just )?one (?:single )?thing | (?:nur|genau) (?:eine|ein|eins|einen) (?:einzige\w* )?(?:sache|ding|problem|massnahme|punkt|baustelle|hebel) /.test(clause) && !out.names.length) out.flags.set('first', 0)
   // "How many vendors make up 80 percent" needs its vendors and its number to be read as well.
   const [half] = FLAGS.filter(([name]) => name === 'half')
   take(half[1], (at) => void out.flags.set('half', at), true)
@@ -98,14 +109,14 @@ export function read(clause: string, names: Name[]): Said {
   take(judge[1], (at) => void out.flags.set('judge', at))
   out.amounts = findNumbers(text)
   text = out.amounts.text
-  topic(TOPICS.filter(([t]) => !BEYOND.has(t) && !WEAK.has(t)))
+  topic(TOPICS.filter(([t]) => !BEYOND.has(t) && !WEAK.has(t) && t !== 'headcount' && t !== 'excluded'))
   const flag = ([name, re]: [string, RegExp]) =>
     void take(re, (at, words) => {
       if (!out.flags.has(name)) out.flags.set(name, at)
       if (name === 'orders' && / (?:how many|number|count|wie ?viele|anzahl|zahl) /.test(words)) out.flags.set('count', at)
     })
   GROUPS.filter(([g]) => g !== 'check' && g !== 'rule').forEach(group)
-  FLAGS.forEach(flag)
+  FLAGS.filter(([name]) => !FIRST.has(name)).forEach(flag)
   take(WHO, () => void (out.who = true))
   topic(TOPICS.filter(([t]) => WEAK.has(t)))
   for (const [t, re] of TERM_WORDS) if (re.test(clause)) out.terms.push(t)

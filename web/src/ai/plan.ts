@@ -6,7 +6,7 @@
 import { ABOUT, MISSING, TERMS } from '../answer/facts.ts'
 import type { Plan, RankBy, Step } from '../answer/types.ts'
 import { CHECKS, type Check, type Items } from '../data/items.ts'
-import { isShare, isSpan, type Measure, type Stat } from '../engine/query.ts'
+import { isPercentile, isShare, isSpan, type Measure, type Stat } from '../engine/query.ts'
 import type { Condition, Filter } from '../engine/select.ts'
 import type { Fix } from '../engine/whatif.ts'
 import { normal } from '../question/normal.ts'
@@ -89,6 +89,8 @@ function nameIn(all: string[], said: string): string | undefined {
 class Unknown extends Error {}
 
 const MONTHS = /^(20\d\d)-(0[1-9]|1[0-2])(?: *(?:\.\.|to|bis|-|–) *(?:(20\d\d)-)?(?:20)?(0[1-9]|1[0-2]))?$/
+/** "2018-11" and later: these orders are not finished when the log ends. */
+const UNRIPE = '2018-09'
 const WAITED = /^waited (over|under|more than|less than) (\d+)/
 /** "biggest 5 vendors", "top_3_vendors", "worst spend area" */
 const TOP = /^(top|worst|biggest|largest|best)?[ _]*(\d+)?[ _]*(?:(worst|biggest|largest)[ _]+)?(vendors?|suppliers?|spend[ _]areas?|areas?)$/i
@@ -137,7 +139,10 @@ function filterOf(w: WireFilter | undefined, items: Items, m: Measure = 'problem
     if (!x || out.some((o) => JSON.stringify(o) === JSON.stringify(x))) continue
     // Two areas side by side mean either of them.
     const same = 'by' in x && out.find((o): o is Extract<Condition, { by: unknown }> => 'by' in o && o.by === x.by && !!o.not === !!x.not)
-    if (same) same.is = [...new Set([...same.is, ...(x as typeof same).is])]
+    // "January and February, April to December": no order lies in both, so it means all of it.
+    const time = 'ordered' in x && out.find((o): o is Extract<Condition, { ordered: unknown }> => 'ordered' in o)
+    if (time) time.ordered = [[time.ordered[0], x.ordered[0]].sort()[0], [time.ordered[1], x.ordered[1]].sort()[1]]
+    else if (same) same.is = [...new Set([...same.is, ...(x as typeof same).is])]
     else out.push(x)
   }
   // "All spend areas" is no filter.
@@ -150,6 +155,11 @@ const leadOf = (m: Measure): Measure => (m === 'items' || isSpan(m) || m === 'cl
 
 const SOLVE = / (?:solv\w*|fix\w*|stop\w*|remov\w*|loes\w*|geloest|abstell\w*|beheb\w*|beseitig\w*|angeh\w*|clean\w*|sauber) /
 const MONEY = / (?:money|euros?|eur|dollars?|cash|cost\w*|kost\w*|spend\w*|spent|ausgaben|ausgegeben|savings?|save\w*|spar\w*|ersparnis|geld|budget|umsatz|worth|wert|teuer|expensive|profit|gewinn|roi|value|loss|verlust|betrag|betraege|amounts?|skonto|discounts?) /
+
+/** "Why do the rates add up to more than 20%?" */
+const SUM = / (?:add\w*|sum\w*|total\w*|summ\w*|ergeb\w*|ergib\w*|addier\w*|zusammen|insgesamt) /
+/** Questions about somebody, not about a place in the data. */
+const SOMEBODY = / (?:which|what|who|whose|name|names|best|worst|welche[rsnm]?|wer|wessen|namen?|beste[rsn]?|schlechteste[rsn]?) (?:[a-z']+ ){0,3}(?:buyers?|purchasers?|employees?|colleagues?|clerks?|staff|coworkers?|einkaeufer(?:in|innen|s|n)?|mitarbeiter(?:in|innen|s|n)?|kolleg(?:e|en|in|innen)|sachbearbeiter(?:in|innen|s|n)?|beschaeftigten?) /
 
 type Checked = Extract<Condition, { check: unknown }>
 const isCheck = (x: Condition): x is Checked => 'check' in x
@@ -167,7 +177,8 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
   where = where.filter((x) => !(isCheck(x) && (x.check === m || (x.check === 'any' && m === 'problem'))) && !('step' in x && m === `step:${x.step}`))
   // A changed price is rework by definition: what is asked for is the number of these items.
   if (m === 'changed' && where.some((x) => 'step' in x && !x.not && x.step.startsWith('Change'))) m = 'items'
-  const stat = (as = w.as): Stat => (isSpan(m) ? 'median' : m === 'items' ? (as === 'share' && where.length ? 'share' : 'count') : as === 'count' ? 'count' : 'share')
+  const spread = w.as && isSpan(m) && w.as !== 'share' && w.as !== 'count' ? w.as : undefined
+  const stat = (as = w.as): Stat => (isSpan(m) ? (spread ?? 'median') : m === 'items' ? (as === 'share' && where.length ? 'share' : 'count') : as === 'count' ? 'count' : 'share')
   switch (w.by && w.do === 'count' ? 'rank' : w.do) {
     case 'count':
       return [{ kind: 'count', measure: m, stat: stat(), where }]
@@ -175,7 +186,24 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
       const by = BY[w.by as By] ?? (/vendor|supplier|lieferant|kreditor/i.test(asked) ? 'vendor' : /month|monat/i.test(asked) ? 'month' : 'area')
       const top = w.top && w.top > 1 ? { top: Math.min(20, w.top) } : {}
       const min = w.at_least && w.at_least > 1 ? { min: w.at_least } : {}
-      return [{ kind: 'rank', by, measure: ['check', 'step', 'rule'].includes(by) && !isShare(m) ? 'problem' : m, stat: m === 'items' ? 'count' : stat(), where, ...top, ...min, ...(w.least ? { least: true } : {}) }]
+      const how = m === 'items' ? 'count' : stat()
+      // A limit is said in percent, in days or in items.
+      const limit = (x?: number) => (typeof x === 'number' && x > 0 ? (how === 'share' ? Math.min(1, x > 1 || Number.isInteger(x) ? x / 100 : x) : x) : undefined)
+      const [over, under] = [limit(w.over), limit(w.under)]
+      return [
+        {
+          kind: 'rank',
+          by,
+          measure: ['check', 'step', 'rule'].includes(by) && !isShare(m) ? 'problem' : m,
+          stat: how,
+          where,
+          ...top,
+          ...min,
+          ...(w.least ? { least: true } : {}),
+          ...(over !== undefined ? { over } : under !== undefined ? { under } : {}),
+          ...(w.as === 'mean' && !isSpan(m) ? { mean: true } : {}),
+        },
+      ]
     }
     case 'compare': {
       const other = filterOf(w.against, items, m)
@@ -197,10 +225,22 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
       }
       return [{ kind: 'compare', measures: [m], sides: [where, other], where: [] }]
     }
-    case 'trend':
-      return [{ kind: 'trend', measure: m, where: where.filter((x) => !('ordered' in x)) }]
+    case 'trend': {
+      const months = where.find((x): x is Extract<Condition, { ordered: unknown }> => 'ordered' in x)?.ordered
+      return [{ kind: 'trend', measure: m, where: where.filter((x) => !('ordered' in x)), ...(months && months[0] >= UNRIPE ? { focus: 'end' as const } : {}) }]
+    }
     case 'time':
-      return [{ kind: 'time', where, ...(isSpan(m) ? { span: m } : {}) }]
+      return [{ kind: 'time', where, ...(isSpan(m) ? { span: m } : {}), ...(w.as === 'mean' || w.as === 'sd' || (w.as && isPercentile(w.as)) ? { stat: w.as } : {}) }]
+    case 'sql':
+      return [{ kind: 'sql', measure: m, stat: stat(), where }]
+    case 'example':
+      return [{ kind: 'example', where }]
+    case 'surprise':
+      return [{ kind: 'surprise' }]
+    case 'steps_per_item':
+      return [{ kind: 'events', where }]
+    case 'automation':
+      return [{ kind: 'automatic' }]
     case 'why':
       // "Price, quantity or a missing receipt?" are possible answers, not conditions.
       if (where.filter((x) => 'step' in x).length > 1) where = where.filter((x) => !('step' in x))
@@ -208,7 +248,7 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
     case 'concentration':
       return [{ kind: 'half', measure: leadOf(m), by: 'vendor', part: 0.5, where }]
     case 'overlap':
-      return [{ kind: 'pairs', where: where.filter((x) => !isCheck(x)), ...(w.solve && SOLVE.test(asked) ? { goal: 'solve' as const } : {}) }]
+      return [{ kind: 'pairs', where: where.filter((x) => !isCheck(x)), ...(w.several ? { goal: SUM.test(asked) ? ('sum' as const) : ('several' as const) } : w.solve && SOLVE.test(asked) ? { goal: 'solve' as const } : {}) }]
     case 'what_if': {
       // "Everybody but the ten biggest": the vendors are gone, not only their problems.
       const [only] = w.measures ?? []
@@ -280,6 +320,8 @@ export function readPlan(raw: unknown, items: Items, question = ''): Planned | n
   const fixes = once.filter((s) => s.kind === 'fix')
   if (fixes.length === 2 && fixes.every((s) => s.fixes.length === 1)) once = [{ kind: 'fix', fixes: fixes.flatMap((s) => s.fixes), see: 'problem', where: [], versus: true }, ...once.filter((s) => s.kind !== 'fix')]
   if (!once.length) return null
+  // "Which of my buyers is slowest?" gets a ranking of areas, but first the reason why nobody is named.
+  if (SOMEBODY.test(asked) && !once.some((s) => s.kind === 'missing' && s.topic === 'people')) once = [{ kind: 'missing', topic: 'people' }, ...once.filter((s) => s.kind !== 'about')].slice(0, 4) as Step[]
   const reading = typeof w.reading === 'string' ? w.reading.trim().slice(0, 160) : ''
   return { plan: { steps: once, ...(reading ? { reading } : {}) }, reply: REPLY.includes(w.reply as Reply) ? (w.reply as Reply) : 'numbers' }
 }

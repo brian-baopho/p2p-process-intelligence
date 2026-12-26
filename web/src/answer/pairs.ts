@@ -52,6 +52,7 @@ export function pairs(c: Ctx, s: Extract<Step, { kind: 'pairs' }>): Piece {
       list.push({ a, b, both, tied: both / Math.max(1, Math.min(nx, ny)), freed: count((v) => v > 0 && (v & ~two) === 0) })
     }),
   )
+  if (s.goal === 'sum' || s.goal === 'several') return several(c, s, by, mask)
   const name = (p: Pair) => `${say(SHORT[p.b], lang)} ${de ? 'und' : 'and'} ${say(SHORT[p.a], lang)}`
   const all = (p: Pair) => shown(c, `all:${p.b}+${p.a}`, 'count', where, p.both)
   const sentence = (p: Pair): Rich => {
@@ -108,5 +109,60 @@ export function pairs(c: Ctx, s: Extract<Step, { kind: 'pairs' }>): Piece {
       rows: tied.map((p) => [[cap(name(p))], [all(p)], [f.pct(p.tied)], [f.int(p.freed)]]),
     },
     next: [askWhy(top.a, where, lang), ...asks(lang, 'first')],
+  }
+}
+
+const HOW_MANY: [string, string][] = [
+  ['one problem', 'ein Problem'],
+  ['two problems', 'zwei Probleme'],
+  ['three problems', 'drei Probleme'],
+  ['all four', 'alle vier'],
+]
+const bitsIn = (v: number) => (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1) + ((v >> 3) & 1)
+
+/** Items with more than one problem. They are the reason why the four rates cannot be added up. */
+function several(c: Ctx, s: Extract<Step, { kind: 'pairs' }>, by: Uint32Array, mask?: Uint8Array): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const count = [0, 0, 0, 0, 0]
+  by.forEach((n, bits) => (count[bitsIn(bits)] += n))
+  const [clear, ...with1] = count
+  const problem = with1.reduce((a, b) => a + b, 0)
+  const cases = with1.reduce((a, n, k) => a + n * (k + 1), 0)
+  const more = problem - with1[0]
+  const all = clear + problem
+  const n = shown(c, 'problem', 'count', where, problem)
+  const [early, prepaid] = [items.checks.includes('early'), items.checks.includes('prepaid')]
+  const rows = with1.flatMap((x, k) => (x ? [{ id: `several:${k}`, name: say(HOW_MANY[k], lang), value: x, text: [f.int(x)], small: [f.pct(x / all)] }] : []))
+  return {
+    headline:
+      s.goal === 'sum'
+        ? de
+          ? r`Weil eine Position mehr als ein Problem haben kann: Zusammen sind es ${f.int(cases)} Fälle, aber nur ${n} Positionen.`
+          : r`Because one item can have more than one problem: together it is ${f.int(cases)} cases, but only ${n} items.`
+        : de
+          ? r`${f.int(more)} Positionen haben mehr als ein Problem, das sind ${f.pct(more / all)} aller Positionen.`
+          : r`${f.int(more)} items have more than one problem, which is ${f.pct(more / all)} of all items.`,
+    body: [
+      s.goal === 'sum'
+        ? de
+          ? r`${f.int(more)} Positionen haben mehr als eines. In der Gesamtquote von ${shown(c, 'problem', 'share', where)} zählen sie einmal, in den Quoten der einzelnen Probleme jedes Mal.`
+          : r`${f.int(more)} items have more than one. They count once in the overall rate of ${shown(c, 'problem', 'share', where)}, but every time in the rates of the single problems.`
+        : de
+          ? r`Von den ${n} Positionen mit Problem haben ${f.int(with1[0])} genau eines, ${f.int(with1[1])} zwei und ${f.int(with1[2] + with1[3])} drei oder vier.`
+          : r`Of the ${n} items with a problem, ${f.int(with1[0])} have exactly one, ${f.int(with1[1])} have two and ${f.int(with1[2] + with1[3])} have three or four.`,
+      ...(s.goal === 'sum' && early && prepaid
+        ? [
+            [
+              de
+                ? 'Außerdem haben die Quoten verschiedene Grundmengen: Eine Rechnung vor der Bestellung wird an allen Positionen gemessen, zu denen eine Rechnung erwartet wird, eine Zahlung vor der Ware nur an den bezahlten.'
+                : 'The rates also have different bases: an invoice before the order is measured against all items that expect an invoice, a payment before the goods only against paid ones.',
+            ],
+          ]
+        : []),
+    ],
+    picture: barsPicture(c, rows, (i) => ((!mask || mask[i]) && items.bits[i] & ANY_CHECK ? rows.findIndex((x) => x.id === `several:${bitsIn(items.bits[i] & ANY_CHECK) - 1}`) : -1), (i) => items.bits[i] & ANY_CHECK),
+    next: asks(lang, 'together', 'first'),
   }
 }
