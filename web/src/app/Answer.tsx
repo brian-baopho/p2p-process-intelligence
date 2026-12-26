@@ -97,6 +97,11 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           </button>
         </p>
       )}
+      {a.note && (
+        <p className="note">
+          <RichText text={a.note} />
+        </p>
+      )}
       {a.table && (
         <details className="table">
           <summary>{ui('asTable', lang)}</summary>
@@ -125,11 +130,6 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
             </table>
           </div>
         </details>
-      )}
-      {a.note && (
-        <p className="note">
-          <RichText text={a.note} />
-        </p>
       )}
     </section>
   )

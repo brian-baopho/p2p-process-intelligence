@@ -56,9 +56,6 @@ function where(c: Ctx): Scene | null {
     de
       ? r`Dort scheren ${shown(c, 'problem', 'share', here, rate(s.inside))} der Positionen aus, überall sonst zusammen ${shown(c, 'problem', 'share', rest, rate(s.outside))}.${biggest.key !== worst.key && biggest.hit > worst.hit ? r` ${valueName(by, biggest.name, lang)} hat zwar mehr Fälle, bestellt aber auch am meisten: Dort sind es nur ${shown(c, 'problem', 'share', [{ by, is: [biggest.name] }], rate(biggest))}.` : ''}`
       : r`There, ${shown(c, 'problem', 'share', here, rate(s.inside))} of the items step out of line, everywhere else together ${shown(c, 'problem', 'share', rest, rate(s.outside))}.${biggest.key !== worst.key && biggest.hit > worst.hit ? r` ${valueName(by, biggest.name, lang)} has more cases, but only because it orders the most: its rate is just ${shown(c, 'problem', 'share', [{ by, is: [biggest.name] }], rate(biggest))}.` : ''}`,
-    by === 'area'
-      ? [de ? 'Jeder Block ist eine Warengruppe, jede Kachel darin ein Lieferant.' : 'Every block is a spend area, every tile in it a vendor.']
-      : [de ? 'Jeder Block ist ein Lieferant.' : 'Every block is a vendor.'],
   ]
   return {
     id: 'where',
@@ -66,6 +63,10 @@ function where(c: Ctx): Scene | null {
     question: de ? 'Wo läuft es schief?' : 'Where does it go wrong?',
     headline: [de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`],
     body,
+    note:
+      by === 'area'
+        ? [de ? 'Jeder Block ist eine Warengruppe, jede Kachel darin ein Lieferant.' : 'Every block is a spend area, every tile in it a vendor.']
+        : [de ? 'Jeder Block ist ein Lieferant.' : 'Every block is a vendor.'],
     picture: {
       build: (room) => mapScene(items, room, g.of, vendors.of, blocks, String(worst.key)),
       labels,

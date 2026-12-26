@@ -70,7 +70,7 @@ export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: 
       const phone = b.width < PHONE
       const h = hole.current?.getBoundingClientRect()
       const next: Room =
-        phone || !h
+        phone || !h?.width
           ? { x: 18, y: 12, w: b.width - 36, h: b.height - 44, phone, ground: b.height - 12, width: b.width }
           : { x: h.left - b.left, y: h.top - b.top, w: h.width, h: h.height, phone, ground: Math.min(b.height, h.bottom - b.top + 34), width: b.width }
       setRoom((r) => (r && (Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(+r[k] - +next[k]) < 1) ? r : next))

@@ -101,15 +101,20 @@ const ACCENT = 58
 
 export function lineIn(room: Room, vertical = room.phone): Line {
   if (vertical) {
-    const top = room.y + LABEL + 2
+    const across = room.x + room.w * 0.36
+    const unit = (room.x + room.w - across) / 4.35
+    // The loops reach up beyond the first step; the label above them should stay clear of the dots.
+    const reach = clamp(2.1 * unit - 0.2 * (room.h - 2 * LABEL), 0, 0.12 * room.h)
+    const top = room.y + LABEL + 2 + reach
     const bottom = room.y + room.h - LABEL + 6
     const at = [0, 1 / 3, 2 / 3, 1].map((k) => top + k * (bottom - top)) as Line['at']
-    const across = room.x + room.w * 0.36
-    return { at, across, thick: 13, unit: (room.x + room.w - across) / 4.35, vertical: true }
+    return { at, across, thick: 13, unit, vertical: true }
   }
-  // Loops need 4.1 units above the line, early invoices 2.25 below it, and both ends a label.
-  const unit = (room.h - 2 * LABEL) / 6.35
-  const across = room.y + LABEL + 4.1 * unit
+  // Loops need 4.1 units above the line, early invoices 2.25 below it, and both ends a label. In a
+  // narrow room the loops would reach over its left edge, so there everything gets smaller.
+  const full = (room.h - 2 * LABEL) / 6.35
+  const unit = Math.min(full, (0.2 * room.w + 40) / 2.3)
+  const across = room.y + LABEL + 4.1 * unit + (full - unit) * 3.2
   const at = [0, 1 / 3, 2 / 3, 1].map((k) => room.x + k * room.w) as Line['at']
   return { at, across, thick: clamp(unit * 0.3, 12, 26), unit, vertical: false }
 }
@@ -160,20 +165,24 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
   }
   const { at, across, unit } = line
   const steps = ['order', 'goods', 'invoice', 'payment']
+  const right = room.x + room.w
+  const tight = at[1] - at[0] < 64
   const anchors: Anchor[] = line.vertical
     ? [
         ...steps.map((id, s): Anchor => ({ id, x: across - line.thick - 12, y: at[s], align: 'right', valign: 'middle' })),
-        { id: 'changed', x: room.x + room.w, y: at[0] - 8, align: 'right', valign: 'bottom', max: 170 },
+        { id: 'changed', x: right, y: room.y + LABEL - 6, align: 'right', valign: 'bottom', max: 170 },
         { id: 'duties', x: across + line.thick + 1.7 * unit, y: (at[2] + at[3]) / 2, align: 'left', valign: 'middle', max: 110 },
-        { id: 'early', x: room.x, y: at[1] + (at[2] - at[1]) / 2, align: 'left', valign: 'middle', max: 88 },
-        { id: 'prepaid', x: room.x + room.w, y: at[3] + 8, align: 'right', valign: 'top', max: 170 },
+        tight
+          ? { id: 'early', x: room.x, y: at[3] + 13, align: 'left', valign: 'top', max: 112 }
+          : { id: 'early', x: room.x, y: at[1] + (at[2] - at[1]) / 2, align: 'left', valign: 'middle', max: 88 },
+        { id: 'prepaid', x: room.x + room.w, y: at[3] + 8, align: 'right', valign: 'top', max: 160 },
       ]
     : [
         ...steps.map((id, s): Anchor => ({ id, x: at[s], y: across + line.thick + 14, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
         { id: 'changed', x: at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 18, y: across - 3.1 * unit, align: 'left', valign: 'middle', max: 190 },
         { id: 'duties', x: (at[2] + at[3]) / 2, y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: 220 },
         { id: 'early', x: (at[0] + at[2]) / 2, y: across + 2.25 * unit, align: 'center', valign: 'top', max: 260 },
-        { id: 'prepaid', x: (at[1] + at[2]) / 2 + 0.6 * unit, y: across - 4.05 * unit, align: 'left', valign: 'bottom', max: 220 },
+        { id: 'prepaid', x: (at[1] + at[2]) / 2 + 0.6 * unit, y: across - 4.05 * unit, align: 'left', valign: 'bottom', max: Math.min(220, right - (at[1] + at[2]) / 2 - 0.6 * unit) },
       ]
   return { formation: f, anchors }
 }

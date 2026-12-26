@@ -41,6 +41,8 @@
   --focus: #0072b0;
   --pad: clamp(18px, 4vw, 60px);
   --column: min(520px, 42vw);
+  /* Measured again as soon as the code runs. */
+  --floor-h: 132px;
 }
 [data-theme='dark'] {
   color-scheme: dark;
@@ -179,7 +181,7 @@ svg {
 .app {
   position: relative;
   display: grid;
-  grid-template: auto auto auto minmax(300px, 1fr) var(--floor-h, 132px) / minmax(0, 1fr);
+  grid-template: auto auto auto minmax(300px, 1fr) var(--floor-h) / minmax(0, 1fr);
   min-height: 100svh;
 }
 /* Everything shares one column; the crowd lies behind all of it. */
@@ -341,7 +343,7 @@ main {
   left: calc(var(--pad) + var(--column) + clamp(28px, 5vw, 84px));
   right: var(--pad);
   top: 84px;
-  bottom: calc(var(--floor-h, 132px) + 34px);
+  bottom: calc(var(--floor-h) + 34px);
   margin: 0;
 }
 
@@ -362,8 +364,8 @@ h2 {
   text-wrap: balance;
 }
 .head h1 {
-  max-width: 24em;
-  font-size: clamp(27px, 4.1vw, 58px);
+  max-width: 26em;
+  font-size: clamp(27px, min(4.1vw, 6.6svh), 58px);
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
@@ -386,10 +388,48 @@ h2 {
   .app[data-layout='wide'] .part {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     column-gap: clamp(32px, 5vw, 80px);
+  }
+  .app[data-layout='wide'] .body {
+    grid-row: 1 / -1;
   }
   .app[data-layout='wide'] .author {
     grid-column: 1 / -1;
+  }
+}
+/* A low window, as on most laptops: the steps and the question field share one line. */
+@media (min-width: 1180px) and (max-height: 780px) {
+  :root {
+    --floor-h: 77px;
+  }
+  .app {
+    grid-template-rows: auto auto auto minmax(250px, 1fr) var(--floor-h);
+  }
+  .top {
+    padding-block: 10px;
+  }
+  .hole {
+    margin-top: 12px;
+  }
+  .part > p,
+  .body > p,
+  .key {
+    margin-top: 9px;
+  }
+  .floor {
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    padding-block: 10px;
+  }
+  .floor .story ol {
+    gap: 18px;
+  }
+  .floor .ask {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
   }
 }
 .opening > span {
@@ -1020,11 +1060,11 @@ thead th {
   align-self: end;
   justify-self: end;
   position: sticky;
-  bottom: calc(var(--floor-h, 132px) + 20px);
+  bottom: calc(var(--floor-h) + 20px);
   z-index: 4;
   width: 340px;
-  max-height: calc(100svh - var(--floor-h, 132px) - 40px);
-  margin: 0 var(--pad) calc(var(--floor-h, 132px) + 20px);
+  max-height: calc(100svh - var(--floor-h) - 40px);
+  margin: 0 var(--pad) calc(var(--floor-h) + 20px);
   overflow: auto;
   padding: 18px 20px 20px;
   background: var(--paper);
@@ -1307,6 +1347,27 @@ thead th {
 
 /* ---- Phones ---- */
 
+/* Too narrow for two columns: next to switches and long answers the picture stays in sight at the top. */
+@media (max-width: 999px) {
+  .app[data-layout='split'] .hole {
+    display: none;
+  }
+  .app[data-layout='split'] {
+    grid-template-rows: auto clamp(280px, 42svh, 420px) 1fr auto var(--floor-h);
+  }
+  .app[data-layout='split'] .stage {
+    grid-area: 2 / 1 / 5;
+    position: sticky;
+    height: clamp(280px, 42svh, 420px);
+    z-index: 3;
+    border-bottom: 1px solid var(--line);
+  }
+  .app[data-layout='split'] .text {
+    grid-row: 3;
+    width: auto;
+    padding: 18px var(--pad) 32px;
+  }
+}
 @media (max-width: 759px) {
   :root {
     --pad: 18px;
@@ -1351,7 +1412,7 @@ thead th {
   }
   .stage .ghost {
     display: block;
-    inset: 58px auto 70px calc(18px + 0.36 * (100% - 36px) - 17px);
+    inset: calc(58px + clamp(0px, 0.309 * (100vw - 36px) - 0.2 * (100% - 132px), 0.12 * (100% - 44px))) auto 70px calc(18px + 0.36 * (100% - 36px) - 17px);
     width: 34px;
     height: auto;
   }
@@ -1362,10 +1423,10 @@ thead th {
   }
   /* One column: headline, picture, details. */
   .app {
-    grid-template-rows: auto auto minmax(340px, 1fr) auto var(--floor-h, 132px);
+    grid-template-rows: auto auto minmax(340px, 1fr) auto var(--floor-h);
   }
   .app[data-scene='author'] {
-    grid-template-rows: auto auto minmax(230px, 1fr) auto var(--floor-h, 132px);
+    grid-template-rows: auto auto minmax(230px, 1fr) auto var(--floor-h);
   }
   .stage {
     grid-area: 3 / 1;
@@ -1380,22 +1441,6 @@ thead th {
     margin-top: 10px;
     font-size: 16px;
     line-height: 1.4;
-  }
-  /* Next to switches and long answers the picture stays in sight at the top. */
-  .app[data-layout='split'] {
-    grid-template-rows: auto clamp(280px, 42svh, 420px) 1fr auto var(--floor-h, 132px);
-  }
-  .app[data-layout='split'] .stage {
-    grid-area: 2 / 1 / 5;
-    position: sticky;
-    height: clamp(280px, 42svh, 420px);
-    z-index: 3;
-    border-bottom: 1px solid var(--line);
-  }
-  .app[data-layout='split'] .text {
-    grid-row: 3;
-    width: auto;
-    padding: 18px var(--pad) 32px;
   }
   .part > p {
     font-size: 17px;
@@ -1437,11 +1482,11 @@ thead th {
     font-size: 17px;
   }
   .item {
-    bottom: calc(var(--floor-h, 132px) + 10px);
+    bottom: calc(var(--floor-h) + 10px);
     justify-self: stretch;
     width: auto;
     max-height: 52svh;
-    margin: 0 10px calc(var(--floor-h, 132px) + 10px);
+    margin: 0 10px calc(var(--floor-h) + 10px);
   }
   .sheet {
     width: 100vw;
@@ -1452,6 +1497,28 @@ thead th {
   }
   .sheet > div {
     padding: 18px var(--pad) 32px;
+  }
+}
+@media (max-width: 379px) {
+  h1,
+  .head h1 {
+    font-size: 24px;
+  }
+  .brand {
+    font-size: 13px;
+  }
+  .top {
+    gap: 8px;
+  }
+  .label.tiny {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+}
+/* A phone on its side: the picture needs the whole height, so the floor scrolls with the page. */
+@media (max-height: 500px) {
+  .floor {
+    position: relative;
   }
 }
 @keyframes walk-down {
