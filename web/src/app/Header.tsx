@@ -5,6 +5,7 @@ import type { MouseEvent } from 'react'
 import { AUTHOR } from '../author.ts'
 import { ui } from '../text/ui.ts'
 import { Moon, Sun } from './icons.tsx'
+import { Source } from './Rich.tsx'
 import { useApp, useStore } from './store.ts'
 
 export function Header() {
@@ -40,6 +41,7 @@ export function Header() {
         )}
       </p>
       <nav>
+        <Source />
         <button type="button" className="plain" lang={other} aria-label={`${other.toUpperCase()}, ${ui('otherLanguage', lang)}`} onClick={() => store.setLang(other)}>
           <span className="full">{ui('otherLanguage', lang)}</span>
           <span className="brief">{other.toUpperCase()}</span>

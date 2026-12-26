@@ -4,6 +4,8 @@ import { createContext, Fragment, useContext, type ReactNode } from 'react'
 import type { Lang } from '../text/format.ts'
 import { named } from '../text/names.ts'
 import type { Rich } from '../text/rich.ts'
+import { ui } from '../text/ui.ts'
+import { DATA } from '../author.ts'
 import { useApp, useStore } from './store.ts'
 
 /** An answer speaks the language of its question, whatever the page speaks. */
@@ -29,6 +31,17 @@ export function Ask({ question: raw, className, children }: { question: string; 
       }}
     >
       {children ?? question}
+    </a>
+  )
+}
+
+/** Where the data comes from. It stands on every page, unless a visitor looks at a file of their own. */
+export function Source() {
+  const { lang, data } = useApp()
+  if (data?.items.source === 'file') return null
+  return (
+    <a className="source plain" href={DATA}>
+      {ui('source', lang)}
     </a>
   )
 }
@@ -84,6 +97,12 @@ export function RichText({ text, ask }: { text: Rich; ask?: string }) {
         button
       )
     }
+    if (typeof x !== 'string' && x.href)
+      return (
+        <a key={k} href={x.href}>
+          {words}
+        </a>
+      )
     return ask && words.trim() ? (
       <Ask key={k} question={ask}>
         {words}

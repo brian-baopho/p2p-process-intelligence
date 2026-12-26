@@ -13,7 +13,7 @@ import { Drop } from './Drop.tsx'
 import { Floor } from './Floor.tsx'
 import { Header } from './Header.tsx'
 import { Opening } from './Opening.tsx'
-import { Ask, RichText, Speech } from './Rich.tsx'
+import { Ask, RichText, Source, Speech } from './Rich.tsx'
 import { Stage } from './Stage.tsx'
 import { useStory } from './story.ts'
 import { useApp, useStore, type Asked } from './store.ts'
@@ -196,6 +196,7 @@ export function App() {
                 </p>
               )}
               {asked && <Next asked={asked} questions={told.parts[told.parts.length - 1].next.slice(0, 4)} lang={told.c.lang} explain={!thought || (thought.reply === 'numbers' && !thought.trouble)} />}
+              <Source />
             </div>
           )
         )}

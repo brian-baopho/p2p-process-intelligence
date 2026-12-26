@@ -178,6 +178,39 @@ svg {
   text-decoration-style: solid;
 }
 
+/* The source of the data: in the top line where there is room for it, otherwise at the end of the page. */
+.source {
+  font-size: 14px;
+}
+.top .source {
+  display: none;
+}
+.text > .source {
+  align-self: flex-start;
+  display: inline-block;
+  margin-top: 28px;
+}
+@media (min-width: 1100px) {
+  .top .source {
+    display: inline;
+  }
+  .text > .source,
+  .key .source {
+    display: none;
+  }
+}
+@media (max-width: 759px) {
+  .key .source {
+    display: table;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 759px) and (max-height: 739px) {
+  .key .source {
+    display: none;
+  }
+}
+
 /* ---- The frame ---- */
 
 .app {
@@ -259,6 +292,15 @@ main > * {
 }
 .brief {
   display: none;
+}
+/* The question field is short here, because the steps of the story stand beside it. */
+@media (min-width: 1100px) and (max-width: 1260px) {
+  .prompt .full {
+    display: none;
+  }
+  .prompt .brief {
+    display: inline;
+  }
 }
 
 /* The crowd covers the whole window; texts and the empty box for the picture lie above it. */

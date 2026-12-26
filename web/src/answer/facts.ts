@@ -3,14 +3,14 @@
 
 import { BIT, itemName, itemParts, NEVER, PAID, type Items } from '../data/items.ts'
 import { MODEL } from '../ai/model.ts'
-import { AUTHOR } from '../author.ts'
+import { AUTHOR, DATA } from '../author.ts'
 import { groups, openMonths, property } from '../engine/measure.ts'
 import { run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { concentration } from '../engine/why.ts'
 import { DAY } from '../engine/spans.ts'
 import type { Lang } from '../text/format.ts'
-import { num, r, type Rich } from '../text/rich.ts'
+import { link, num, r, type Rich } from '../text/rich.ts'
 import { rank, type Piece } from './counts.ts'
 import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
 import { cannot } from './cannot.ts'
@@ -673,8 +673,8 @@ export const ABOUT: Record<string, About> = {
       headline: de ? ['Echte Daten: die BPI Challenge 2019, der Einkauf eines großen Farben- und Lackherstellers aus den Niederlanden.'] : ['Real data: the BPI Challenge 2019, the purchasing log of a large coatings and paints company in the Netherlands.'],
       body: [
         de
-          ? r`Veröffentlicht von ${d?.author ?? 'Boudewijn van Dongen'} bei ${d?.publisher ?? '4TU.ResearchData'}, Lizenz ${d?.licence ?? 'CC BY 4.0'} (doi:${d?.doi.replace('uuid:', 'uuid:') ?? ''}). Namen von Lieferanten und Personen sind anonymisiert, Beträge sind mit einem unbekannten Faktor skaliert.`
-          : r`Published by ${d?.author ?? 'Boudewijn van Dongen'} at ${d?.publisher ?? '4TU.ResearchData'}, licence ${d?.licence ?? 'CC BY 4.0'} (doi:${d?.doi ?? ''}). The names of vendors and people are anonymised, and the amounts are scaled by an unknown factor.`,
+          ? r`Veröffentlicht von ${d?.author ?? 'Boudewijn van Dongen'} bei ${d?.publisher ?? '4TU.ResearchData'}, Lizenz ${d?.licence ?? 'CC BY 4.0'} (${link(`doi:${d?.doi ?? ''}`, DATA)}). Namen von Lieferanten und Personen sind anonymisiert, Beträge sind mit einem unbekannten Faktor skaliert.`
+          : r`Published by ${d?.author ?? 'Boudewijn van Dongen'} at ${d?.publisher ?? '4TU.ResearchData'}, licence ${d?.licence ?? 'CC BY 4.0'} (${link(`doi:${d?.doi ?? ''}`, DATA)}). The names of vendors and people are anonymised, and the amounts are scaled by an unknown factor.`,
         ...(o
           ? [
               de
@@ -700,7 +700,7 @@ export const ABOUT: Record<string, About> = {
     const d = c.facts?.dataset
     return {
       headline: c.lang === 'de' ? r`Ja, die Daten sind öffentlich: BPI Challenge 2019 bei ${d?.publisher ?? '4TU.ResearchData'}, Lizenz ${d?.licence ?? 'CC BY 4.0'}.` : r`Yes, the data is public: BPI Challenge 2019 at ${d?.publisher ?? '4TU.ResearchData'}, licence ${d?.licence ?? 'CC BY 4.0'}.`,
-      body: [c.lang === 'de' ? r`Zu finden unter doi:${d?.doi ?? ''}. Der Code auf GitHub lädt die Datei selbst, prüft sie und rechnet alles neu.` : r`You find it at doi:${d?.doi ?? ''}. The code on GitHub downloads the file itself, checks it and computes everything again.`],
+      body: [c.lang === 'de' ? r`Zu finden unter ${link(`doi:${d?.doi ?? ''}`, DATA)}. Der Code auf GitHub lädt die Datei selbst, prüft sie und rechnet alles neu.` : r`You find it at ${link(`doi:${d?.doi ?? ''}`, DATA)}. The code on GitHub downloads the file itself, checks it and computes everything again.`],
       next: asks(c.lang, 'source', 'how_made'),
     }
   },

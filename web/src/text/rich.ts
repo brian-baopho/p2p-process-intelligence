@@ -7,10 +7,13 @@ export interface Num {
   text: string
   /** What was counted; without it the number is plain text. */
   query?: Query
+  /** A page elsewhere, for example the one of the data set. */
+  href?: string
 }
 export type Rich = (string | Num)[]
 
 export const num = (text: string, query?: Query): Num => ({ text, query })
+export const link = (text: string, href: string): Num => ({ text, href })
 
 type Part = string | number | Num | Rich
 /** Tagged template: r`${num('17.2%', q)} of all items`. */

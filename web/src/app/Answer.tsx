@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lettersText } from '../answer/letters.ts'
 import type { Answer as Said, Ctx, PictureSpec } from '../answer/types.ts'
+import { say } from '../answer/words.ts'
+import { AUTHOR } from '../author.ts'
 import type { Lang } from '../text/format.ts'
 import { named } from '../text/names.ts'
-import type { Rich } from '../text/rich.ts'
+import { plain, type Rich } from '../text/rich.ts'
 import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
 import { Code } from './Number.tsx'
@@ -95,7 +97,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           <RichText text={a.guess} />
         </p>
       )}
-      {a.extra === 'author' && <AuthorCard lang={lang} />}
+      {a.extra === 'author' && <AuthorCard lang={lang} brief={a.body.some((b) => plain(b).includes(say(AUTHOR.wants, lang)))} />}
       {a.extra === 'file' && (
         <p>
           <button type="button" className="solid" onClick={() => store.open({ kind: 'file' })}>

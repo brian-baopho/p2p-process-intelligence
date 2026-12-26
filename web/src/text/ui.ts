@@ -14,6 +14,7 @@ export const UI = {
   play: ['Play the story', 'Geschichte abspielen'],
   pause: ['Stop the story and the dots', 'Geschichte und Punkte anhalten'],
   onward: ['Next', 'Weiter'],
+  source: ['Data: BPI Challenge 2019, CC BY 4.0', 'Daten: BPI Challenge 2019, CC BY 4.0'],
   clickDot: ['Click any dot to see its story.', 'Klicken Sie auf einen Punkt, um seine Geschichte zu sehen.'],
 
   ask: ['Ask anything about this process', 'Fragen Sie etwas zu diesem Prozess'],

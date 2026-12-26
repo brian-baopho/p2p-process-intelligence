@@ -29,6 +29,7 @@ for (const lang of ['en', 'de'] as const)
           await expect(page.locator('h1').first()).toHaveText(says)
           // The codes of the data are for queries, not for readers.
           expect(await page.locator('main').innerText()).not.toMatch(/vendorID_|\d{10}_\d/)
+          await expect(page.locator('.source').filter({ visible: true })).toHaveText(/BPI Challenge 2019, CC BY 4\.0/)
           await fits(page)
           await noBarriers(page)
           if (!what || what.startsWith('#')) await expect.poll(() => dots(page)).toBeGreaterThan(0.01)

@@ -1,6 +1,9 @@
-// Who made this, in one place. The app, the README check and the link preview read it from here.
+// Who made this and where the data comes from, in one place.
 
 import type { Pair } from './answer/words.ts'
+
+/** The page of the public data set. */
+export const DATA = 'https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1'
 
 export const AUTHOR = {
   name: 'Pho Duc Gia Bao',

@@ -4,6 +4,7 @@
 import { opening } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
 import { ui } from '../text/ui.ts'
+import { Source } from './Rich.tsx'
 import { useStore } from './store.ts'
 
 /** The first sentence stays grey like the dots in line; the second one steps out with the crowd. */
@@ -32,7 +33,7 @@ export function Opening({ lang, n, problems, file, checked, gaps, out }: {
       </h1>
       <p className="key">
         {o.key}
-        {!file && <span className="mouse"> {ui('clickDot', lang)}</span>}
+        {!file && <span className="mouse"> {ui('clickDot', lang)}</span>} <Source />
         {file && (
           <>
             {gaps && ` ${gaps}`}{' '}
