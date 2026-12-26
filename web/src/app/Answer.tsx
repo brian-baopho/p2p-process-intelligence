@@ -5,6 +5,7 @@ import { lettersText } from '../answer/letters.ts'
 import type { Answer as Said, Ctx, PictureSpec } from '../answer/types.ts'
 import { opening } from '../story/scenes.ts'
 import type { Lang } from '../text/format.ts'
+import type { Rich } from '../text/rich.ts'
 import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
 import { RichText } from './Rich.tsx'
@@ -50,14 +51,14 @@ export function Opening({ lang, n, problems, file, checked, gaps, out }: {
   )
 }
 
-function Letter({ a, lang }: { a: Said; lang: Lang }) {
+export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[]; lang: Lang; ready?: boolean }) {
   const [copied, setCopied] = useState(false)
-  const text = lettersText(a.letter!)
+  const text = lettersText(paragraphs)
   const subject = text.match(/^(?:Subject|Betreff): (.+)\n\n/)
   const mail = `mailto:?subject=${encodeURIComponent(subject?.[1] ?? '')}&body=${encodeURIComponent(subject ? text.slice(subject[0].length) : text)}`
   return (
     <div className="letter">
-      {a.letter!.map((p, k) => (
+      {paragraphs.map((p, k) => (
         <p key={k}>
           <RichText text={p} />
         </p>
@@ -66,6 +67,7 @@ function Letter({ a, lang }: { a: Said; lang: Lang }) {
         <button
           type="button"
           className="solid"
+          disabled={!ready}
           onClick={() => {
             void navigator.clipboard?.writeText(text).then(() => setCopied(true))
             setTimeout(() => setCopied(false), 2500)
@@ -73,7 +75,7 @@ function Letter({ a, lang }: { a: Said; lang: Lang }) {
         >
           {ui(copied ? 'copied' : 'copy', lang)}
         </button>
-        <a href={mail}>{ui('mail', lang)}</a>
+        {subject && <a href={mail}>{ui('mail', lang)}</a>}
       </footer>
     </div>
   )
@@ -120,7 +122,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           ))}
         </div>
       )}
-      {a.letter && <Letter a={a} lang={lang} />}
+      {a.letter && <Letter text={a.letter} lang={lang} />}
       {a.guess && (
         <p className="guess">
           <b>{ui('guess', lang)}</b>

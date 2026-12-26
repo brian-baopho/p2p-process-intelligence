@@ -10,7 +10,7 @@ import { whatIf, type Fix } from '../engine/whatif.ts'
 import { concentration, drivers, LEGS, legs, outliers, type Drivers } from '../engine/why.ts'
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
-import { half, splitVerb, waitName } from './counts.ts'
+import { half, splitVerb, volume, waitName } from './counts.ts'
 import { barsPicture, dative, fieldPicture, isCheck, isVendor, linePicture, maskOf, paint, shown, tagen, type Row } from './kit.ts'
 import { askAbout, askAverage, askFix, askMail, asks, askSlow, askWhy } from './questions.ts'
 import { period } from './period.ts'
@@ -434,10 +434,11 @@ function company(c: Ctx, m: ShareId): Piece {
   const worst = areas[0]
   const few = drivers(items, id, 'vendor', worst ? [{ by: 'area', is: [worst.name] }] : [])
   const did = say(measureWords(id).did, lang)
+  const size = volume(c, 'vendor', k.groups.slice(0, k.count), k.sum / Math.max(1, k.total), [])
   const spread: Rich = k.groups.length
     ? de
-      ? r`Die Hälfte der ${shown(c, id, 'count')} Fälle kommt von ${f.int(k.count)} der ${f.int(total)} Lieferanten.`
-      : r`Half of the ${shown(c, id, 'count')} cases come from ${f.int(k.count)} of ${f.int(total)} vendors.`
+      ? r`Die Hälfte der ${shown(c, id, 'count')} Fälle kommt von ${f.int(k.count)} der ${f.int(total)} Lieferanten${size.usual ? r`, vor allem weil sie groß sind: Auf sie entfallen auch ${f.pct(size.share, 0)} aller Positionen` : ''}.`
+      : r`Half of the ${shown(c, id, 'count')} cases come from ${f.int(k.count)} of ${f.int(total)} vendors${size.usual ? r`, mostly because they are big: they also have ${f.pct(size.share, 0)} of all items` : ''}.`
     : de
       ? r`${shown(c, id, 'count')} von ${shown(c, id, 'base')} Positionen ${did}. Von welchen Lieferanten sie kommen, steht nicht in den Daten.`
       : r`${shown(c, id, 'count')} of ${shown(c, id, 'base')} items ${did}. Which vendors they come from is not in the data.`

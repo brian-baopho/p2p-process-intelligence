@@ -242,6 +242,13 @@ export interface Amounts {
 const THING = '(?:vendors?|suppliers?|areas?|categories|departments?|lieferante?n?|warengruppen?|bereiche?n?|months?|monate?n?|items?|positionen|reasons?|gruende|things?|dinge|types?|companies|groups?|abteilungen|kategorien|causes|ursachen)'
 const EACH = '(?:items?|positionen|orders?|bestellungen|lines?|purchases?|cases?|faellen?|zeilen|bestellpositionen)'
 
+/** "In three sentences", "five bullet points", "in zwei Sätzen": how long a text may be. */
+const LENGTH = new RegExp(` (?:${N}|(?:an?|one|eine[mnrs]?|ein)(?: (?:single|einzigen?))?)(?: (?:short|brief|simple|clear|kurzen?|einfachen?|klaren?))? (?:sentences?|satz|saetzen?|lines|zeilen|bullet ?points?|bullets|stichpunkte?n?|stichworten?)(?= )`)
+export function lengthIn(text: string): number | undefined {
+  const m = LENGTH.exec(text)
+  return m ? (m[1] ? numberOf(m[1]) : 1) : undefined
+}
+
 export function findNumbers(raw: string): Amounts {
   let text = raw
   const out: Amounts = { text }

@@ -5,7 +5,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MODEL } from '../src/ai/model.ts'
-import { MAX_FACTS, planMessages, REPLY, SCHEMA, WHAT, writeMessages, type Earlier, type Reply, type What } from '../src/ai/prompt.ts'
+import { MAX_FACTS, planMessages, SCHEMA, STYLES, WHAT, writeMessages, type Earlier, type Style, type What } from '../src/ai/prompt.ts'
 import type { Lang } from '../src/text/format.ts'
 
 export const MAX_QUESTION = 600
@@ -13,11 +13,13 @@ const MAX_BODY = 20_000
 /** One question takes one or two requests. */
 const PER_MINUTE = 12
 const PER_DAY = 900
-const PATIENCE = 20_000
+const PATIENCE = { plan: 15_000, write: 30_000 }
+/** After this long a second request starts; whichever answers first wins. */
+const OVERTAKE = 4_500
 
 export type Task =
   | { task: 'plan'; question: string; lang: Lang; before?: Earlier; heard: What[] }
-  | { task: 'write'; question: string; lang: Lang; facts: string[]; reply: Reply }
+  | { task: 'write'; question: string; lang: Lang; facts: string[]; style: Style }
 
 /** Only what the app itself sends gets through. */
 export function checkTask(body: unknown): Task {
@@ -36,7 +38,7 @@ export function checkTask(body: unknown): Task {
   if (b.task !== 'write' || !Array.isArray(b.facts) || !b.facts.length || b.facts.length > 60) throw new Error('task')
   const facts = b.facts.map((x) => text(x, 2000))
   if (facts.join('').length > MAX_FACTS + 500) throw new Error('facts')
-  return { task: 'write', question, lang, facts, reply: REPLY.includes(b.reply as Reply) ? (b.reply as Reply) : 'explain' }
+  return { task: 'write', question, lang, facts, style: STYLES.includes(b.style as Style) ? (b.style as Style) : 'explain' }
 }
 
 /** Fixed windows are enough here: the free allowance of the model's host is the hard stop. */
@@ -99,17 +101,34 @@ async function* words(body: ReadableStream<Uint8Array>): AsyncGenerator<string> 
   }
 }
 
+/** Most replies take two seconds, but now and then one waits for half a minute. */
+async function firstOf(start: (signal: AbortSignal) => Promise<Response>, signal: AbortSignal, after: number): Promise<Response> {
+  const [one, two] = [new AbortController(), new AbortController()]
+  let timer: NodeJS.Timeout | undefined
+  try {
+    return await Promise.race([
+      start(AbortSignal.any([signal, one.signal])).then((r) => (two.abort(), r)),
+      new Promise<Response>((resolve, reject) => {
+        timer = setTimeout(() => start(AbortSignal.any([signal, two.signal])).then((r) => (one.abort(), resolve(r)), reject), after)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export interface AskOptions {
   account: string
   token: string
   perDay?: number
   /** For tests. */
+  overtake?: number
   fetch?: typeof fetch
 }
 
 export type AskHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>
 
-export function createAsk({ account, token, perDay = PER_DAY, fetch: send = fetch }: AskOptions): AskHandler {
+export function createAsk({ account, token, perDay = PER_DAY, overtake = OVERTAKE, fetch: send = fetch }: AskOptions): AskHandler {
   const allow = limiter(PER_MINUTE, perDay)
   const url = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${MODEL.id}`
 
@@ -122,7 +141,7 @@ export function createAsk({ account, token, perDay = PER_DAY, fetch: send = fetc
         chat_template_kwargs: { enable_thinking: false },
         ...(t.task === 'plan'
           ? { messages: planMessages(t.question, t.lang, t.before, t.heard), max_tokens: 450, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: SCHEMA } } }
-          : { messages: writeMessages(t.question, t.lang, t.facts, t.reply), max_tokens: 600, temperature: 0.3, stream: true }),
+          : { messages: writeMessages(t.question, t.lang, t.facts, t.style), max_tokens: 600, temperature: 0.3, stream: true }),
       }),
     })
 
@@ -146,10 +165,11 @@ export function createAsk({ account, token, perDay = PER_DAY, fetch: send = fetc
     const gone = new AbortController()
     res.on('close', () => gone.abort())
     try {
-      const signal = AbortSignal.any([gone.signal, AbortSignal.timeout(PATIENCE)])
-      let reply = await call(task, signal)
+      const signal = AbortSignal.any([gone.signal, AbortSignal.timeout(PATIENCE[task.task])])
+      const once = () => firstOf((s) => call(task, s), signal, overtake)
+      let reply = await once()
       // The model's host is busy for a moment now and then.
-      if (reply.status >= 500) reply = await call(task, signal)
+      if (reply.status >= 500) reply = await once()
       if (!reply.ok) {
         const text = await reply.text()
         // 4006: the free allowance of the day is used up. Neither text contains the question.

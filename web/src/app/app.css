@@ -405,9 +405,132 @@ h2 {
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.next a {
+.next a,
+.next button {
   padding: 5px 0;
   font-weight: 600;
+}
+.next button {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.next button:hover {
+  text-decoration-color: currentColor;
+}
+.next small {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+/* ---- The language model ---- */
+
+.busy {
+  color: var(--calm);
+}
+p.busy + .doubt {
+  margin-top: 14px;
+}
+p.busy {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+/* A short piece of the line, still walking. */
+.walk {
+  display: inline-block;
+  width: 60px;
+  height: 0.5em;
+  margin-left: 12px;
+  background: radial-gradient(circle at 6px 50%, currentColor 3px, transparent 3.6px) 0 0 / 12px 100%;
+  mask: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
+  animation: walk 0.7s linear infinite;
+}
+@keyframes walk {
+  to {
+    background-position: 12px 0;
+  }
+}
+.said[aria-busy='true'] {
+  min-height: 340px;
+}
+.said > p {
+  max-width: 38em;
+  margin-top: 14px;
+  text-wrap: pretty;
+}
+.said .long {
+  font-size: clamp(24px, 2.3vw, 31px);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+.said + .part {
+  margin-top: 44px;
+}
+.said[data-below] {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.said[data-below][aria-busy='true'] {
+  min-height: 200px;
+}
+.said .lead {
+  margin-top: 0;
+  font-weight: 600;
+}
+.doubt {
+  max-width: 38em;
+  margin: -2px 0 14px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.askmodel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.switch {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 14px;
+  align-items: start;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.switch i {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--calm-dot);
+  transition: background 0.2s;
+}
+.switch i::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--paper);
+  transition: transform 0.2s;
+}
+.switch[aria-checked='true'] i {
+  background: var(--ink);
+}
+.switch[aria-checked='true'] i::after {
+  transform: translateX(20px);
 }
 details > summary {
   margin-top: 16px;
@@ -684,9 +807,37 @@ thead th {
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
-.peek small {
+.panel small,
+.panel .plain {
   font-size: 15px;
   color: var(--floor-soft);
+}
+.panel .plain:hover {
+  color: var(--floor-ink);
+}
+.panel li small {
+  margin-left: 8px;
+  padding: 1px 8px 2px;
+  border: 1px solid var(--floor-line);
+  border-radius: 11px;
+}
+.may h2 {
+  font-size: 24px;
+}
+.may p {
+  max-width: 40em;
+  margin-top: 8px;
+}
+.may p + p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  margin: 16px 0 8px;
+}
+.may .solid {
+  background: var(--floor-ink);
+  color: #12141a;
 }
 
 /* ---- Switches ---- */
@@ -772,6 +923,9 @@ thead th {
   margin-top: 18px;
   padding: 24px 26px;
   background: var(--wash);
+}
+.letter p {
+  white-space: pre-line;
 }
 .letter p + p {
   margin-top: 12px;
@@ -910,6 +1064,9 @@ thead th {
 .sheet .big {
   font-size: 46px;
   letter-spacing: -0.03em;
+}
+.sheet p + p {
+  margin-top: 10px;
 }
 .sheet h3 {
   margin-top: 24px;

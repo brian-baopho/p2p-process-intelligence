@@ -2,7 +2,7 @@
 // texts the facts it has counted, to its own server, which knows the key.
 
 import type { Lang } from '../text/format.ts'
-import type { Earlier, Reply, What } from './prompt.ts'
+import type { Earlier, Style, What } from './prompt.ts'
 
 /** limit: too many questions or the free allowance is used up; away: no answer. */
 export type Trouble = 'limit' | 'away'
@@ -42,8 +42,8 @@ export async function askPlan(question: string, lang: Lang, before: Earlier | un
 }
 
 /** A text from the model. `onText` gets all of it so far, again and again; it is unchecked, see write.ts. */
-export async function askText(question: string, lang: Lang, facts: string[], reply: Reply, signal: AbortSignal, onText: (text: string) => void): Promise<string> {
-  const res = await send({ task: 'write', question, lang, facts, reply }, signal)
+export async function askText(question: string, lang: Lang, facts: string[], style: Style, signal: AbortSignal, onText: (text: string) => void): Promise<string> {
+  const res = await send({ task: 'write', question, lang, facts, style }, signal)
   let text = ''
   try {
     const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()

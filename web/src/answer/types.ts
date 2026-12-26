@@ -96,7 +96,7 @@ export type Step =
   /** Which problems come together, or which two are worth solving. */
   | { kind: 'pairs'; where: Filter; goal?: 'solve' }
   | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure; /** A vendor that does not exist. */ name?: string }
-  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** An email to colleagues instead of a vendor. */ to?: 'team' }
+  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** "In three sentences." */ lines?: number; /** An email to colleagues or to a manager instead of a vendor. */ to?: 'team' | 'boss' }
 
 export interface Plan {
   steps: Step[]

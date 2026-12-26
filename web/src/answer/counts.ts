@@ -490,8 +490,8 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
       de
         ? r`Auf sie entfallen ${f.int(k.sum)} von ${n} Positionen${scope}: ${cases}. Ganz vorn: ${top.flatMap((x, i): Rich => [...(i ? [', '] : []), x.name, ' (', shown(c, id, 'count', [...s.where, { by: s.by as 'vendor', is: [x.name] }], x.hit), ')'])}.`
         : r`They hold ${f.int(k.sum)} of the ${n} ${cases}${scope}. The biggest: ${top.flatMap((x, i): Rich => [...(i ? [', '] : []), x.name, ' (', shown(c, id, 'count', [...s.where, { by: s.by as 'vendor', is: [x.name] }], x.hit), ')'])}.`,
-      volume(c, few.map((x) => x.key), g.of, select(items, s.where), k.sum / Math.max(1, k.total)),
-    ].filter((x) => x.length > 0),
+      ...volumeText(c, s.by, few, k.sum / Math.max(1, k.total), s.where),
+    ],
     picture: {
       build: (room) => halvesScene(items, sketch, room, mask, g.of, [
         { id: 'few', groups: few.map((x) => x.key) },
@@ -509,19 +509,26 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
   }
 }
 
-/** Big vendors have many cases because they have many items. What is left is worth a look. */
-function volume(c: Ctx, few: number[], of: ArrayLike<number>, mask: Uint8Array, cases: number): Rich {
-  const { items, f } = c
-  const set = new Set(few)
+/** Big vendors have many cases because they have many items: their share of all items. */
+export function volume(c: Ctx, by: GroupId, few: { key: number }[], cases: number, where: Filter): { share: number; usual: boolean } {
+  const { of } = groups(c.items, by)
+  const mask = select(c.items, where)
+  const set = new Set(few.map((x) => x.key))
   let all = 0
   let own = 0
-  for (let i = 0; i < items.n; i++) if (mask[i]) (all++, set.has(of[i]) && own++)
+  for (let i = 0; i < c.items.n; i++) if (mask[i]) (all++, set.has(of[i]) && own++)
   const share = own / Math.max(1, all)
-  if (!all || share < 0.05) return []
-  const usual = cases / share < 1.25
-  return c.lang === 'de'
-    ? r`Auf dieselben entfallen aber auch ${f.pct(share, 0)} aller Positionen. ${usual ? 'Es liegt also vor allem an ihrer Größe, nicht daran, dass sie schlechter arbeiten.' : 'Ihre Größe allein erklärt es also nicht.'}`
-    : r`But the same ones also have ${f.pct(share, 0)} of all items. ${usual ? 'So it is mostly their size, not that they work worse.' : 'So their size alone does not explain it.'}`
+  return { share, usual: share >= 0.05 && cases / share < 1.25 }
+}
+function volumeText(c: Ctx, by: GroupId, few: { key: number }[], cases: number, where: Filter): Rich[] {
+  const { share, usual } = volume(c, by, few, cases, where)
+  if (share < 0.05) return []
+  const p = c.f.pct(share, 0)
+  return [
+    c.lang === 'de'
+      ? r`Auf dieselben entfallen aber auch ${p} aller Positionen. ${usual ? 'Es liegt also vor allem an ihrer Größe, nicht daran, dass sie schlechter arbeiten.' : 'Ihre Größe allein erklärt es also nicht.'}`
+      : r`But the same ones also have ${p} of all items. ${usual ? 'So it is mostly their size, not that they work worse.' : 'So their size alone does not explain it.'}`,
+  ]
 }
 
 // ---- A against B

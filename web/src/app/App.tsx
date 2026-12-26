@@ -5,6 +5,7 @@ import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
 import { FIRST } from '../story/scenes.ts'
+import type { Lang } from '../text/format.ts'
 import { ui } from '../text/ui.ts'
 import { AUTHOR } from '../author.ts'
 import { AuthorCard } from './Author.tsx'
@@ -14,16 +15,17 @@ import { Floor } from './Floor.tsx'
 import { Drop, FileSheet } from './File.tsx'
 import { Header } from './Header.tsx'
 import { ItemCard } from './Item.tsx'
+import { AskModel, Doubts, PrivacySheet, Reading, Said } from './Model.tsx'
 import { NumberSheet } from './Number.tsx'
 import { Ask, RichText } from './Rich.tsx'
 import { Sheet } from './Sheet.tsx'
 import { Stage } from './Stage.tsx'
 import { useStory } from './story.ts'
-import { useApp, useStore } from './store.ts'
+import { useApp, useStore, type Asked } from './store.ts'
 
 export function App() {
   const store = useStore()
-  const { lang, theme, data, show, playing, moving, sheet, part, marked, failed } = useApp()
+  const { lang, theme, data, show, playing, moving, sheet, part, marked, failed, thought } = useApp()
   const c = store.ctx()
   const told = store.told()
   const { typed, ms } = useStory(told)
@@ -32,6 +34,13 @@ export function App() {
   /** The picture of the switches; it replaces the one of the answer while it is open. */
   const [live, setLive] = useState<{ id: string; part: number; spec: PictureSpec } | null>(null)
   const scene = show.kind === 'scene' ? show.id : null
+  const asked = show.kind === 'asked' ? show : null
+  const reads = thought?.now === 'reading'
+  /** The model's own text stands above the evidence, or instead of the app's draft. */
+  const said = thought && thought.reply !== 'numbers' && !thought.trouble ? thought : null
+  const onTop = !!said && !said.below
+  const letter = !!asked?.plan.steps.some((s) => s.kind === 'write')
+  const clueless = !!asked?.plan.steps.some((s) => s.kind === 'missing' && s.topic === 'unknown')
   const id = told?.id ?? ''
   const file = data?.items.source === 'file' ? data.items.title : undefined
 
@@ -74,12 +83,12 @@ export function App() {
   const switched = live !== null && live.id === id && live.part === part
   /** An answer without a picture of its own leaves the crowd on its way. */
   const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
-  const picture = switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
+  const picture = reads ? calm : switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
   const still = !moving
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
-    <div className="app" data-layout={told?.layout ?? 'wide'} data-scene={scene ?? 'asked'}>
+    <div className="app" data-layout={told?.layout ?? (asked ? 'split' : 'wide')} data-scene={scene ?? 'asked'}>
       <a className="skip" href="#ask" onClick={(e) => (e.preventDefault(), document.getElementById('ask')?.focus())}>
         {ui('skip', lang)}
       </a>
@@ -95,37 +104,38 @@ export function App() {
           </div>
         ) : null}
         <Stage picture={picture} intro={scene === 'line' && !file ? calm : null} swift={switched} hole={hole} onOut={() => setOut(true)} />
-        {!told ? (
+        {reads && asked ? (
+          <Reading question={asked.question} lang={asked.lang} />
+        ) : !told ? (
           scene !== 'line' && <p className="wait">{ui(data ? 'thinking' : 'loading', lang)}</p>
         ) : (
           scene !== 'line' && (
             <div className="text" key={`${id}:text`}>
-              {show.kind === 'asked' && <p className="asked">{show.question}</p>}
-              {told.reading && (
+              {asked && <p className="asked">{asked.question}</p>}
+              {told.reading && !onTop && (
                 <p className="reading">
-                  {ui('readAs', told.c.lang)}: {told.reading}
+                  {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {told.reading}
                 </p>
               )}
-              {told.parts.map((a, k) => (
-                <Part
-                  key={k}
-                  a={a}
-                  c={told.c}
-                  title={told.layout === 'wide' ? null : k ? 'h2' : 'h1'}
-                  tour={playing}
-                  still={still}
-                  index={k}
-                  onPicture={onPicture}
-                  onSeen={told.parts.length > 1 ? () => store.state.part !== k && store.set({ part: k }) : undefined}
-                />
-              ))}
-              {show.kind === 'asked' && told.parts[told.parts.length - 1].next.length > 0 && (
-                <nav className="next" aria-label={ui('next', lang)}>
-                  {told.parts[told.parts.length - 1].next.slice(0, 4).map((q) => (
-                    <Ask key={q} question={q} />
-                  ))}
-                </nav>
-              )}
+              {asked && <Doubts show={asked} thought={thought} known={!clueless} />}
+              {onTop && <Said thought={said} lang={told.c.lang} evidence={!letter} />}
+              {!(onTop && letter) &&
+                told.parts.map((a, k) => (
+                  <Part
+                    key={k}
+                    a={a}
+                    c={told.c}
+                    title={told.layout === 'wide' ? null : k || onTop ? 'h2' : 'h1'}
+                    tour={playing}
+                    still={still}
+                    index={k}
+                    onPicture={onPicture}
+                    onSeen={told.parts.length > 1 ? () => store.state.part !== k && store.set({ part: k }) : undefined}
+                  />
+                ))}
+              {clueless && asked && store.canAskModel() && <AskModel lang={asked.lang} />}
+              {said && !onTop && <Said thought={said} lang={told.c.lang} evidence />}
+              {asked && <Next asked={asked} questions={told.parts[told.parts.length - 1].next.slice(0, 4)} lang={told.c.lang} explain={!thought || (thought.reply === 'numbers' && !thought.trouble)} />}
             </div>
           )
         )}
@@ -137,12 +147,34 @@ export function App() {
       <Drop />
       {sheet?.kind === 'file' && <FileSheet files={sheet.files} />}
       {sheet?.kind === 'number' && c && <NumberSheet text={sheet.text} query={sheet.query} />}
+      {sheet?.kind === 'privacy' && <PrivacySheet />}
       {sheet?.kind === 'author' && (
         <Sheet title={AUTHOR.name}>
           <AuthorCard lang={lang} full />
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** Counted answers can be put into simple words; what is said in words already cannot. */
+const COUNTED = ['about', 'write', 'define', 'missing', 'item']
+
+function Next({ asked, questions, lang, explain }: { asked: Asked; questions: string[]; lang: Lang; explain: boolean }) {
+  const store = useStore()
+  const simple = explain && store.canThink() && (asked.sure || asked.by === 'model') && !asked.plan.steps.every((s) => COUNTED.includes(s.kind))
+  if (!questions.length && !simple) return null
+  return (
+    <nav className="next" aria-label={ui('next', lang)}>
+      {questions.map((q) => (
+        <Ask key={q} question={q} />
+      ))}
+      {simple && (
+        <button type="button" onClick={() => store.explain()}>
+          {ui('simply', lang)} <small>{ui('withAi', lang)}</small>
+        </button>
+      )}
+    </nav>
   )
 }
 

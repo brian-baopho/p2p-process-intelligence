@@ -11,7 +11,7 @@ import type { Fix } from '../engine/whatif.ts'
 import { WINNER } from '../answer/answer.ts'
 import type { Claim, Plan, RankBy, Step } from '../answer/types.ts'
 import { CLAIM, PRAISE, SPECIAL, STEMS, STOP, VOCABULARY, WISHES, type GroupWord } from './lexicon.ts'
-import { findNames, type Name } from './names.ts'
+import { findNames, lengthIn, type Name } from './names.ts'
 import { normal, spell } from './normal.ts'
 import { read, type Said } from './said.ts'
 
@@ -206,7 +206,12 @@ export function understand(question: string, items: Items, before?: Before, alia
     const where = filterOf(named.names)
     const m = all.flatMap((s) => s.measures).map((x) => x.m)
     const minutes = all.map((s) => s.amounts.minutes).find((x) => x)
-    const step: Step = { kind: 'write', what: write, where, measure: m.find((x) => x !== 'problem') ?? m[0] ?? (before && write !== 'summary' ? measureOf(before.plan) : undefined), minutes, ...(write === 'mail' && INSIDE.test(named.text) && !where.some((x) => 'by' in x && x.by === 'vendor') ? { to: 'team' as const } : {}) }
+    const lines = write === 'summary' ? lengthIn(named.text) : undefined
+    // Somebody who decides gets a summary; a vendor is asked, colleagues are asked for a favour.
+    const boss = write === 'mail' && BOSS.test(named.text)
+    const team = write === 'mail' && !boss && INSIDE.test(named.text) && !where.some((x) => 'by' in x && x.by === 'vendor')
+    const measure = m.find((x) => x !== 'problem') ?? m[0] ?? (before && write !== 'summary' ? measureOf(before.plan) : undefined)
+    const step: Step = { kind: 'write', what: boss ? 'summary' : write, where, measure, minutes, ...(lines ? { lines: Math.min(lines, 5) } : {}), ...(boss ? { to: 'boss' as const } : team ? { to: 'team' as const } : {}) }
     const open = all.flatMap((s) => s.lost)
     const special = SPECIAL.test(named.text)
     SPECIAL.lastIndex = 0
@@ -832,6 +837,8 @@ function facetOf(topic: string, text: string): string | undefined {
 /** "An email to the purchasing team", "eine Mail an den Einkauf": it stays inside the company. */
 const TEAM = '(?:einkauf\\w*|einkaeufer\\w*|purchasing|procurement|buyers?|team\\w*|kolleg\\w*|colleagues?|mitarbeiter\\w*|staff|everyone|department|abteilung\\w*|buchhaltung\\w*|accounting)'
 const INSIDE = new RegExp(` (?:an|to|for|fuer) (?:(?:den|das|die|the|my|our|mein|meine|meinen|unser|unsere|unseren|alle|all) )*${TEAM} | (?:schreib\\w*|write|send|schick\\w*|email|mail)(?: (?:dem|den|der|meinem|meinen|meiner|unserem|unseren|unserer|the|my|our|bitte|please))+ ${TEAM} `)
+
+const BOSS = / (?:boss(?:es)?|cfo|ceo|coo|cpo|cio|managers?|management|board|directors?|head of \w+|leadership|executives?|controlling|chef\w*|vorgesetzte\w*|geschaeftsfuehr\w*|geschaeftsleitung|vorstand\w*|\w*leit(?:ung|er|erin|enden?|ende)|direktor\w*|finanzchef\w*|aufsichtsrat\w*) /
 
 type Part = { text: string; at: number; said: Said; groups: GroupWord[] }
 

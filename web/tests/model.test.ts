@@ -1,0 +1,91 @@
+// The language model may be wrong or make things up. These tests play its part and check that
+// the app only ever shows what it has counted itself.
+
+import { describe, expect, test } from 'vitest'
+import { heardAs, readPlan } from '../src/ai/plan.ts'
+import { faults, factsOf, read } from '../src/ai/write.ts'
+import { context, tell } from '../src/answer/answer.ts'
+import type { Step } from '../src/answer/types.ts'
+import { understand } from '../src/question/understand.ts'
+import type { Lang } from '../src/text/format.ts'
+import { plain } from '../src/text/rich.ts'
+import { company } from './data.ts'
+
+const { items } = company
+const steps = (raw: unknown, question = '') => readPlan(raw, items, question)?.plan.steps
+const plan = (...s: object[]) => ({ reading: 'x', steps: s, reply: 'numbers' })
+
+describe('a plan from the model', () => {
+  test('is translated into steps the app knows', () => {
+    expect(steps(plan({ do: 'count', what: 'price_changed', as: 'share', where: ['Packaging', '2018-10..2018-12'] }))).toEqual([
+      { kind: 'count', measure: 'step:Change Price', stat: 'share', where: [{ by: 'area', is: ['Packaging'] }, { ordered: ['2018-10', '2018-12'] }] },
+    ])
+    expect(steps(plan({ do: 'count', what: 'items', where: ['without_requisition'] }))).toEqual([
+      { kind: 'count', measure: 'items', stat: 'count', where: [{ step: 'Create Purchase Requisition Item', not: true }] },
+    ])
+  })
+
+  test('finds vendors by number, and says so when there is no such vendor', () => {
+    const [first] = steps(plan({ do: 'profile', where: ['vendor 550'] })) as Extract<Step, { kind: 'profile' }>[]
+    expect(first.where).toEqual([{ by: 'vendor', is: ['vendorID_0550'] }])
+    expect(steps(plan({ do: 'profile', where: ['vendorID_9999'] }))?.[0]).toMatchObject({ kind: 'missing', topic: 'nobody' })
+  })
+
+  test('never becomes an answer when it makes no sense', () => {
+    for (const raw of [null, 'text', {}, { steps: [] }, plan({ do: 'hack' }), plan({ do: 'count', what: 'salary' }), plan({ do: 'explain_term', term: 'nonsense' })]) expect(readPlan(raw, items)).toBeNull()
+  })
+
+  test('gets the words the app recognised as a hint', () => {
+    expect(heardAs(understand('Was steckt hinter den WE-Stornos, Falschbuchungen oder echte Rücklieferungen?', items).heard)).toContain('goods_receipt_cancelled')
+    expect(heardAs(['items', 'problem'])).toEqual([])
+  })
+})
+
+/** The facts for a question, as the model would get them. */
+const factsFor = (question: string, lang: Lang) => factsOf(tell(context(items, company.sketch, company.facts, lang), question, understand(question, items).plan).parts, lang)
+
+describe('a text from the model', () => {
+  const question = 'Why is rework so high in Trading & End Products?'
+  const facts = factsFor(question, 'en')
+  const bad = (s: string) => faults(s, facts, question)
+
+  test('may use numbers that were counted, also rounded or in words', () => {
+    for (const s of [
+      'In Trading & End Products, 32.7% of the items had to be reworked, against 15.7% elsewhere.',
+      'About 33% of the items there had to be reworked.',
+      'Roughly one in three items there had to be reworked.',
+      'It comes down to six vendors.',
+      'vendorID_0197 changed 2,347 of 2,975 items.',
+    ])
+      expect(bad(s), s).toEqual([])
+  })
+
+  test('loses every sentence with a number of its own', () => {
+    for (const s of ['Rework costs 1.2 million euros a year.', 'That is 47.3% of the items.', 'Eleven vendors are behind it.', 'It could save €50,000.', 'user_042 changed most of them.', 'vendorID_0999 is the worst.', 'vendorID_0316 has 2,975 items.', 'Half of all items are reworked.'])
+      expect(bad(s), s).not.toEqual([])
+  })
+
+  test('comes apart into a first sentence, paragraphs and numbers that can be tapped', () => {
+    const o = { ended: true, reply: 'explain', lang: 'en' } as const
+    const w = read('It comes down to six vendors. Rework there is at 32.7%. It costs $5 million. I would talk to them first.', facts, question, o)
+    expect(plain(w.lead)).toBe('It comes down to six vendors.')
+    expect(plain(w.text[0])).toBe('Rework there is at 32.7%. I would talk to them first.')
+    expect(w.text[0].some((x) => typeof x !== 'string' && x.text === '32.7%' && x.query)).toBe(true)
+    expect(w).toMatchObject({ cut: 1, useless: false })
+  })
+
+  test('shows no half sentence while it arrives, and nothing when it is mostly wrong', () => {
+    const o = { ended: false, reply: 'explain', lang: 'en' } as const
+    expect(read('It comes down to six vendors. Rework there is at 3', facts, question, o)).toMatchObject({ text: [], cut: 0 })
+    expect(read('Rework is at 71%.', facts, question, { ...o, ended: true }).useless).toBe(true)
+  })
+
+  test('reads German numbers, and keeps the lines of a poem', () => {
+    const wish = 'Warum ist die Nacharbeit in Trading & End Products so hoch?'
+    const de = factsFor(wish, 'de')
+    expect(faults('Dort sind es 32,7 % der Positionen, bei vendorID_0197 sogar 2.347 von 2.975.', de, wish)).toEqual([])
+    expect(faults('Dort sind es 37,2 % der Positionen.', de, wish)).not.toEqual([])
+    const w = read('Subject: Nacharbeit\n\nErste Zeile,\nzweite Zeile.', de, wish, { ended: true, reply: 'text', lang: 'de' })
+    expect(w.text.map(plain)).toEqual(['Betreff: Nacharbeit', 'Erste Zeile,\nzweite Zeile.'])
+  })
+})

@@ -37,6 +37,11 @@ export function normal(s: string): string {
   return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ')
 }
 
+/** Words that were not understood, the way the visitor wrote them. */
+export const asWritten = (question: string, lost: string[]): string[] => [
+  ...new Set(question.split(/[^\p{L}\p{N}'’_-]+/u).filter((w) => w && lost.some((x) => normal(w).includes(` ${x} `)))),
+]
+
 /** Edit distance; two swapped letters count a little less than one error. Stops above `most`. */
 export function distance(a: string, b: string, most: number): number {
   if (Math.abs(a.length - b.length) > most) return most + 1

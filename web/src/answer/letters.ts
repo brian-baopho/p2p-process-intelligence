@@ -1,6 +1,6 @@
 // Texts to take along: a summary for the management, an email to a vendor, an agenda, an
-// explanation in plain words. Every number in them is counted here; the language model may later
-// rephrase the text, but it cannot change a number (see src/ai/guard.ts).
+// explanation in plain words. Every number in them is counted here. For a special form or tone the
+// language model gets these lines as facts, and its text is checked against them (src/ai/write.ts).
 
 import type { Check } from '../data/items.ts'
 import { groups, property, rate, share, type ShareId } from '../engine/measure.ts'
@@ -50,7 +50,14 @@ export function risks(c: Ctx, where: Filter, most = 3): Rich[] {
             ? r`; die Hälfte davon verteilt sich auf ${f.int(vendors.count)} Lieferanten`
             : r`; half of them come from ${f.int(vendors.count)} vendors`
       const area1: Rich = area && area.extra > 0 ? (de ? r`; am höchsten über dem Schnitt liegt ${area.name} mit ${shown(c, k, 'share', [{ by: 'area', is: [area.name] }], rate(area))}` : r`; furthest above average is ${area.name} with ${shown(c, k, 'share', [{ by: 'area', is: [area.name] }], rate(area))}`) : []
-      return de ? r`${cap(say(w.topic, lang))}: ${n} Positionen (${p})${where1}${area1}.` : r`${cap(say(w.topic, lang))}: ${n} items (${p})${where1}${area1}.`
+      // Not everybody who gets the text knows these two terms.
+      const what =
+        k === 'changed'
+          ? de ? r`${n} Positionen (${p}) wurden nach der Bestellung korrigiert` : r`${n} items (${p}) were corrected after ordering`
+          : k === 'duties'
+            ? de ? r`Bei ${n} Positionen (${p}) hat eine Person zwei Aufgaben erledigt, die getrennt gehören` : r`in ${n} items (${p}) one person did two jobs that belong in different hands`
+            : de ? r`${n} Positionen (${p})` : r`${n} items (${p})`
+      return r`${cap(say(w.topic, lang))}: ${what}${where1}${area1}.`
     })
 }
 
@@ -89,7 +96,7 @@ function short(c: Ctx, where: Filter, m: Check): Text {
       ? r`${cap(period(c).when)} ${splitVerb(did)[0]}${scope} ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen ${splitVerb(did)[1]}. Das sind ${shown(c, m, 'share', where)}${where.length ? r`, sonst sind es ${f.pct(rate(outside))}` : ''}.`
       : r`${cap(period(c).when)}, ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did}. That is ${shown(c, m, 'share', where)}${where.length ? r`, against ${f.pct(rate(outside))} elsewhere` : ''}.`,
   ]
-  if (where.length && d && d.explains && d.few.length <= 8) {
+  if (where.length && d && d.explains && d.few.length && d.few.length <= 8) {
     const names = f.list(d.few.map((x) => x.name))
     const without = shown(c, m, 'share', [...where, { by: 'vendor', is: d.few.map((x) => x.name), not: true }], d.without)
     letter.push(
@@ -119,6 +126,8 @@ function short(c: Ctx, where: Filter, m: Check): Text {
 }
 
 function summary(c: Ctx, s: Write): Text {
+  if (s.to === 'boss') return toBoss(c, s)
+  if (s.lines) return inLines(c, s, s.lines)
   if (s.measure && isCheck(s.measure)) return short(c, s.where, s.measure)
   const { items, lang, f } = c
   const de = lang === 'de'
@@ -148,6 +157,106 @@ function summary(c: Ctx, s: Write): Text {
     letter,
     picture: where.length ? fieldPicture(c, 'problem', where) : linePicture(c),
     next: asks(lang, 'first', 'simple'),
+  }
+}
+
+/** "In three sentences": the same content, cut down to what fits. */
+function inLines(c: Ctx, s: Write, n: number): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const m = s.measure && isCheck(s.measure) ? s.measure : null
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const { when } = period(c)
+  const fixes = where.length || m ? [] : levers(items)
+  const back = fixes.length ? whatIf(items, fixes).back : 0
+  const bad = shown(c, m ?? 'problem', 'count', where)
+  const all = shown(c, m ?? 'problem', 'base', where)
+  const part = shown(c, m ?? 'problem', 'share', where)
+  const half = concentration(items, m ?? 'problem', 'vendor', 0.5, where)
+  const lead = half.groups[0]
+  const sits: Rich = !lead || where.some(isVendor)
+    ? []
+    : half.groups.length === 1
+      ? de ? r`Mindestens die Hälfte davon entfällt auf einen einzigen Lieferanten, ${lead.name}.` : r`At least half of them come from a single vendor, ${lead.name}.`
+      : de ? r`Die Hälfte davon verteilt sich auf ${f.int(half.count)} von ${f.int(half.of)} Lieferanten, allen voran ${lead.name}.` : r`Half of them come from ${f.int(half.count)} of ${f.int(half.of)} vendors, first of all ${lead.name}.`
+  const limit = de ? r`Beträge in Euro und die Gründe hinter den Fällen stehen nicht in den Daten.` : r`Amounts in euros and the reasons behind the cases are not in the data.`
+  let lines: Rich[]
+  if (m) {
+    const did = say(measureWords(m).did, lang)
+    const [inside, whole] = [share(items, m, maskOf(c, where)), share(items, m)]
+    const rest = rate({ hit: whole.hit - inside.hit, base: whole.base - inside.base })
+    const against: Rich = where.length ? (de ? r`, sonst sind es ${f.pct(rest)}` : r`, against ${f.pct(rest)} elsewhere`) : []
+    const start: Rich = de ? r`${cap(when)} ${splitVerb(did)[0]}${scope} ${bad} von ${all} Positionen ${splitVerb(did)[1]} (${part}${against}).` : r`${cap(when)}, ${bad} of ${all} items${scope} ${did} (${part}${against}).`
+    lines = [start, sits, limit]
+  } else {
+    // The four problems, the most frequent first, each as a clause.
+    const clauses = items.checks
+      .map((k) => ({ k, hit: share(items, k, maskOf(c, where)).hit }))
+      .filter((x) => x.hit > 0)
+      .sort((a, b) => b.hit - a.hit)
+      .slice(0, 3)
+      .map(({ k }, at): Rich => {
+        const x = r`${shown(c, k, 'count', where)}${at ? '' : de ? ' Positionen' : ' items'}`
+        const by: Record<Check, Rich> = de
+          ? {
+              changed: r`${x} wurden nach der Bestellung korrigiert`,
+              duties: r`bei ${x} hat eine Person zwei Aufgaben erledigt, die getrennt gehören`,
+              early: r`bei ${x} war die Rechnung älter als die Bestellung`,
+              prepaid: r`${x} wurden bezahlt, bevor die Ware da war`,
+            }
+          : {
+              changed: r`${x} were corrected after ordering`,
+              duties: r`in ${x} one person did two jobs that belong in different hands`,
+              early: r`${x} were invoiced before the order`,
+              prepaid: r`${x} were paid before the goods arrived`,
+            }
+        return by[k]
+      })
+    const three = clauses.flatMap((x, at): Rich => (at ? ['; ', ...x] : x))
+    const start: Rich = de ? r`${cap(when)} hatten ${bad} von ${all} Bestellpositionen${scope} mindestens ein Problem (${part}).` : r`${cap(when)}, ${bad} of ${all} order items${scope} had at least one problem (${part}).`
+    const main: Rich = three.length ? (de ? r`Die größten Risiken: ${three}.` : r`The biggest risks: ${three}.`) : []
+    // What the rule says and what the vendors are for: "one rule and seven vendors" alone would be a riddle here.
+    const vendors = new Set(fixes.flatMap((x) => x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])))).size
+    const both = vendors > 1 && fixes.some((x) => !x.where.length)
+    const lever = de
+      ? both ? `eine Regel (niemand erledigt zwei Aufgaben, die getrennt gehören) und klare Absprachen mit ${f.word(vendors)} Lieferanten` : leverSummary(c, fixes)
+      : both ? `one rule (nobody does two jobs that belong in different hands) and clear agreements with ${f.word(vendors)} vendors` : leverSummary(c, fixes)
+    const advice: Rich = !back ? sits : de ? r`Am meisten bringen ${lever}: Damit kämen rechnerisch ${f.int(back)} Positionen wieder in Ordnung.` : r`Start with ${lever}: by count, that would put ${f.int(back)} items right.`
+    const one: Rich = de
+      ? r`${cap(when)} hatten ${bad} von ${all} Bestellpositionen${scope} ein Problem (${part}), meist eine Korrektur nach der Bestellung${back ? r`; ${leverSummary(c, fixes)} brächten ${f.int(back)} davon wieder in Ordnung` : ''}.`
+      : r`${cap(when)}, ${bad} of ${all} order items${scope} had a problem (${part}), mostly a correction after ordering${back ? r`; ${leverSummary(c, fixes)} would put ${f.int(back)} of them right` : ''}.`
+    const mostly = items.checks.every((k) => share(items, k, maskOf(c, where)).hit <= share(items, 'changed', maskOf(c, where)).hit)
+    lines = n === 1 && mostly ? [one] : n === 2 ? [start, back ? advice : main] : n === 3 ? [start, main, advice] : n === 4 ? [start, main, advice, limit] : [start, main, sits, ...(back ? [advice] : []), limit]
+  }
+  lines = lines.filter((x) => x.length).slice(0, n)
+  return {
+    headline: de ? [n === 1 ? 'In einem Satz:' : `In ${f.word(lines.length)} Sätzen, zum Weitergeben:`] : [n === 1 ? 'In one sentence:' : `In ${f.word(lines.length)} sentences, to pass on:`],
+    letter: lines,
+    picture: where.length ? fieldPicture(c, m ?? 'problem', where) : linePicture(c, m ? { only: m } : {}),
+    next: m ? [askWhy(m, where, lang), askFix(m, where, lang)] : asks(lang, 'summary', 'first'),
+  }
+}
+
+/** The same summary as an email to somebody who decides. */
+function toBoss(c: Ctx, s: Write): Text {
+  const de = c.lang === 'de'
+  const m = s.measure && isCheck(s.measure) ? s.measure : null
+  const text = summary(c, { ...s, to: undefined })
+  const [first, ...rest] = text.letter ?? []
+  const topic = m ? r`${say(measureWords(m).title, c.lang)}${s.where.length ? `, ${scopeName(s.where, c.lang)}` : ''}` : first
+  return {
+    ...text,
+    headline: de ? ['Ein Entwurf nach oben, mit den Zahlen aus den Daten.'] : ['A draft to your management, with the numbers from the data.'],
+    letter: [
+      [de ? 'Betreff: ' : 'Subject: ', ...topic],
+      [de ? 'Guten Tag,' : 'Hello,'],
+      [de ? 'hier das Wichtigste aus unseren Bestellungen:' : 'Here is what matters most in our orders:'],
+      ...(m ? [first] : []),
+      ...rest,
+      [de ? 'Viele Grüße' : 'Best regards'],
+      [de ? '[Ihr Name]' : '[Your name]'],
+    ],
   }
 }
 

@@ -2,10 +2,11 @@
 // for any question, with the answer already showing while a question is being typed.
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { asks } from '../answer/questions.ts'
+import { asks, openQuestion } from '../answer/questions.ts'
 import { TABS } from '../story/scenes.ts'
 import { ui } from '../text/ui.ts'
 import { Clip, Pause, Play, Send } from './icons.tsx'
+import { MayI } from './Model.tsx'
 import { RichText } from './Rich.tsx'
 import { useApp, useStore, type Told } from './store.ts'
 
@@ -60,9 +61,19 @@ function useSmall(): boolean {
   return small
 }
 
+/** The text once typing has paused, so that a hint does not flicker with every word. */
+function useSettled(text: string, ms: number): string {
+  const [settled, setSettled] = useState(text)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(text), ms)
+    return () => clearTimeout(t)
+  }, [text, ms])
+  return settled
+}
+
 export function Floor({ told, typed, ms }: { told: Told | null; typed: string; ms: number }) {
   const store = useStore()
-  const { lang, data, have } = useApp()
+  const { lang, data, have, ai, pending } = useApp()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -70,6 +81,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
   const own = data?.items.source === 'file'
   const small = useSmall()
   const slow = useDeferredValue(text)
+  const settled = useSettled(text, 500)
   const peek = useMemo(() => (open ? store.peek(slow) : null), [slow, open, have, data, lang, store])
 
   // The picture on phones and in split view ends where the floor begins.
@@ -100,13 +112,23 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
   const suggestions = useMemo(() => {
     const last = told?.parts[told.parts.length - 1]?.next ?? []
     const usual = own ? asks(lang, 'biggest', 'who', 'first', 'summary') : asks(lang, 'biggest', 'waiting', 'first', 'summary', 'slowest')
-    return [...new Set([...last, ...usual])].slice(0, 4)
-  }, [told, lang, own])
+    const list = [...new Set([...last, ...usual])].slice(0, 4)
+    // One of them shows what the language model can do.
+    return store.canThink() ? [...list.slice(0, 3), openQuestion(lang, told?.id ?? '')] : list
+  }, [told, lang, own, ai, store])
 
   const send = (e?: FormEvent) => {
     e?.preventDefault()
     if (!text.trim() || !data) return
-    store.ask(text)
+    ask(text)
+  }
+  /** A question that may not leave the device yet stays in the field until the visitor has decided. */
+  const ask = (question: string) => {
+    store.ask(question)
+    if (store.get().pending) return
+    leave()
+  }
+  const leave = () => {
     setText('')
     setOpen(false)
     field.current?.blur()
@@ -124,29 +146,36 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
 
   return (
     <footer className="floor" ref={box} data-open={open || undefined}>
-      {open && (
+      {pending ? (
+        <div className="panel">
+          <MayI done={leave} />
+        </div>
+      ) : open && (
         <div className="panel" onPointerDown={(e) => e.preventDefault()}>
-          {peek ? (
+          {peek?.answer ? (
             <p className="peek" aria-live="polite">
               <b>
-                <RichText text={peek.headline} />
+                <RichText text={peek.answer.headline} />
               </b>
               <small>{ui('instant', lang)}</small>
+            </p>
+          ) : peek && !peek.sure && settled === text && text.trim().split(/\s+/).length > 2 ? (
+            <p className="peek" aria-live="polite">
+              <small>{ui(!store.canThink() ? 'hardOff' : ai === 'on' ? 'hardOn' : 'hardAsk', lang)}</small>{' '}
+              {ai !== 'none' && !own && (
+                <button type="button" className="plain" onClick={() => store.open({ kind: 'privacy' })}>
+                  {ui('mayMore', lang)}
+                </button>
+              )}
             </p>
           ) : (
             !text.trim() && (
               <ul aria-label={ui('tryThese', lang)}>
-                {suggestions.map((q) => (
+                {suggestions.map((q, k) => (
                   <li key={q}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        store.ask(q)
-                        setOpen(false)
-                        field.current?.blur()
-                      }}
-                    >
+                    <button type="button" onClick={() => ask(q)}>
                       {q}
+                      {store.canThink() && k === suggestions.length - 1 && <small>{ui('withAi', lang)}</small>}
                     </button>
                   </li>
                 ))}
@@ -166,12 +195,15 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
           ref={field}
           rows={1}
           maxLength={600}
-          value={typed || text}
+          value={typed || pending?.question || text}
           placeholder={ui(small ? 'askShort' : own ? 'askFile' : 'ask', lang)}
           aria-label={ui(own ? 'askFile' : 'ask', lang)}
           enterKeyHint="send"
           autoComplete="off"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            if (pending) store.set({ pending: null })
+            setText(e.target.value)
+          }}
           onKeyDown={keys}
           onFocus={() => {
             store.set({ playing: false })

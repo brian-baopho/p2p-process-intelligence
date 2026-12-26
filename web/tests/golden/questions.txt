@@ -371,7 +371,7 @@ Summarize the situation in Packaging for my boss
 Fass die wichtigsten Erkenntnisse zusammen
     {"kind":"write","what":"summary","where":[]}
 Give me three bullet points for the management meeting
-    {"kind":"write","what":"summary","where":[]}
+    {"kind":"write","what":"summary","where":[],"lines":3}
 Erkläre mir das Problem mit einfachen Worten
     {"kind":"write","what":"simple","where":[],"measure":"problem"}
 Draft an agenda for a 45 minute meeting with vendorID_0550
@@ -643,7 +643,7 @@ Schreib eine Mail an den Einkauf: bitte Bestellungen nicht mehr nachträglich ä
 Draft a polite email to vendorID_0197 asking why so many quantities change
     {"kind":"write","what":"mail","where":[{"by":"vendor","is":["vendorID_0197"]}],"measure":"step:Change Quantity"}
 Summarise rework in Trading & End Products in three sentences
-    {"kind":"write","what":"summary","where":[{"by":"area","is":["Trading & End Products"]}],"measure":"changed"}
+    {"kind":"write","what":"summary","where":[{"by":"area","is":["Trading & End Products"]}],"measure":"changed","lines":3}
 Erstelle einen Bericht für die Geschäftsführung
     {"kind":"write","what":"summary","where":[]}
 Explain the biggest problem like I'm five

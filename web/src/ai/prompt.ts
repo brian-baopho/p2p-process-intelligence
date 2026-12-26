@@ -169,7 +169,8 @@ const WRITE = `You put into words what a program has counted in 251,646 real pur
 
 - Use only the facts below. Copy each number exactly and say it about the same thing as the fact does. Never calculate. Add no numbers, amounts of money, names, dates or causes of your own.
 - What the facts call a guess stays one: "probably", "it looks as if".
-- If the question asks for something that is not in the facts, say so in your first sentence, then say what comes closest.
+- If the question asks for a number, reason or name that is not in the facts, say so in your first sentence, then say what comes closest.
+- If it asks for questions, ideas or arguments to use, write them: each one built on a fact.
 - Say "purchasing" or "the company", not "we" or "our", unless the visitor orders a text in their own name.
 - Everyday words, short sentences. No headings, no bold type, no lists, no exclamation marks. Never write "the facts" or "the data show".`
 const EXPLAIN = `Answer like an experienced colleague who has one minute.
@@ -181,12 +182,36 @@ const TONE = {
   en: 'The tone, in an example about a library: "Mostly yes, with one weak spot. Nearly all books come back on time. The trouble sits in one corner: loans to schools are often late, probably because whole classes share them. I would start there, with a reminder a week before the date, and leave the rest alone."',
   de: 'Der Ton, an einem Beispiel über eine Bücherei: „Im Großen und Ganzen ja, mit einer Schwachstelle. Fast alle Bücher kommen pünktlich zurück. Ärger macht nur eine Ecke: Was an Schulen geht, kommt oft zu spät, vermutlich weil ganze Klassen sich die Bücher teilen. Dort würde ich anfangen, mit einer Erinnerung eine Woche vorher, und den Rest in Ruhe lassen.“',
 }
-const ORDERED = `Write exactly the text that is ordered, in its form, tone and length, for its readers, and nothing before or after it. Pick the two or three facts that matter to these readers and say them simply. Only an email has a subject line ("Subject: ..." or "Betreff: ...") and a closing line with [name]. Separate paragraphs with an empty line. If no length is given: at most 120 words.`
+const ORDERED = `Write exactly the text that is ordered, in its form, tone and length, for its readers, and nothing before or after it. Pick the two or three facts that matter to these readers and say them simply. Separate paragraphs with an empty line. If no length is given: at most 120 words.`
 
-export const writeMessages = (question: string, lang: Lang, facts: string[], reply: Reply) => [
+const MAIL = /mail|\bmsg\b|message|nachricht|letter|\bbrief\b|schreib\w* an\b|\bwrite to\b/i
+const CHAT = /whats ?app|slack|\bteams\b|\bsms\b|\bchat\b/i
+const form = (question: string, lang: Lang) =>
+  CHAT.test(question)
+    ? 'This is a chat message to a colleague: two or three casual sentences, no subject line, no signature.'
+    : MAIL.test(question)
+    ? lang === 'de' ? 'Start with "Betreff: ...", end with a greeting and [Name].' : 'Start with "Subject: ...", end with a greeting and [Name].'
+    : 'This is not an email: no subject line, no salutation, no signature. Start right away.'
+
+/** For somebody who has the answer on the page already and wants it in simple words. */
+const SIMPLE = `The visitor sees these facts as the answer to the question below and finds them hard to read. Say the same in very simple words, to somebody who has never worked in purchasing.
+First sentence: what is going on, in everyday language. Then why it probably happens, and why it matters. No technical terms; compare it with something from daily life if that helps.
+One paragraph, 40 to 70 words, at most two numbers. Do not talk about what is missing.`
+const SIMPLE_TONE = {
+  en: 'The tone, in an example about a library: "Books that go to schools come back late much more often. It is like an umbrella lent to a whole class: everybody thinks somebody else has it. That matters, because other readers are waiting for these books."',
+  de: 'Der Ton, an einem Beispiel über eine Bücherei: „Bücher, die an Schulen gehen, kommen viel öfter zu spät zurück. Das ist wie mit einem Regenschirm, den man einer ganzen Klasse leiht: Jeder denkt, ein anderer hat ihn. Ärgerlich ist das, weil andere auf diese Bücher warten.“',
+}
+
+/** What the model is asked to write. */
+export const STYLES = [...REPLY, 'simple'] as const
+export type Style = (typeof STYLES)[number]
+
+const styleOf = (style: Style, question: string, lang: Lang) => (style === 'text' ? `${ORDERED} ${form(question, lang)}` : style === 'simple' ? `${SIMPLE}\n${SIMPLE_TONE[lang]}` : `${EXPLAIN}\n${TONE[lang]}`)
+
+export const writeMessages = (question: string, lang: Lang, facts: string[], style: Style) => [
   {
     role: 'system' as const,
-    content: `${WRITE}\n\n${reply === 'text' ? ORDERED : `${EXPLAIN}\n${TONE[lang]}`}\n\nLanguage: ${lang === 'de' ? 'German, the way a native speaker in purchasing writes; "Sie" unless the visitor wants "du"' : 'English'}.`,
+    content: `${WRITE}\n\n${styleOf(style, question, lang)}\n\nLanguage: ${lang === 'de' ? 'German, the way a native speaker in purchasing writes; "Sie" unless the visitor wants "du"' : 'English'}.`,
   },
-  { role: 'user' as const, content: `Facts\n${facts.map((x) => `- ${x}`).join('\n')}\n\n${reply === 'text' ? 'Order' : 'Question'}: "${question}"` },
+  { role: 'user' as const, content: `Facts\n${facts.map((x) => `- ${x}`).join('\n')}\n\n${style === 'text' ? 'Order' : 'Question'}: "${question}"` },
 ]

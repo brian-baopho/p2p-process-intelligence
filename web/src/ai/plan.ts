@@ -155,7 +155,8 @@ type Checked = Extract<Condition, { check: unknown }>
 const isCheck = (x: Condition): x is Checked => 'check' in x
 
 function stepOf(w: WireStep, items: Items, asked: string): Step[] {
-  let m: Measure = WHAT[w.what ?? 'any_problem'] ?? 'problem'
+  if (w.what && !Object.hasOwn(WHAT, w.what)) throw new Unknown(w.what)
+  let m: Measure = WHAT[w.what ?? 'any_problem']
   let where = filterOf(w.where, items, m)
   // "Any problem among the reworked items" means the reworked items.
   const named = where.filter((x): x is Checked => isCheck(x) && !x.not && x.check !== 'any')

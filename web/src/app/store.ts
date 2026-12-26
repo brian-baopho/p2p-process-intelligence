@@ -2,17 +2,22 @@
 // methods; nothing else keeps state that matters to more than one component.
 
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import { askPlan, askText, modelThere, Unanswered, type Trouble } from '../ai/client.ts'
+import { heardAs, readPlan } from '../ai/plan.ts'
+import type { Earlier, Reply, Style } from '../ai/prompt.ts'
+import { factsOf, read as readText, type Written } from '../ai/write.ts'
 import { context, needsOf, tell } from '../answer/answer.ts'
 import type { Answer, Ctx, Plan } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
-import type { Part, Query } from '../engine/query.ts'
+import type { Measure, Part, Query } from '../engine/query.ts'
 import type { Answers, Built, Note, Opened } from '../file/contract.ts'
 import { languageOf } from '../question/language.ts'
 import { normal } from '../question/normal.ts'
 import { understand, type Before } from '../question/understand.ts'
 import { scene, SCENES, type SceneId } from '../story/scenes.ts'
 import type { Lang } from '../text/format.ts'
+import { plain } from '../text/rich.ts'
 import { linkTo, read, type Target } from './links.ts'
 import { Pack } from './load.ts'
 
@@ -24,9 +29,29 @@ export interface Data {
   notes?: Note[]
 }
 
-export type Show =
-  | { kind: 'scene'; id: SceneId }
-  | { kind: 'asked'; question: string; plan: Plan; sure: boolean; lost: string[]; lang: Lang }
+export interface Asked {
+  kind: 'asked'
+  question: string
+  plan: Plan
+  sure: boolean
+  /** Words nobody understood. */
+  lost: string[]
+  lang: Lang
+  /** The language model read the question; otherwise the app did. */
+  by?: 'model'
+}
+export type Show = { kind: 'scene'; id: SceneId } | Asked
+
+/** What the language model is doing for the answer on the page. */
+export interface Thought {
+  now: 'reading' | 'writing' | 'done'
+  reply: Reply
+  /** An explanation of an answer that already stood there goes below it. */
+  below?: boolean
+  written?: Written
+  /** Why its work is not on the page. */
+  trouble?: Trouble | 'unread' | 'useless'
+}
 
 export type Sheet = { kind: 'number'; text: string; query: Query } | { kind: 'file'; files?: File[] } | { kind: 'author' } | { kind: 'privacy' }
 
@@ -41,6 +66,11 @@ export interface State {
   /** The dots walk. Off after "pause" and for visitors who prefer less motion. */
   moving: boolean
   sheet: Sheet | null
+  /** The language model. none: there is none behind this copy. ask: the visitor has not decided yet. */
+  ai: 'none' | 'ask' | 'on' | 'off'
+  /** Waits for the visitor's yes: nothing has left the device yet. */
+  pending: { question: string; explain?: boolean } | null
+  thought: Thought | null
   /** The item being followed, or -1. */
   marked: number
   /** The part of a long answer whose picture is on stage. */
@@ -72,11 +102,17 @@ export class Store {
   /** The visitor's own file stays open, so that a column can still be changed. */
   file: { opened: Opened; answers: Answers; built: Built } | null = null
   private before?: Before
+  /** The question before this one, for the language model. */
+  private earlier?: Earlier
+  /** Ends what the language model is working on. */
+  private thinking?: AbortController
+  /** What the language model made of earlier questions, for the way back. */
+  private thoughts = new Map<string, { show: Asked; thought: Thought }>()
   private contexts?: { data: Data } & Partial<Record<Lang, Ctx>>
   private cache = new Map<string, Told | null>()
 
   constructor(first: Pick<State, 'lang'> & Partial<State>) {
-    this.state = { theme: 'light', data: null, have: new Set(), show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, marked: -1, part: 0, failed: false, ...first }
+    this.state = { theme: 'light', data: null, have: new Set(), show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
   }
 
   subscribe = (f: () => void) => {
@@ -125,7 +161,8 @@ export class Store {
       this.file = null
     }
     this.cache.clear()
-    this.before = undefined
+    this.thoughts.clear()
+    this.before = this.earlier = undefined
     const next = data ?? this.company
     const have = new Set(PARTS.filter((p) => (p === 'values' ? next?.items.value : next?.items[p])))
     this.set({ data: next, have, sheet: null, playing: false })
@@ -163,7 +200,7 @@ export class Store {
   }
 
   told(show: Show = this.state.show): Told | null {
-    if (!this.ready(show)) return null
+    if (!this.ready(show) || (show === this.state.show && this.state.thought?.now === 'reading')) return null
     const { lang, have } = this.state
     // A scene keeps its picture while more data arrives; an answer may use what came in.
     const key = JSON.stringify(show.kind === 'scene' ? [show, lang] : [show, lang, have.has('steps'), have.has('values')])
@@ -178,6 +215,7 @@ export class Store {
       const c = this.ctx(show.lang)!
       const t = tell(c, show.question, show.plan)
       this.before = { plan: show.plan, winner: t.winner }
+      this.earlier = { question: show.question, reading: t.reading ?? plain(t.parts[0].headline).slice(0, 300) }
       out = { id: key, c, question: show.question, reading: t.reading, parts: t.parts, layout: 'split' }
     }
     if (this.cache.size > 60) this.cache.clear()
@@ -187,8 +225,9 @@ export class Store {
 
   // ---- Moving around
 
-  private display(show: Show, how: 'push' | 'replace' | 'silent' = 'push') {
-    this.set({ show, marked: -1, part: 0, sheet: null })
+  private display(show: Show, how: 'push' | 'replace' | 'silent' = 'push', thought: Thought | null = null) {
+    this.thinking?.abort()
+    this.set({ show, thought, pending: null, marked: -1, part: 0, sheet: null })
     void this.need(show.kind === 'scene' ? NEEDS[show.id] : needsOf(show.plan)).catch(() => {})
     if (typeof history === 'undefined' || how === 'silent') return
     const url = `${location.pathname}${location.search}${linkTo(show)}`
@@ -198,26 +237,143 @@ export class Store {
 
   /** Shows a scene. While the story plays, it does not fill the browser history. */
   go(id: SceneId, how: 'push' | 'replace' = 'push') {
-    this.before = undefined
+    this.before = this.earlier = undefined
     this.display({ kind: 'scene', id }, how)
   }
 
+  /** `plan` comes with old links. A question from a link is never sent anywhere by itself. */
   ask(question: string, o: { how?: 'push' | 'replace' | 'silent'; plan?: Plan } = {}) {
     const text = question.trim()
     const c = this.ctx()
     if (!text || !c) return
-    const u = o.plan ? { plan: o.plan, sure: true, lost: [] } : understand(text, c.items, this.before)
     this.set({ playing: false })
-    this.display({ kind: 'asked', question: text, ...u, lang: languageOf(normal(text)) ?? this.state.lang }, o.how)
+    const lang = languageOf(normal(text)) ?? this.state.lang
+    const old = this.thoughts.get(`${lang}|${text}`)
+    if (old && !o.plan) return this.display(old.show, o.how, old.thought)
+    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : understand(text, c.items, this.before)
+    const show: Asked = { kind: 'asked', question: text, plan: u.plan, sure: u.sure, lost: u.lost, lang }
+    if (u.sure || (o.how ?? 'push') !== 'push' || !this.canThink()) return this.display(show, o.how)
+    if (this.state.ai === 'ask') return this.set({ pending: { question: text } })
+    this.think(show, u.heard)
   }
 
-  /** The headline of an answer while the question is still being typed, if there is no doubt. */
-  peek(question: string): Answer | null {
+  /** What Enter would do with a question that is still being typed. */
+  peek(question: string): { sure: boolean; answer?: Answer } | null {
     const c = this.ctx()
     if (!c || question.trim().length < 6) return null
     const u = understand(question, c.items, this.before)
-    if (!u.sure || ![...needsOf(u.plan)].every((p) => this.state.have.has(p))) return null
-    return tell(this.ctx(languageOf(normal(question)))!, question, u.plan).parts[0] ?? null
+    if (!u.sure) return { sure: false }
+    if (![...needsOf(u.plan)].every((p) => this.state.have.has(p))) return { sure: true }
+    return { sure: true, answer: tell(this.ctx(languageOf(normal(question)))!, question, u.plan).parts[0] }
+  }
+
+  // ---- The language model
+
+  /** Never for a visitor's own file, and never after "keep it here". */
+  canThink(): boolean {
+    return this.state.data === this.company && (this.state.ai === 'on' || this.state.ai === 'ask')
+  }
+  /** Even after "keep it here" the visitor can send a single question by hand. */
+  canAskModel(): boolean {
+    const { ai, data, show, thought } = this.state
+    return ai !== 'none' && data === this.company && show.kind === 'asked' && !show.by && !thought
+  }
+  setAi(ai: 'on' | 'off') {
+    this.set({ ai })
+    keep('p2p-ai', ai)
+  }
+  /** The answer to "may this question be sent?" */
+  decide(yes: boolean) {
+    const { pending } = this.state
+    this.setAi(yes ? 'on' : 'off')
+    this.set({ pending: null })
+    if (pending?.explain) yes && this.explain()
+    else if (pending) this.ask(pending.question)
+  }
+  /** The model takes too long: the app's own reading has to do. */
+  giveUp() {
+    const { show, thought } = this.state
+    if (show.kind !== 'asked' || thought?.now !== 'reading') return
+    this.thinking?.abort()
+    this.set({ thought: null })
+    void this.need(needsOf(show.plan))
+  }
+  /** The visitor wants the model for the question on the page, whatever the switch says. */
+  askModel() {
+    const { show } = this.state
+    const c = this.ctx()
+    if (show.kind === 'asked' && c && this.state.ai !== 'none') this.think(show, understand(show.question, c.items).heard, 'replace')
+  }
+  /** Puts the answer on the page into simple words. */
+  explain() {
+    const { show, ai } = this.state
+    if (show.kind !== 'asked') return
+    if (ai === 'ask') return this.set({ pending: { question: show.question, explain: true } })
+    this.thinking?.abort()
+    void this.write(show, { now: 'writing', reply: 'explain', below: true }, 'simple')
+  }
+
+  /** Lets the model read the question. The app checks what comes back and does the counting. */
+  private think(show: Asked, heard: Measure[] | undefined, how?: 'replace') {
+    // An order for a text is clear enough: the facts for it are at hand, only the wording is missing.
+    if (show.plan.steps.some((s) => s.kind === 'write')) {
+      this.display(show, how, { now: 'writing', reply: 'text' })
+      return void this.write(show, { now: 'writing', reply: 'text' })
+    }
+    const { earlier } = this
+    this.display(show, how, { now: 'reading', reply: 'numbers' })
+    void this.readQuestion(show, heard, earlier)
+  }
+
+  private done(show: Asked, thought: Thought) {
+    // A model that was busy may have time later, so that is not worth remembering.
+    if (thought.trouble !== 'away' && thought.trouble !== 'limit') this.thoughts.set(`${show.lang}|${show.question}`, { show, thought })
+    this.set({ show, thought })
+  }
+
+  private async readQuestion(show: Asked, heard: Measure[] | undefined, earlier: Earlier | undefined) {
+    const stop = (this.thinking = new AbortController())
+    const failed = (trouble: Thought['trouble']) => this.done(show, { now: 'done', reply: 'numbers', trouble })
+    let raw: unknown
+    try {
+      raw = await askPlan(show.question, show.lang, earlier, heardAs(heard), stop.signal)
+    } catch (e) {
+      if (!stop.signal.aborted) failed(e instanceof Unanswered ? e.why : 'away')
+      return
+    }
+    if (stop.signal.aborted) return
+    const found = readPlan(raw, this.company!.items, show.question)
+    if (!found) return failed('unread')
+    const next: Asked = { ...show, plan: found.plan, sure: true, lost: [], by: 'model' }
+    if (found.reply !== 'numbers') return this.write(next, { now: 'writing', reply: found.reply })
+    this.done(next, { now: 'done', reply: 'numbers' })
+    await this.need(needsOf(next.plan))
+  }
+
+  /** Lets the model put counted facts into words, and shows only sentences that pass the check. */
+  private async write(show: Asked, thought: Thought, style: Style = thought.reply) {
+    const stop = (this.thinking = new AbortController())
+    const { reply } = thought
+    const { lang } = show
+    this.set({ show, thought, part: 0 })
+    try {
+      await this.need(needsOf(show.plan))
+      if (stop.signal.aborted) return
+      const facts = factsOf(this.told(show)!.parts, lang)
+      const once = async () => {
+        const all = await askText(show.question, lang, facts.lines, style, stop.signal, (raw) => {
+          const written = readText(raw, facts, show.question, { ended: false, reply, lang })
+          if (!written.useless) this.set({ thought: { ...thought, written } })
+        })
+        return readText(all, facts, show.question, { ended: true, reply, lang })
+      }
+      let written = await once()
+      // A second try costs little and mostly works.
+      if (written.useless) written = await once()
+      this.done(show, written.useless ? { ...thought, now: 'done', trouble: 'useless' } : { ...thought, now: 'done', written })
+    } catch (e) {
+      if (!stop.signal.aborted) this.done(show, { ...thought, now: 'done', trouble: e instanceof Unanswered ? e.why : 'away' })
+    }
   }
 
   follow(target: Target, how: 'replace' | 'silent' = 'silent') {
@@ -240,7 +396,9 @@ export class Store {
   /** The choice wins over an old ?lang= in the address, so that goes. */
   setLang(lang: Lang) {
     const { show } = this.state
-    this.set({ lang, show: show.kind === 'asked' ? { ...show, lang } : show })
+    // What the model wrote is in the other language; the counted answer is there in both.
+    this.thinking?.abort()
+    this.set({ lang, show: show.kind === 'asked' ? { ...show, lang, plan: { ...show.plan, ...(show.by ? { reading: undefined } : {}) } } : show, thought: null, pending: null })
     keep('p2p-lang', lang)
     const url = new URL(location.href)
     url.searchParams.delete('lang')
@@ -250,6 +408,17 @@ export class Store {
   setTheme(theme: Theme) {
     this.set({ theme })
     keep('p2p-theme', theme)
+  }
+}
+
+/** Whether there is a language model, and what the visitor said about it last time. */
+export function modelState(): State['ai'] {
+  if (!modelThere()) return 'none'
+  try {
+    const said = localStorage.getItem('p2p-ai')
+    return said === 'on' || said === 'off' ? said : 'ask'
+  } catch {
+    return 'ask'
   }
 }
 

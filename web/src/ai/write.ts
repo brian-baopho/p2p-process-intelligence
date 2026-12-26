@@ -6,7 +6,7 @@
 import type { Answer } from '../answer/types.ts'
 import type { Lang } from '../text/format.ts'
 import { plain, type Num, type Rich } from '../text/rich.ts'
-import { MAX_FACTS } from './prompt.ts'
+import { MAX_FACTS, type Reply } from './prompt.ts'
 
 // ---- The facts
 
@@ -123,6 +123,24 @@ const MONEY = /(?:[€$£][\s\u00a0]?\d|\d[\s\u00a0]?(?:[€$£]|euros?\b|eur\b|
 /** "a 30-minute meeting", "at 14:00": about the text itself, not about the data. */
 const CLOCK = /^(?:[\s\u00a0-]?(?:minutes?|minuten|min\b|uhr\b|o'clock|am\b|pm\b|h\b)|:\d\d)/i
 
+/** The names a counted number belongs to: in "vendorID_0197 (2,347), vendorID_0316 (630)" each has its own. */
+function ownersOf(line: string, x: Figure, names: string[]): string[] {
+  let near = { name: '', end: -1 }
+  for (const name of names) {
+    const at = line.lastIndexOf(name, x.at)
+    if (at >= 0 && at + name.length <= x.at && at + name.length > near.end) near = { name, end: at + name.length }
+  }
+  const between = line.slice(near.end, x.at)
+  return near.name && between.length <= 25 && !between.includes(':') ? [near.name] : names.filter((n) => line.includes(n))
+}
+/** The names a sentence says a number about: those before it, or the one that follows in the same clause. */
+function namesFor(sentence: string, x: Figure, names: string[]): string[] {
+  const before = names.filter((n) => sentence.slice(0, x.at).includes(n))
+  if (before.length) return before
+  const clause = sentence.slice(x.end).split(/[,;:]/)[0]
+  return names.filter((n) => clause.includes(n))
+}
+
 /** What in this sentence is not backed by the facts. Empty when all is well. */
 export function faults(sentence: string, facts: Facts, question = ''): string[] {
   const bad: string[] = []
@@ -146,16 +164,16 @@ export function faults(sentence: string, facts: Facts, question = ''): string[] 
     if (!x.percent && (x.value === 2018 || x.value === 2019) && x.raw.length === 4) continue
     // "vendor 0550" or "Lieferant 550".
     if (!x.percent && /(?:vendor|supplier|lieferanten?) $/i.test(sentence.slice(0, x.at)) && new RegExp(`vendorID_0*${+x.raw}\\b`).test(given)) continue
-    const at = lines.filter((l) => l.figures.some((f) => near(x, f)))
+    const at = lines.flatMap((l) => l.figures.filter((f) => near(x, f)).map((f) => ownersOf(l.text, f, names)))
     if (!at.length) {
       if (!asked.some((f) => near(x, f))) bad.push(x.raw + (x.percent ? '%' : ''))
       continue
     }
     // The number belongs to another name than the one it is said about.
-    const others = at.map((l) => names.filter((n) => l.text.includes(n)))
-    if (here.length && others.every((o) => o.length && !o.some((n) => here.includes(n)))) bad.push(`${x.raw} (${others[0][0]})`)
+    const said = namesFor(sentence, x, here)
+    if (said.length && at.every((o) => o.length && !o.some((n) => said.includes(n)))) bad.push(`${x.raw} (${at[0][0]})`)
   }
-  for (const m of sentence.matchAll(COUNTED)) if (![...lines, { figures: asked }].some((l) => l.figures.some((f) => !f.percent && f.value === WORDS[m[1].toLowerCase()]))) bad.push(m[0])
+  for (const m of sentence.matchAll(COUNTED)) if (!/\b(?:one in|one out of|every|einer? von|jede[rsnm]?) $/i.test(sentence.slice(0, m.index)) && ![...lines, { figures: asked }].some((l) => l.figures.some((f) => !f.percent && f.value === WORDS[m[1].toLowerCase()]))) bad.push(m[0])
 
   const shares = lines.flatMap((l) => l.figures.filter((f) => f.percent).map((f) => f.value / 100))
   for (const [re, part] of PARTS) {
@@ -177,7 +195,9 @@ const NAMES = ['Packaging', 'Trading & End Products', 'Additives', 'CAPEX & SOCS
 // ---- The whole text
 
 export interface Written {
-  /** One entry for each line, checked. */
+  /** The first sentence of an explanation. It stands above the rest, like the headline of any answer. */
+  lead: Rich
+  /** The paragraphs, checked. A line break within one is kept, for poems and lists. */
   text: Rich[]
   /** Sentences left out because of a number that is not in the facts. */
   cut: number
@@ -221,15 +241,19 @@ function linked(sentence: string, facts: Facts): Rich {
 }
 
 /** Reads the text so far. `ended` tells whether the last sentence is complete. */
-export function read(raw: string, facts: Facts, question: string, ended: boolean): Written {
+export function read(raw: string, facts: Facts, question: string, o: { ended: boolean; reply: Reply; lang: Lang }): Written {
+  const lead: Rich = []
   const text: Rich[] = []
   let cut = 0
   let count = 0
   let firstBad = false
-  const lines = raw.replace(/\r/g, '').replace(/\*\*|__|^#+ /gm, '').split('\n')
+  let open = false
+  const clean = raw.replace(/\r/g, '').replace(/\*\*|__|^#+ /gm, '')
+  const lines = (o.lang === 'de' ? clean.replace(/^Subject:/m, 'Betreff:') : clean).split('\n')
   lines.forEach((line, k) => {
     const list = sentences(line)
-    if (!ended && k === lines.length - 1) list.pop()
+    if (!o.ended && k === lines.length - 1) list.pop()
+    if (!line.trim()) open = false
     const kept: Rich = []
     for (const s of list) {
       if (!s.trim()) continue
@@ -237,9 +261,13 @@ export function read(raw: string, facts: Facts, question: string, ended: boolean
       if (faults(s, facts, question).length) {
         cut++
         if (count === 1) firstBad = true
-      } else kept.push(...linked(s, facts))
+      } else if (count === 1 && o.reply === 'explain') lead.push(...linked(s.trim(), facts))
+      else kept.push(...linked(s, facts))
     }
-    if (kept.length) text.push(kept)
+    if (!kept.length) return
+    if (open) text[text.length - 1].push('\n', ...kept)
+    else text.push(kept)
+    open = true
   })
-  return { text, cut, useless: firstBad || cut > 2 || (ended && !text.length) }
+  return { lead, text, cut, useless: firstBad || cut > 2 || (o.ended && !text.length && !lead.length) }
 }

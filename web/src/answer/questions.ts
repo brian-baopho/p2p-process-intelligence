@@ -78,4 +78,12 @@ export const ASK = {
 } satisfies Record<string, Pair>
 export const asks = (lang: Lang, ...keys: (keyof typeof ASK)[]) => keys.map((k) => say(ASK[k] as Pair, lang))
 
+/** Questions only the language model can answer. Another one shows up on every page. */
+const OPEN: Pair[] = [
+  ['Would you trust this process?', 'Würden Sie diesem Prozess vertrauen?'],
+  ['What surprises you most in this data?', 'Was überrascht Sie an diesen Daten am meisten?'],
+  ['Tell it like a football commentator', 'Erzähl das wie ein Fußballkommentator'],
+]
+export const openQuestion = (lang: Lang, page: string) => say(OPEN[[...page].reduce((n, ch) => n + ch.charCodeAt(0), 0) % OPEN.length], lang)
+
 export { cap }
