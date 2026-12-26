@@ -106,6 +106,12 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
   else if ('rule' in c) out.after.push(de ? `mit dem Konflikt „${RULES[c.rule - 1].name[1]}“` : `with the conflict "${RULES[c.rule - 1].name[0].toLowerCase()}"`)
   else if ('paid' in c) out.before.unshift(de ? `${c.paid ? '' : 'un'}bezahlte${dative ? 'n' : ''}` : c.paid ? 'paid' : 'unpaid')
   else if ('step' in c) out.after.push(de ? (c.not ? `ohne ${stepWords(c.step).one[1].replace(/^eine?n? /, '')}` : `mit ${withOne(stepWords(c.step).one[1])}`) : `${c.not ? 'without' : 'with'} ${stepWords(c.step).one[0]}`)
+  else if ('corrected' in c)
+    out.after.push(
+      c.corrected === 'before'
+        ? de ? 'mit der ersten Korrektur vor dem Wareneingang' : 'with the first correction before the goods receipt'
+        : de ? 'mit der ersten Korrektur nach dem Wareneingang' : 'with the first correction after the goods receipt',
+    )
   else if ('ordered' in c) out.after.push(de ? `aus Bestellungen ${ofWhen(c.ordered)}` : `ordered ${whenPhrase(c.ordered, lang)}`)
   else out.after.push(tookPhrase(c, lang))
 }

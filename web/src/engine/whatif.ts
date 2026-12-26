@@ -2,8 +2,7 @@
 // with two problems is only back in line when both are gone, so several fixes together can
 // reach more items than the same fixes added up.
 
-import { ANY_CHECK, BIT, type Check, type Items } from '../data/items.ts'
-import { hash } from '../crowd/formation.ts'
+import { ANY_CHECK, BIT, CHECKS, type Check, type Items } from '../data/items.ts'
 import { property } from './measure.ts'
 import { select, type Filter } from './select.ts'
 
@@ -85,11 +84,15 @@ export function cured(items: Items, fix: Fix): Uint8Array {
     // Down to the average of the whole company, never up to it.
     go = Math.max(0, Math.round(cases - (allHit / allBase) * b))
   } else go = Math.round(cases * fix.part)
-  // Which ones? Nobody knows, so a fixed random choice spread over all of them.
+  // Which ones? Nobody knows. They are spread evenly over the cases with and without a second
+  // problem, so the result does not hang on luck, and the SQL in sql.ts comes to the same one.
   const list: number[] = []
   for (let i = 0; i < items.n; i++) if (mask[i]) list.push(i)
-  list.sort((a, b) => hash(a + 57) - hash(b + 57))
-  for (let k = go; k < list.length; k++) mask[list[k]] = 0
+  const others = CHECKS.filter((k) => k !== fix.check).map((k) => BIT[k])
+  const second = (i: number) => others.reduce((rank, b) => 2 * rank + (items.bits[i] & b ? 1 : 0), 0)
+  list.sort((a, b) => second(a) - second(b) || a - b)
+  const turn = (k: number) => Math.floor((k * go) / list.length)
+  for (let k = 1; k <= list.length; k++) if (turn(k) === turn(k - 1)) mask[list[k - 1]] = 0
   return mask
 }
 

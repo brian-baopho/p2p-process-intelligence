@@ -5,7 +5,9 @@ import { expect, test } from 'vitest'
 import type { ShareId, SpanId } from '../src/engine/measure.ts'
 import { run, type Query, type Stat } from '../src/engine/query.ts'
 import type { Filter } from '../src/engine/select.ts'
-import { toDax, toSql } from '../src/engine/sql.ts'
+import { recountSql, toDax, toSql } from '../src/engine/sql.ts'
+import { whatIf, type Fix } from '../src/engine/whatif.ts'
+import { levers } from '../src/answer/causes.ts'
 import { company } from './data.ts'
 
 const TRADING: Filter = [{ by: 'area', is: ['Trading & End Products'] }]
@@ -21,6 +23,8 @@ const WHERE: Filter[] = [
   [{ took: 'booked_paid', days: [0, 30] }],
   [{ step: 'Delete Purchase Order Item', not: true }, { check: 'any', not: true }],
   [{ rule: 2 }],
+  [{ corrected: 'before' }],
+  [{ corrected: 'after' }, { took: 'order_goods', days: [0, 7] }],
 ]
 const SHARES: ShareId[] = ['problem', 'changed', 'early', 'duties', 'prepaid', 'clean', 'paid', 'unpaid', 'blocked', 'rule:1', 'all:changed+duties', 'step:Change Price|Change Quantity']
 const SPANS: SpanId[] = ['order_paid', 'order_goods', 'goods_booked', 'order_booked', 'booked_paid', 'bill_paid', 'bill_order']
@@ -40,12 +44,35 @@ test('every number has an SQL statement, and the results are on file for DuckDB'
   await expect(JSON.stringify(rows, null, 1) + '\n').toMatchFileSnapshot('./golden/sql.json')
 })
 
-test('DAX uses the same columns and no unknown placeholders', () => {
+test('every "what if" has an SQL statement, too', async () => {
+  const plan = levers(company.items)
+  const packaging: Filter = [{ by: 'area', is: ['Packaging'] }]
+  const all: Fix[][] = [
+    plan,
+    ...plan.map((x) => [x]),
+    [{ check: 'changed', where: [], part: 0.5 }],
+    [{ check: 'early', where: packaging, part: 'usual' }],
+    [{ check: 'prepaid', where: [], part: 0.25 }, { check: 'changed', where: packaging, steps: ['Change Price', 'Change Quantity'] }],
+    [{ check: 'changed', where: TRADING, steps: ['Change Quantity'], part: 0.75 }, { check: 'duties', where: TRADING }],
+    company.items.checks.map((check) => ({ check, where: [] })),
+  ]
+  const rows = all.map((fixes) => {
+    const { before, after, back } = whatIf(company.items, fixes)
+    return { sql: recountSql(fixes), value: [before, after, back] }
+  })
+  await expect(JSON.stringify(rows, null, 1) + '\n').toMatchFileSnapshot('./golden/recount.json')
+})
+
+test('DAX uses the same columns and no unknown placeholders', async () => {
+  const columns = new Set<string>()
   for (const q of queries) {
     const dax = toDax(q)
+    for (const [name] of dax.matchAll(/\w+\[\w+\]/g)) columns.add(name)
     expect(dax).not.toMatch(/undefined|NaN|Infinity/)
     expect((dax.match(/\(/g) ?? []).length).toBe((dax.match(/\)/g) ?? []).length)
   }
+  // tests/test_powerbi_columns.py looks for each of them in the tables that Power BI gets.
+  await expect(JSON.stringify([...columns].sort(), null, 1) + '\n').toMatchFileSnapshot('./golden/dax_columns.json')
   expect(toDax({ measure: 'changed', stat: 'share' })).toBe(
     'DIVIDE(\n  CALCULATE(\n      COUNTROWS(fct_items),\n      fct_items[in_scope] = TRUE(),\n      fct_items[has_rework] = TRUE()\n  ),\n  CALCULATE(\n      COUNTROWS(fct_items),\n      fct_items[in_scope] = TRUE()\n  )\n)',
   )

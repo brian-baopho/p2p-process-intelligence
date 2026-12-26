@@ -81,16 +81,25 @@ export function App() {
       if (from && from.y - t.clientY > 60 && Math.abs(from.x - t.clientX) < 60) turn(1)
       from = null
     }
-    // One movement of the wheel is one step, however long it rolls on; and it has to begin at the end.
-    let last = 0
-    let turned = 0
+    // One movement of the wheel is one step, however long it rolls on; and it has to begin at the end,
+    // where the page has stood for a moment. The browser may already have scrolled when it reports the
+    // wheel, so the last known place counts as well.
+    let last = -1e9
+    let turned = -1e9
     let sum = 0
     let end = 0
+    let top = page.scrollTop
+    let moved = -1e9
+    const scroll = () => {
+      top = page.scrollTop
+      moved = performance.now()
+    }
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || !inPage(e)) return
       if (e.timeStamp - Math.max(last, turned + 500) > 220) {
         sum = 0
-        end = atEnd() && e.deltaY > 0 ? 1 : page.scrollTop <= 0 && e.deltaY < 0 ? -1 : 0
+        const stood = page.scrollTop === top && e.timeStamp - moved > 450
+        end = !stood ? 0 : atEnd() && e.deltaY > 0 ? 1 : top <= 0 && e.deltaY < 0 ? -1 : 0
       }
       last = e.timeStamp
       sum += e.deltaY
@@ -104,12 +113,14 @@ export function App() {
     addEventListener('touchstart', down, { passive: true })
     addEventListener('touchend', up, { passive: true })
     addEventListener('wheel', wheel, { passive: true })
+    addEventListener('scroll', scroll, { passive: true })
     return () => {
       removeEventListener('keydown', key)
       removeEventListener('swipe', swipe)
       removeEventListener('touchstart', down)
       removeEventListener('touchend', up)
       removeEventListener('wheel', wheel)
+      removeEventListener('scroll', scroll)
     }
   }, [scene, store])
 
@@ -215,6 +226,7 @@ export function App() {
       <Drop />
       {later && sheet?.kind === 'file' && <later.FileSheet files={sheet.files} />}
       {later && sheet?.kind === 'number' && c && <later.NumberSheet text={sheet.text} query={sheet.query} />}
+      {later && sheet?.kind === 'recount' && c && <later.RecountSheet text={sheet.text} fixes={sheet.fixes} />}
       {later && sheet?.kind === 'privacy' && <later.PrivacySheet />}
       {later && sheet?.kind === 'author' && (
         <later.Sheet title={AUTHOR.name}>

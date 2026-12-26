@@ -1,9 +1,10 @@
 // Switches for changes. Every one recounts all items: a dot only returns to the line when none of
 // its problems is left, so two changes together can do more than their sum. The headline is the
-// result, and it follows the switches.
+// result. It follows the switches as soon as the visitor moves one; before that it stands still.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fixName, planLine } from '../answer/causes.ts'
+import { useStore } from './store.ts'
 import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { measureWords, say, valueName } from '../answer/words.ts'
@@ -58,6 +59,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
 }) {
   const { items, lang, f } = c
   const de = lang === 'de'
+  const store = useStore()
   const [own, setOwn] = useState<Fix[]>([])
   const all = useMemo(() => [...fixes, ...own], [fixes, own])
   const [off, setOff] = useState<ReadonlySet<number>>(() => new Set(tour ? fixes.map((_, k) => k) : []))
@@ -86,7 +88,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   useEffect(() => {
     if (!sent.current && on.length === fixes.length && !own.length) return
     sent.current = true
-    onPicture(linePicture(c, { bits: outcome.items.bits }))
+    onPicture(linePicture(c, { after: outcome }))
   }, [c, outcome, onPicture]) // eslint-disable-line
 
   const toggle = (k: number) => {
@@ -120,9 +122,13 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   }
 
   const total = share(items, 'problem').hit
-  const together = outcome.back - all.reduce((s, _, k) => s + (off.has(k) ? 0 : alone[k]), 0)
-  const [before, after] = planLine(c, on, outcome.back)
+  // While the story switches one change on after the other, the headline already says where it leads.
+  const told = moved ? on : all
+  const whole = useMemo(() => (moved ? outcome : whatIf(items, all)), [moved, outcome, items, all])
+  const together = whole.back - told.reduce((s, x) => s + alone[all.indexOf(x)], 0)
+  const [before, after] = planLine(c, told, whole.back)
   const number = on.length > 0
+  const trace = (fixes: Fix[], n: number) => store.open({ kind: 'recount', text: f.int(n), fixes })
   return (
     <div className="whatif">
       {headline && !moved ? (
@@ -132,13 +138,13 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
       ) : (
         <Heading className="plan">
           {before}
-          {number && (
-            <>
+          {told.length > 0 && (
+            <button type="button" className="num" aria-haspopup="dialog" onClick={() => trace(told, whole.back)}>
               <span aria-hidden="true">
-                <Count value={outcome.back} show={f.int} still={still} />
+                <Count value={whole.back} show={f.int} still={still} />
               </span>
-              <span className="unseen">{f.int(outcome.back)}</span>
-            </>
+              <span className="unseen">{f.int(whole.back)}</span>
+            </button>
           )}
           {after}
         </Heading>
@@ -147,30 +153,43 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
         <i aria-hidden="true">
           <i style={{ width: `${(100 * outcome.back) / Math.max(1, total)}%` }} />
         </i>
-        {number ? `${f.int(outcome.after)} ${de ? 'von' : 'of'} ${f.int(total)} ${ui('stillOut', lang)}.` : `${f.int(total)} ${ui('out', lang)}`}
+        {number || !moved ? `${f.int(outcome.after)} ${de ? 'von' : 'of'} ${f.int(total)} ${ui('stillOut', lang)}.` : `${f.int(total)} ${ui('out', lang)}`}
+      </p>
+      <p className="gain" aria-hidden="true">
+        {ui('gain', lang)}
       </p>
       <ul aria-label={ui('whatIf', lang)}>
         {all.map((x, k) => {
-          const { title, small } = fixName(c, x)
+          const { title, small } = fixName(c, x, k >= fixes.length)
           return (
             <li key={k}>
               <button type="button" role="switch" aria-checked={!off.has(k)} onClick={() => toggle(k)}>
                 <i aria-hidden="true" />
                 <span>
-                  {title}
+                  {named(title, lang)}
                   <small>{named(small, lang, false)}</small>
                 </span>
-                <b>+{f.int(alone[k])}</b>
+              </button>
+              <button type="button" className="num" aria-haspopup="dialog" aria-label={`${f.int(alone[k])} ${ui('gain', lang)}`} onClick={() => trace([x], alone[k])}>
+                +{f.int(alone[k])}
               </button>
             </li>
           )
         })}
       </ul>
-      {together > 0 && (
+      {told.length > 0 && (
         <p className="more">
-          {de
-            ? `Eine Position ist erst zurück in der Reihe, wenn keines ihrer Probleme bleibt. Zusammen sind es deshalb ${f.int(together)} mehr als einzeln.`
-            : `An item is only back in line when none of its problems is left. That is why together they bring back ${f.int(together)} more than one by one.`}
+          {told.length === 1
+            ? de
+              ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle.'
+              : 'Assuming that the change works in every one of these cases.'
+            : de
+              ? 'Angenommen, jede Änderung wirkt in jedem dieser Fälle.'
+              : 'Assuming that every change works in every one of these cases.'}
+          {together > 0 &&
+            (de
+              ? ` Zusammen bringen sie ${f.int(together)} mehr als einzeln: Eine Position ist erst zurück in der Reihe, wenn keines ihrer Probleme bleibt.`
+              : ` Together they bring back ${f.int(together)} more than one by one: an item is only back in line when none of its problems is left.`)}
         </p>
       )}
       <details className="own" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })}>
@@ -206,7 +225,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
             ))}
           </select>{' '}
           <button type="button" className="solid" onClick={add}>
-            {de ? 'Nachzählen' : 'Count it'}
+            {de ? 'Durchrechnen' : 'Work it out'}
           </button>
         </p>
       </details>

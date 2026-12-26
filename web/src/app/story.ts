@@ -9,7 +9,7 @@ import { useApp, useStore, type Told } from './store.ts'
 export function readingTime(told: Told): number {
   const text = told.parts.flatMap((a) => [a.headline, ...a.body] as Rich[]).map(plain).join(' ')
   const switches = told.parts.reduce((n, a) => n + (a.fixes?.length ?? 0), 0)
-  return Math.min(22_000, Math.max(8_000, 3_600 + 250 * text.split(/\s+/).length + 3_600 * switches))
+  return Math.min(30_000, Math.max(9_000, 4_000 + 300 * text.split(/\s+/).length + 4_000 * switches))
 }
 
 /** Turns the page when the time of the current scene is over. Returns that time in milliseconds. */

@@ -22,9 +22,13 @@ export interface Ctx {
 export interface Label {
   /** The one the picture is about. */
   big?: boolean
+  /** The name of a station on the line. */
+  stop?: boolean
   /** What fits where there is little room, such as under nine bars on a phone. */
   tiny?: Rich
   text: Rich
+  /** The number before a change of rules, struck out in front of the new one. */
+  was?: string
   /** A second, quieter line. */
   small?: Rich
   /** Number of the ink the label belongs to (see crowd/formation.ts). */

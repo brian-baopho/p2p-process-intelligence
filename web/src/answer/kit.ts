@@ -6,6 +6,7 @@ import { INK } from '../crowd/formation.ts'
 import { property, rate, share, type Groups, type ShareId } from '../engine/measure.ts'
 import { isShare, run, type Measure, type Query, type Stat } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
+import type { Outcome } from '../engine/whatif.ts'
 import { barsScene, fieldScene, lineScene, oneInk, type Bar } from '../stage/pictures.ts'
 import { format, type Lang } from '../text/format.ts'
 import { num, r, type Num, type Rich } from '../text/rich.ts'
@@ -73,7 +74,7 @@ export function paint(items: Items, m: Measure): (i: number) => number {
 
 const CHECK_LABEL: Record<Check, [string, string]> = {
   changed: ['corrected after ordering', 'nachträglich korrigiert'],
-  duties: ['one person instead of two', 'eine statt zwei Personen'],
+  duties: ['one person, two jobs', 'eine Person, zwei Aufgaben'],
   early: ['invoiced before the order', 'Rechnung vor der Bestellung'],
   prepaid: ['paid before delivery', 'vor der Lieferung bezahlt'],
 }
@@ -81,7 +82,7 @@ export const checkLabel = (k: Check, c: Ctx) => say(CHECK_LABEL[k], c.lang)
 
 const CHECK_SHORT: Record<Check, [string, string]> = {
   changed: ['corrected', 'korrigiert'],
-  duties: ['one person instead of two', 'eine statt zwei Personen'],
+  duties: ['one person, two jobs', 'eine Person, zwei Aufgaben'],
   early: ['invoiced too early', 'Rechnung zu früh'],
   prepaid: ['paid too early', 'zu früh bezahlt'],
 }
@@ -101,7 +102,7 @@ export function legendOf(c: Ctx, inside: (i: number) => boolean): PictureSpec['l
     ...CHECKS.filter((k) => count[BIT[k]] > Math.min(all / 200, coloured / 40)).map((k) => ({
       ink: BIT[k],
       text: say(CHECK_SHORT[k], c.lang),
-      tiny: k === 'duties' ? (c.lang === 'de' ? 'eine statt zwei' : 'one, not two') : undefined,
+      tiny: k === 'duties' ? (c.lang === 'de' ? 'eine Person' : 'one person') : undefined,
     })),
     ...(count[0] ? [{ ink: INK.calm, text: c.lang === 'de' ? 'kein Problem' : 'no problem' }] : []),
   ].sort((a, b) => (a.ink === INK.calm ? 1 : b.ink === INK.calm ? -1 : count[b.ink] - count[a.ink]))
@@ -122,42 +123,51 @@ const STEP_LABEL: Record<string, [string, string]> = {
   payment: ['Payment', 'Zahlung'],
 }
 
-/** The whole company walking the line; `bits` may come from a "what if". */
-export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only?: Check } = {}): PictureSpec {
+/** The whole company walking the line; `after` comes from a "what if". */
+export function linePicture(c: Ctx, o: { out?: boolean; after?: Outcome; only?: Check } = {}): PictureSpec {
   const { items, sketch, f } = c
   const de = c.lang === 'de'
   const labels: Record<string, Label> = {}
-  for (const [id, words] of Object.entries(STEP_LABEL)) labels[id] = { text: [say(words, c.lang)] }
+  for (const [id, words] of Object.entries(STEP_LABEL)) labels[id] = { text: [say(words, c.lang)], stop: true }
   // A file may leave out a step, for example the payments; the line then says so.
   if (items.source === 'file' && items.times) {
     const { goods, bill, booked, paid } = items.times
     for (const [id, times] of [['goods', [goods]], ['invoice', [bill, booked]], ['payment', [paid]]] as const)
       if (!times.some((t) => t.some((x) => x !== NEVER))) labels[id].small = [de ? 'nicht in der Datei' : 'not in the file']
   }
+  const count = (bits: Uint16Array, mask: number) => {
+    let n = 0
+    for (let i = 0; i < items.n; i++) if (bits[i] & mask) n++
+    return n
+  }
+  const bits = o.after?.items.bits ?? items.bits
+  const back = o.after?.back ?? 0
+  const left = items.checks.map((k) => [k, count(bits, BIT[k])] as const)
   if (o.out !== false) {
-    const bits = o.bits ?? items.bits
-    const count = (mask: number) => {
-      let n = 0
-      for (let i = 0; i < items.n; i++) if (bits[i] & mask) n++
-      return n
-    }
-    for (const k of items.checks) {
-      const n = count(BIT[k])
-      if (!n || (o.only && o.only !== k)) continue
-      labels[k] = { text: [o.bits ? num(f.int(n)) : shown(c, k, 'count')], small: [checkLabel(k, c)], ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
+    for (const [k, n] of left) {
+      const before = o.after ? count(items.bits, BIT[k]) : n
+      if (!before || (o.only && o.only !== k)) continue
+      labels[k] = {
+        text: [o.after ? num(f.int(n)) : shown(c, k, 'count')],
+        was: n < before ? f.int(before) : undefined,
+        small: [checkLabel(k, c)],
+        ink: BIT[k],
+        ask: o.after ? undefined : checkQuestion(k, c),
+      }
     }
     // Most items have no problem at all; that is worth a number as well.
-    const fine = items.n - count(ANY_CHECK)
-    if (items.checks.length && fine && !o.only)
-      labels.fine = { text: [o.bits ? num(f.int(fine)) : shown(c, 'items', 'count', [{ check: 'any', not: true }], fine)], small: [de ? 'bleiben in der Reihe' : 'stay in line'], ink: INK.calm }
+    const fine = items.n - count(items.bits, ANY_CHECK)
+    if (items.checks.length && fine && !o.only) labels.fine = { text: [shown(c, 'items', 'count', [{ check: 'any', not: true }], fine)], small: [de ? 'bleiben in der Reihe' : 'stay in line'], ink: INK.calm }
+    if (back) labels.back = { text: [num(f.int(back))], small: [de ? 'zurück in der Reihe' : 'back in line'], ink: INK.back }
   }
-  const problem = share(items, 'problem')
+  const out = f.int(count(bits, ANY_CHECK))
+  const reasons = left.filter(([, n]) => n).map(([k, n]) => `${f.int(n)} ${checkLabel(k, c)}`).join(', ')
   return {
-    build: (room) => lineScene(items, sketch, room, { out: o.out, bits: o.bits, dim: o.only ? BIT[o.only] : 15 }),
+    build: (room) => lineScene(items, sketch, room, { out: o.out, bits: o.after?.items.bits, back: o.after?.moved, dim: o.only ? BIT[o.only] : 15 }),
     labels,
     alt: de
-      ? `${f.int(items.n)} Punkte laufen auf einer Linie von der Bestellung über Ware und Rechnung zur Zahlung. ${f.int(problem.hit)} von ihnen scheren aus: ${items.checks.map((k) => `${f.int(share(items, k).hit)} ${checkLabel(k, c)}`).join(', ')}.`
-      : `${f.int(items.n)} dots walk along a line from order to goods, invoice and payment. ${f.int(problem.hit)} of them step out: ${items.checks.map((k) => `${f.int(share(items, k).hit)} ${checkLabel(k, c)}`).join(', ')}.`,
+      ? `${f.int(items.n)} Punkte laufen auf einer Linie von der Bestellung über Ware und Rechnung zur Zahlung. ${back ? `${f.int(back)} kehren in die Reihe zurück. ` : ''}${out} von ihnen scheren aus: ${reasons}.`
+      : `${f.int(items.n)} dots walk along a line from order to goods, invoice and payment. ${back ? `${f.int(back)} come back in line. ` : ''}${out} of them step out: ${reasons}.`,
   }
 }
 

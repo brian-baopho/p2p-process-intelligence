@@ -3,7 +3,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { asks, openQuestion } from '../answer/questions.ts'
-import { SHORT, TABS, type SceneId } from '../story/opening.ts'
+import { ONWARD, TABS, type SceneId } from '../story/opening.ts'
 import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { Clip, Pause, Play, Send } from './icons.tsx'
@@ -53,7 +53,7 @@ function Tabs({ ms }: { ms: number }) {
       {/* On a phone only the current step has a name, so the next one gets a button. */}
       {next ? (
         <button type="button" className="onward" onClick={() => go(next)}>
-          {ui('onward', lang)}: {SHORT[next][de]}
+          {ui('onward', lang)}: {ONWARD[next][de]}
         </button>
       ) : (
         now < 0 && (

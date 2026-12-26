@@ -10,6 +10,7 @@ import type { Answer, Ctx, Plan } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Measure, Part, Query } from '../engine/query.ts'
+import type { Fix } from '../engine/whatif.ts'
 import type { Answers, Built, Note, Opened } from '../file/contract.ts'
 import type { Before } from '../question/understand.ts'
 import { line, SCENES, type SceneId } from '../story/opening.ts'
@@ -56,7 +57,7 @@ export interface Thought {
   trouble?: Trouble | 'unread' | 'useless'
 }
 
-export type Sheet = { kind: 'number'; text: string; query: Query } | { kind: 'file'; files?: File[] } | { kind: 'author' } | { kind: 'privacy' }
+export type Sheet = { kind: 'number'; text: string; query: Query } | { kind: 'recount'; text: string; fixes: Fix[] } | { kind: 'file'; files?: File[] } | { kind: 'author' } | { kind: 'privacy' }
 
 export interface State {
   lang: Lang

@@ -30,6 +30,8 @@
   --ink-1: #f59100;
   --ink-2: #0098de;
   --ink-3: #12141a;
+  --ink-back: #007a33;
+  --ink-pale: #f5a0cc;
   /* Not quite opaque: Chrome cuts what an opaque layer hides off the wrong end of a WebGL canvas. */
   --floor: #12141afe;
   --floor-ink: #f4f6fa;
@@ -57,6 +59,8 @@
   --ink-1: #ffc834;
   --ink-2: #40c2ff;
   --ink-3: #fafafc;
+  --ink-back: #1fb51f;
+  --ink-pale: #8a345c;
   --floor: #0b0d12fe;
   --floor-line: #353b48;
   --field: #262b37;
@@ -776,6 +780,34 @@ thead th {
   font-size: 13px;
   white-space: nowrap;
 }
+.label s {
+  font-weight: 400;
+  color: var(--soft);
+}
+/* The line has stations: a ring on it, and a sign below that the dots pass behind. */
+.label.sign {
+  padding: 0 7px 1px;
+  border-radius: 7px;
+  background: var(--paper);
+  -webkit-text-stroke: 0;
+}
+.stop {
+  position: absolute;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--ink);
+  animation: show 0.7s 0.9s both;
+}
+.stop::before {
+  content: '';
+  position: absolute;
+  inset: -8px auto auto -6.5px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+  background: var(--paper);
+}
 .label a {
   text-decoration-color: transparent;
 }
@@ -848,6 +880,14 @@ thead th {
   padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
   background: var(--floor);
   color: var(--floor-ink);
+}
+/* Text that goes on below the floor fades there; cut in half it would look like the end. */
+.app[data-layout='split'] .floor::before {
+  content: '';
+  position: absolute;
+  inset: -36px calc(100% - var(--pad) - var(--column)) 100% 0;
+  background: linear-gradient(transparent, var(--paper));
+  pointer-events: none;
 }
 .story {
   display: flex;
@@ -1070,23 +1110,48 @@ thead th {
 .whatif .left > i i {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--ink-back);
   transition: width 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+/* Says what the numbers below it count, in the colour of the dots they stand for. */
+.whatif .gain {
+  max-width: none;
+  margin-top: 10px;
+  text-align: right;
+  font-size: 15px;
+  color: var(--soft);
+}
+.whatif .gain::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 5px;
+  background: var(--ink-back);
+}
 .whatif ul {
-  margin-top: 16px;
+  margin-top: 6px;
   border-top: 1px solid var(--line);
 }
-.whatif li button {
+.whatif li {
   display: grid;
-  grid-template-columns: 46px 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 14px;
   align-items: start;
-  width: 100%;
-  padding: 13px 0;
   border-bottom: 1px solid var(--line);
   line-height: 1.35;
   font-weight: 600;
+}
+.whatif li [role='switch'] {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 0;
+}
+.whatif li .num {
+  margin-top: 13px;
 }
 .whatif li i {
   position: relative;
@@ -1231,27 +1296,35 @@ thead th {
 .item h2 {
   font-size: 20px;
 }
-.item ol {
+.item .steps {
   margin-top: 12px;
 }
-.item li {
+.rows .steps {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.steps li {
   display: grid;
   grid-template-columns: 104px 1fr;
   gap: 10px;
   padding: 5px 0;
   border-top: 1px solid var(--line);
 }
-.item time,
-.item li small {
+.rows .steps li {
+  border: 0;
+  padding: 3px 0;
+}
+.steps time,
+.steps small {
   color: var(--soft);
 }
-.item time {
+.steps time {
   white-space: nowrap;
 }
-.item [data-changes] span {
+.steps [data-changes] span {
   font-weight: 600;
 }
-.item [data-changes] span::before {
+.steps [data-changes] span::before {
   content: '';
   display: inline-block;
   width: 10px;
@@ -1312,6 +1385,64 @@ thead th {
 .sheet .lead {
   font-size: 20px;
   line-height: 1.35;
+}
+.sheet .sum {
+  color: var(--soft);
+}
+/* Real items: what it is on the left, what shows the problem on the right. */
+.rows {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.rows li {
+  border-bottom: 1px solid var(--line);
+}
+.rows summary {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 2px 20px;
+  margin: 0;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  list-style: none;
+}
+.rows summary::-webkit-details-marker {
+  display: none;
+}
+.rows summary:hover {
+  background: var(--wash);
+}
+.rows summary b {
+  font-weight: 600;
+}
+.rows summary span span,
+.rows summary small {
+  display: block;
+}
+.rows summary small {
+  font-weight: 400;
+  color: var(--soft);
+}
+.rows + button {
+  margin-top: 10px;
+}
+.sums {
+  width: 100%;
+  margin-top: 16px;
+}
+.sums th {
+  font-weight: 400;
+}
+.sums td {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.sums tr:last-child :is(th, td) {
+  border-bottom: 0;
+  font-weight: 600;
 }
 .code {
   margin-top: 10px;
@@ -1536,6 +1667,13 @@ thead th {
   }
 }
 @media (max-width: 759px) {
+  .app:not([data-scene='line']) .floor::before {
+    content: '';
+    position: absolute;
+    inset: -28px 0 100%;
+    background: linear-gradient(transparent, var(--paper));
+    pointer-events: none;
+  }
   :root {
     --pad: 18px;
     --column: auto;

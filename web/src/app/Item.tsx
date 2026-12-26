@@ -38,6 +38,26 @@ export function ItemHint({ i, x, y, width }: { i: number; x: number; y: number; 
   )
 }
 
+/** Everything that happened to one item, day by day. */
+export function Steps({ i }: { i: number }) {
+  const c = useStore().ctx()!
+  const de = c.lang === 'de'
+  const list = history(c.items, i, c.lang)
+  return (
+    <ol className="steps">
+      {list.map((e, k) => (
+        <li key={k} data-changes={e.changes || undefined}>
+          {k && list[k - 1].day === e.day ? <small>{de ? 'am selben Tag' : 'same day'}</small> : <time>{c.f.dateShort(dateOf(c.items, e.day))}</time>}
+          <span>
+            {e.what}
+            {e.times > 1 && <small> {de ? `${e.times}-mal in Folge` : `${e.times} times in a row`}</small>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 /** `spot` is where the dot stands; the card opens on the other side. */
 export function ItemCard({ i, spot }: { i: number; spot: { x: number; y: number } | null }) {
   const store = useStore()
@@ -81,17 +101,7 @@ export function ItemCard({ i, spot }: { i: number; spot: { x: number; y: number 
                 : 'No problem, as far as the file shows'}
         </strong>
       </p>
-      <ol>
-        {list.map((e, k) => (
-          <li key={k} data-changes={e.changes || undefined}>
-            {k && list[k - 1].day === e.day ? <small>{de ? 'am selben Tag' : 'same day'}</small> : <time>{c.f.dateShort(dateOf(c.items, e.day))}</time>}
-            <span>
-              {e.what}
-              {e.times > 1 && <small> {de ? `${e.times}-mal in Folge` : `${e.times} times in a row`}</small>}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {list.length > 0 && <Steps i={i} />}
     </section>
   )
 }

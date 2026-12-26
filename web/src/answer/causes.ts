@@ -2,13 +2,14 @@
 // what to do first. A reason is only given as far as the items show it: which few vendors make
 // the difference, what they change, how long they wait. Anything beyond that is marked as a guess.
 
-import { type Check, type Items } from '../data/items.ts'
+import { INK } from '../crowd/formation.ts'
+import { BIT, type Check, type Items } from '../data/items.ts'
 import { groups, openMonths, property, rate, share, shareBy, span, spanBy, WAIT_EDGES, type ShareId, type SpanId } from '../engine/measure.ts'
 import { isSpan, run, type Measure } from '../engine/query.ts'
-import { select, type Condition, type Filter } from '../engine/select.ts'
+import { firstCorrection, GOODS_IN, select, type Condition, type Filter } from '../engine/select.ts'
 import { whatIf, type Fix } from '../engine/whatif.ts'
 import { concentration, drivers, LEGS, legs, outliers, type Drivers } from '../engine/why.ts'
-import { r, type Rich } from '../text/rich.ts'
+import { r, recount, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
 import { half, volume, waitName } from './counts.ts'
 import { barsPicture, dative, fieldPicture, inkOf, isCheck, isVendor, joinRich, linePicture, maskOf, paint, shareInside, shown, tagen, type Row } from './kit.ts'
@@ -148,21 +149,44 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
   const slot = new Map(p.rows.map((x, k) => [x.key, k]))
   const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), tiny: x.name.replace('-', '–'), tinyText: c.f.pct(rate(x), 0), value: rate(x), text: [val(x)] }))
   const long = WAIT_EDGES[p.last.key]
+  // Does the rate climb because the order stays open, or anyway? The order of the steps tells.
+  const when = id === 'changed' && items.source === 'company' && items.paths ? firstCorrection(items) : null
+  const of = items.paths?.of
+  const picture = barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), when ? (i) => (when[of![i]] === 2 ? INK.pale : BIT.changed) : paint(items, id), {
+    upright: true,
+    tint: when ? undefined : inkOf(id),
+    axis: de ? 'Tage von der Bestellung bis zur Lieferung' : 'Days from the order to the delivery',
+  })
+  if (when)
+    picture.legend = [
+      { ink: BIT.changed, text: de ? 'korrigiert, während die Ware unterwegs war' : 'corrected while the goods were on their way', tiny: de ? 'korrigiert vor der Lieferung' : 'corrected before delivery' },
+      { ink: INK.pale, text: de ? 'erst danach' : 'only afterwards', tiny: de ? 'danach' : 'after it' },
+    ]
   return {
     headline: de ? ['Je länger die Ware auf sich warten lässt, desto öfter muss die Bestellung korrigiert werden.'] : ['The longer the goods take, the more often an order has to be corrected.'],
     body: [
+      ...(when ? [whileOpen(c)] : []),
       de
         ? r`Kommt die Ware in der ersten Woche, werden ${val(p.first)} der Positionen nachgearbeitet. Nach ${long} Tagen und mehr sind es ${val(p.last)}.`
         : r`When the goods arrive within a week, ${val(p.first)} of the items are reworked. After ${long} days or more it is ${val(p.last)}.`,
     ],
-    guess: guessFor('changed', c),
-    picture: barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), paint(items, id), {
-      upright: true,
-      tint: inkOf(id),
-      axis: de ? 'Tage von der Bestellung bis zur Lieferung' : 'Days from the order to the delivery',
-    }),
+    guess: [
+      de
+        ? 'Was zuerst kommt, zeigen die Daten nicht: Langes Warten lässt mehr Zeit für Änderungen, und eine Änderung kann die Lieferung verzögern. Wahrscheinlich standen Menge und Preis beim Bestellen oft noch nicht fest.'
+        : 'The data does not show what comes first: a long wait leaves more time for changes, and a change can delay the delivery. Probably quantity and price were often not settled when the order was placed.',
+    ],
+    picture,
     next: asks(lang, 'wait', 'kinds'),
   }
+}
+
+/** When corrections happen: the evidence that they belong to the waiting and not to the delivery. */
+export function whileOpen(c: Ctx): Rich {
+  const early = shown(c, 'changed', 'count', [{ corrected: 'before' }])
+  const all = shown(c, 'changed', 'count', [{ step: GOODS_IN }])
+  return c.lang === 'de'
+    ? r`Korrigiert wird meist, solange die Ware noch unterwegs ist: so bei ${early} von ${all} korrigierten Positionen, die geliefert wurden.`
+    : r`Most corrections come while the goods are still on their way: this was so for ${early} of ${all} corrected items that were delivered.`
 }
 
 /** Bars for the few groups that make the difference, and one for everybody else around them. */
@@ -659,34 +683,55 @@ function unpaidWhy(c: Ctx, where: Filter): Piece {
 
 // ---- What if
 
-/** One fix in a few words, as the label of its switch. */
-export function fixName(c: Ctx, x: Fix): { title: string; small: string } {
+/** One fix in a few words, as the label of its switch. The visitor's own ones say first where they apply. */
+export function fixName(c: Ctx, x: Fix, own = false): { title: string; small: string } {
   const { lang, f } = c
-  const de = lang === 'de'
   const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
   const n = vendors?.is.length ?? 0
-  const at = !x.where.length
-    ? x.check === 'duties'
-      ? de
-        ? 'Bestellen, Annehmen und Bezahlen bleiben in verschiedenen Händen, damit jemand Fehler bemerkt'
-        : 'ordering, receiving and paying stay in different hands, so that somebody notices mistakes'
-      : de
-        ? 'im ganzen Unternehmen'
-        : 'in the whole company'
-    : n > 8
-      ? de
-        ? `bei ${f.word(n)} Lieferanten`
-        : `at ${f.word(n)} vendors`
-      : inScope(x.where, lang)
-  const what: Record<Check, [string, string]> = {
-    changed: ['Settle quantity and price before ordering', 'Menge und Preis vor der Bestellung klären'],
-    early: ['Place the order before the invoice comes', 'Bestellen, bevor die Rechnung kommt'],
-    duties: ['Never one person alone', 'Nie eine Person allein'],
-    prepaid: ['Pay only once the goods are here', 'Erst zahlen, wenn die Ware da ist'],
-  }
-  const how = x.part === 'usual' || (typeof x.part === 'number' && x.part < 1) ? lessPhrase(c, x) : ''
-  const kinds = x.steps?.length ? (de ? `keine ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}` : `no ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`) : ''
-  return { title: say(what[x.check], lang), small: [at, how, kinds].filter(Boolean).join(', ') }
+  const at = n > 8 ? say([`at ${f.word(n)} vendors`, `bei ${f.word(n)} Lieferanten`], lang) : inScope(x.where, lang)
+  const what = say(MEASURE[x.check].title, lang)
+  const part = x.part === 'usual' || (typeof x.part === 'number' && x.part < 1)
+  const kinds = x.steps?.length ? say([`no ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`, `keine ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`], lang) : ''
+  const assumed = part ? lessPhrase(c, x) : own && !kinds ? say(['it no longer happens there', 'kommt dort nicht mehr vor'], lang) : kinds
+  const assumption = assumed && `${say(['Assumption', 'Annahme'], lang)}: ${assumed}`
+  if (own) return { title: `${x.where.length ? scopeName(x.where, lang) : say(['Everywhere', 'Überall'], lang)}: ${what}`, small: assumption }
+  const how = say(MEASURE[x.check].how, lang)
+  return { title: what, small: [`${cap(at)}${x.check === 'duties' ? ': ' : ', '}${how}`, assumption].filter(Boolean).join('. ') }
+}
+
+/** What to do about each problem, in the words a purchasing department uses for it. */
+const MEASURE: Record<Check, { title: Pair; how: Pair; plan(at: string, de: boolean): string }> = {
+  changed: {
+    title: ['Settle quantity and price before ordering', 'Menge und Preis vor der Bestellung klären'],
+    how: ['with up-to-date info records', 'mit gepflegten Infosätzen'],
+    plan: (at, de) => (de ? `${at} Menge und Preis vor der Bestellung klären` : `settle quantity and price before ordering ${at}`),
+  },
+  early: {
+    title: ['Place the order before the invoice comes', 'Bestellen, bevor die Rechnung kommt'],
+    how: ['for example with a framework contract and call-off orders', 'etwa mit einem Rahmenvertrag und Abrufen'],
+    plan: (at, de) => (de ? `${at} bestellen, bevor die Rechnung kommt` : `place the order before the invoice comes ${at}`),
+  },
+  duties: {
+    title: ['Two pairs of eyes on every purchase', 'Vier-Augen-Prinzip durchsetzen'],
+    how: ['whoever orders does not book the goods receipt, and whoever books the invoice does not release it', 'Wer bestellt, bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht frei'],
+    plan: (at, de) => (de ? `${at} das Vier-Augen-Prinzip durchsetzen` : `make sure that two pairs of eyes see every purchase ${at}`),
+  },
+  prepaid: {
+    title: ['Pay only once the goods are here', 'Erst zahlen, wenn die Ware da ist'],
+    how: ['with payments released after the goods receipt', 'mit einer Zahlungsfreigabe nach dem Wareneingang'],
+    plan: (at, de) => (de ? `${at} erst zahlen, wenn die Ware da ist` : `pay only once the goods are here ${at}`),
+  },
+}
+
+/** The whole plan as one phrase: "enforce ..., settle ... at six vendors and place ...". */
+export function planPhrase(c: Ctx, fixes: Fix[]): string {
+  const de = c.lang === 'de'
+  return c.f.list(
+    fixes.map((x) => {
+      const n = x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])).length
+      return MEASURE[x.check].plan(n > 1 ? say([`at ${c.f.word(n)} vendors`, `bei ${c.f.word(n)} Lieferanten`], c.lang) : inScope(x.where, c.lang), de)
+    }),
+  )
 }
 
 const WITHOUT: Record<Check, [string, string]> = {
@@ -773,7 +818,7 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
     headline = de
       ? r`${cap(list[0].name)} wären ${f.int(list[0].n)} Positionen wieder ganz in Ordnung, ${list[1].name} nur ${f.int(list[1].n)}.`
       : r`${cap(list[0].name)}, ${f.int(list[0].n)} items would be completely in order again; ${list[1].name}, only ${f.int(list[1].n)}.`
-    body.push(de ? r`Beides zusammen brächte ${f.int(o.back)} Positionen zurück in die Reihe.` : r`Both together would bring ${f.int(o.back)} items back in line.`)
+    body.push(de ? r`Beides zusammen brächte ${recount(f.int(o.back), fixes)} Positionen zurück in die Reihe.` : r`Both together would bring ${recount(f.int(o.back), fixes)} items back in line.`)
     body.push(
       ...fixes.map((x): Rich => {
         const b = share(items, x.check)
@@ -791,8 +836,8 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
       : r`${cap(say(w.topic, lang))}${where.length ? ` ${inScope(where, lang)}` : ''}: ${f.int(after.hit)} instead of ${now} items, so ${f.pct(rate(after))} instead of ${shown(c, see, 'share', where, rate(before))}.`
     body.push(
       de
-        ? r`${f.int(o.back)} Positionen hätten dann gar kein Problem mehr; insgesamt blieben ${f.int(o.after)} von ${problemBefore} Problemfällen.`
-        : r`${f.int(o.back)} items would have no problem at all any more; in total ${f.int(o.after)} of ${problemBefore} problem items would remain.`,
+        ? r`${recount(f.int(o.back), fixes)} Positionen hätten dann gar kein Problem mehr; insgesamt blieben ${recount(f.int(o.after), fixes)} von ${problemBefore} Problemfällen.`
+        : r`${recount(f.int(o.back), fixes)} items would have no problem at all any more; in total ${recount(f.int(o.after), fixes)} of ${problemBefore} problem items would remain.`,
     )
     if (before.hit - after.hit > o.back)
       body.push(
@@ -804,8 +849,8 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
     headline = !o.back
       ? nothingBack(c, fixes, o.items)
       : de
-        ? r`${f.int(o.back)} ${o.back === 1 ? 'Position käme' : 'Positionen kämen'} zurück in die Reihe: Nur noch ${f.int(o.after)} statt ${problemBefore} hätten ein Problem.`
-        : r`${f.int(o.back)} ${o.back === 1 ? 'item' : 'items'} would be back in line: only ${f.int(o.after)} instead of ${problemBefore} would still have a problem.`
+        ? r`${recount(f.int(o.back), fixes)} ${o.back === 1 ? 'Position käme' : 'Positionen kämen'} zurück in die Reihe: Nur noch ${recount(f.int(o.after), fixes)} statt ${problemBefore} hätten ein Problem.`
+        : r`${recount(f.int(o.back), fixes)} ${o.back === 1 ? 'item' : 'items'} would be back in line: only ${recount(f.int(o.after), fixes)} instead of ${problemBefore} would still have a problem.`
     const now = f.pct(o.after / share0.base)
     if (o.back && now !== f.pct(rate(share0))) body.push(de ? r`Der Anteil der Positionen mit Problemen sänke von ${shown(c, 'problem', 'share')} auf ${now}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${now}.`)
     else if (o.back) body.push(de ? r`Im ganzen Unternehmen fällt das kaum auf: Der Anteil der Positionen mit Problemen bliebe bei rund ${shown(c, 'problem', 'share')}.` : r`Across the whole company that hardly shows: the share of items with a problem would stay at about ${shown(c, 'problem', 'share')}.`)
@@ -822,8 +867,8 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
       if (parts.length > 1)
         body.push(
           de
-            ? r`Einzeln gerechnet: ${joinRich(parts.map(({ x, n }, k) => r`${fixPhrase(c, x, !k || !once)} (${f.int(n)}${k ? '' : n === 1 ? ' Position' : ' Positionen'})`), c)}.`
-            : r`Counted one by one: ${joinRich(parts.map(({ x, n }, k) => r`${fixPhrase(c, x, !k || !once)} (${f.int(n)}${k ? '' : n === 1 ? ' item' : ' items'})`), c)}.`,
+            ? r`Einzeln gerechnet: ${joinRich(parts.map(({ x, n }, k) => r`${fixPhrase(c, x, !k || !once)} (${recount(f.int(n), [x])}${k ? '' : n === 1 ? ' Position' : ' Positionen'})`), c)}.`
+            : r`Counted one by one: ${joinRich(parts.map(({ x, n }, k) => r`${fixPhrase(c, x, !k || !once)} (${recount(f.int(n), [x])}${k ? '' : n === 1 ? ' item' : ' items'})`), c)}.`,
         )
       if (o.together > 0) body.push(onlyTogether(c, o.together, sum))
     }
@@ -831,9 +876,9 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
   return {
     headline,
     body,
-    note: [de ? 'Das ist nachgezählt, nicht vorhergesagt: Wie viel sich davon wirklich vermeiden lässt, zeigt erst die Praxis.' : 'This is a recount, not a forecast: how much of it can really be avoided, only practice will tell.'],
+    note: [de ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle: Das ist nachgezählt, nicht vorhergesagt.' : 'Assuming that the change works in every one of these cases: this is a recount, not a forecast.'],
     fixes,
-    picture: linePicture(c, { bits: o.items.bits }),
+    picture: linePicture(c, { after: o }),
     next: asks(lang, 'first', 'summary'),
   }
 }
@@ -861,18 +906,8 @@ export function levers(items: Items): Fix[] {
   return out.filter((x) => whatIf(items, [x]).back > 0)
 }
 
-/** "One rule and seven vendors", or "Two changes" when a change is about something else. */
-export function leverSummary(c: Ctx, fixes: Fix[]): string {
-  const { f } = c
-  const de = c.lang === 'de'
-  if (fixes.some((x) => x.where.some((w) => !isVendor(w) || w.not))) return de ? (fixes.length === 1 ? 'eine Änderung' : `${f.word(fixes.length)} Änderungen`) : `${f.word(fixes.length)} ${fixes.length === 1 ? 'change' : 'changes'}`
-  const rules = fixes.filter((x) => !x.where.length).length
-  const vendors = new Set(fixes.flatMap((x) => x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])))).size
-  const parts: string[] = []
-  if (rules) parts.push(de ? (rules === 1 ? 'eine Regel' : `${f.word(rules)} Regeln`) : `${f.word(rules)} ${rules === 1 ? 'rule' : 'rules'}`)
-  if (vendors) parts.push(de ? (vendors === 1 ? 'ein Lieferant' : `${f.word(vendors)} Lieferanten`) : `${f.word(vendors)} ${vendors === 1 ? 'vendor' : 'vendors'}`)
-  return f.list(parts)
-}
+/** "three changes" */
+export const changes = (c: Ctx, n: number): string => (c.lang === 'de' ? (n === 1 ? 'eine Änderung' : `${c.f.word(n)} Änderungen`) : `${c.f.word(n)} ${n === 1 ? 'change' : 'changes'}`)
 
 /** What reaches most cases of one problem: a rule, or the few vendors it is most unusual at. */
 function leverFor(items: Items, check: Check, where: Filter): Fix | undefined {
@@ -908,11 +943,11 @@ function firstAgainst(c: Ctx, x: Fix, where: Filter): Piece {
   const named = where.some((w) => isVendor(w) && !w.not)
   const how: Record<Check, Rich> = {
     changed: named
-      ? [de ? 'Menge und Preis mit dem Lieferanten klären, bevor bestellt wird.' : 'Settle quantity and price with the vendor before ordering.']
+      ? [de ? 'Menge und Preis mit dem Lieferanten klären, bevor bestellt wird. Dabei helfen gepflegte Infosätze und ein Abgleich jeder Auftragsbestätigung.' : 'Settle quantity and price with the vendor before ordering. Up-to-date info records help, and so does checking every order confirmation.']
       : de
-        ? r`Menge und Preis vor der Bestellung klären, zuerst hier: ${f.list(vendors)}.`
-        : r`Settle quantity and price before ordering, first of all here: ${f.list(vendors)}.`,
-    early: [de ? 'Erst bestellen, dann liefern und abrechnen lassen: Bei wiederkehrendem Bedarf hilft eine Rahmenbestellung mit Abrufen.' : 'Place the order first, then take delivery and the invoice: for recurring needs, a framework order with call-offs helps.'],
+        ? r`Menge und Preis vor der Bestellung klären, mit gepflegten Infosätzen und abgeglichenen Auftragsbestätigungen, zuerst hier: ${f.list(vendors)}.`
+        : r`Settle quantity and price before ordering, with up-to-date info records and checked order confirmations, first of all here: ${f.list(vendors)}.`,
+    early: [de ? 'Erst bestellen, dann liefern und abrechnen lassen: Bei wiederkehrendem Bedarf hilft ein Rahmenvertrag mit Abrufen.' : 'Place the order first, then take delivery and the invoice: for recurring needs, a framework contract with call-off orders helps.'],
     prepaid: [de ? 'Die Zahlung erst freigeben, wenn der Wareneingang gebucht ist.' : 'Release the payment only once the goods receipt is booked.'],
     duties: [],
   }
@@ -935,7 +970,7 @@ function firstAgainst(c: Ctx, x: Fix, where: Filter): Piece {
         : r`Start with ${who}: without the cases there, ${f.int(after.hit)} instead of ${cases} items${scope} would be paid before the goods arrived.`,
     duties: () =>
       de
-        ? r`Eine Regel im ERP-System genügt: Wer bestellt, gibt nicht selbst frei und bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht zur Zahlung frei. Alle ${cases} Fälle${scope} wären weg.`
+        ? r`Das Vier-Augen-Prinzip im ERP-System genügt: Wer bestellt, gibt nicht selbst frei und bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht zur Zahlung frei. Alle ${cases} Fälle${scope} wären weg.`
         : r`One rule in the ERP system is enough: whoever orders neither approves the order nor books the goods receipt, and whoever books the invoice does not release it for payment. All ${cases} cases${scope} would be gone.`,
   }
   const gone = before.hit - after.hit
@@ -943,16 +978,16 @@ function firstAgainst(c: Ctx, x: Fix, where: Filter): Piece {
   const back: Rich = !o.back
     ? [de ? 'Ganz in Ordnung wären diese Positionen damit noch nicht: Alle haben noch ein anderes Problem.' : 'These items would not be completely in order yet: all of them have another problem as well.']
     : rest
-      ? de ? r`${f.int(o.back)} Positionen hätten danach gar kein Problem mehr, die übrigen ${f.int(rest)} haben noch ein anderes.` : r`${f.int(o.back)} items would then have no problem at all any more; the other ${f.int(rest)} have another one as well.`
-      : de ? r`${f.int(o.back)} Positionen hätten danach gar kein Problem mehr.` : r`${f.int(o.back)} items would then have no problem at all any more.`
+      ? de ? r`${recount(f.int(o.back), [x])} Positionen hätten danach gar kein Problem mehr, die übrigen ${f.int(rest)} haben noch ein anderes.` : r`${recount(f.int(o.back), [x])} items would then have no problem at all any more; the other ${f.int(rest)} have another one as well.`
+      : de ? r`${recount(f.int(o.back), [x])} Positionen hätten danach gar kein Problem mehr.` : r`${recount(f.int(o.back), [x])} items would then have no problem at all any more.`
   // Nothing left at all: then what to do is the answer.
   const all = after.hit === 0 && how[x.check].length > 0
   return {
     headline: all ? how[x.check] : headline[x.check](),
     body: [all ? (de ? r`Dann bliebe von den ${cases} Fällen${scope} keiner übrig.` : r`Then none of the ${cases} cases${scope} would be left.`) : how[x.check], back].filter((b) => b.length),
-    note: [de ? 'Das ist nachgezählt, nicht vorhergesagt: Wie viel sich davon wirklich vermeiden lässt, zeigt erst die Praxis.' : 'This is a recount, not a forecast: how much of it can really be avoided, only practice will tell.'],
+    note: [de ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle: Das ist nachgezählt, nicht vorhergesagt.' : 'Assuming that the change works in every one of these cases: this is a recount, not a forecast.'],
     fixes: [x],
-    picture: linePicture(c, { bits: o.items.bits }),
+    picture: linePicture(c, { after: o }),
     next: asks(lang, 'first', 'summary'),
   }
 }
@@ -960,10 +995,10 @@ function firstAgainst(c: Ctx, x: Fix, where: Filter): Piece {
 /** The sentence above the switches, before and after its number. It says what those that are on achieve. */
 export function planLine(c: Ctx, fixes: Fix[], back: number): [string, string] {
   const de = c.lang === 'de'
-  if (!fixes.length) return [de ? 'Was bringt sie zurück in die Reihe?' : 'What would bring them back in line?', '']
-  const who = cap(leverSummary(c, fixes))
-  const one = !/ und | and /.test(who) && /^(eine?|one)\b/i.test(who)
-  return de ? [`${who} ${one ? 'bringt' : 'bringen'} `, ` ${back === 1 ? 'Position' : 'Positionen'} zurück in die Reihe.`] : [`${who} would bring `, ` ${back === 1 ? 'item' : 'items'} back in line.`]
+  const n = fixes.length
+  if (!n) return [de ? 'Ohne Änderung bleibt alles, wie es ist.' : 'Without a change, everything stays as it is.', '']
+  const who = cap(changes(c, n))
+  return de ? [`${who} ${n === 1 ? 'würde' : 'würden'} `, ` ${back === 1 ? 'Position' : 'Positionen'} zurück in die Reihe bringen.`] : [`${who} would bring `, ` ${back === 1 ? 'item' : 'items'} back in line.`]
 }
 
 export function first(c: Ctx, s: Extract<Step, { kind: 'first' }> = { kind: 'first' }): Piece {
@@ -985,29 +1020,29 @@ export function first(c: Ctx, s: Extract<Step, { kind: 'first' }> = { kind: 'fir
       const cases = share(items, 'duties').hit
       const rest: Rich = cases > n ? (de ? r`; die übrigen ${f.int(cases - n)} der ${shown(c, 'duties', 'count')} Fälle haben noch ein anderes Problem` : r`; the other ${f.int(cases - n)} of the ${shown(c, 'duties', 'count')} cases have another problem as well`) : []
       return de
-        ? r`Eine Regel im ERP-System: Wer bestellt, gibt nicht selbst frei und bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht zur Zahlung frei. Das allein bringt ${f.int(n)} Positionen in Ordnung${rest}.`
-        : r`One rule in the ERP system: whoever orders neither approves the order nor books the goods receipt, and whoever books the invoice does not release it for payment. That alone puts ${f.int(n)} items right${rest}.`
+        ? r`Das Vier-Augen-Prinzip im ERP-System durchsetzen: Wer bestellt, gibt nicht selbst frei und bucht nicht den Wareneingang, und wer die Rechnung bucht, gibt sie nicht zur Zahlung frei. Das allein bringt ${recount(f.int(n), [x])} Positionen in Ordnung${rest}.`
+        : r`Two pairs of eyes on every purchase, as a rule in the ERP system: whoever orders neither approves the order nor books the goods receipt, and whoever books the invoice does not release it for payment. That alone puts ${recount(f.int(n), [x])} items right${rest}.`
     }
     if (x.check === 'changed')
       return de
-        ? r`Mit ${vendors.length === 1 ? who : r`${f.word(vendors.length)} Lieferanten (${who})`} Menge und Preis vor der Bestellung klären. Mit so wenig Nacharbeit wie im Durchschnitt wären das ${f.int(n)} Positionen.`
-        : r`Settle quantity and price before ordering with ${vendors.length === 1 ? who : r`${f.word(vendors.length)} vendors (${who})`}. With no more rework than average, that would be ${f.int(n)} items.`
+        ? r`Mit ${vendors.length === 1 ? who : r`${f.word(vendors.length)} Lieferanten (${who})`} Menge und Preis vor der Bestellung klären, gestützt auf gepflegte Infosätze und Auftragsbestätigungen. Mit so wenig Nacharbeit wie im Durchschnitt wären das ${recount(f.int(n), [x])} Positionen.`
+        : r`Settle quantity and price before ordering with ${vendors.length === 1 ? who : r`${f.word(vendors.length)} vendors (${who})`}, based on up-to-date info records and order confirmations. With no more rework than average, that would be ${recount(f.int(n), [x])} items.`
     if (x.check === 'early')
       return de
-        ? r`Bei ${who} erst bestellen, dann liefern und abrechnen lassen, zum Beispiel über eine Rahmenbestellung mit Abrufen: ${f.int(n)} Positionen.`
-        : r`At ${who}, place the order before the delivery and the invoice, for example with a framework order and call-offs: ${f.int(n)} items.`
-    return de ? r`Bei ${who} erst zahlen, wenn der Wareneingang gebucht ist: ${f.int(n)} Positionen.` : r`Pay ${who} only once the goods receipt is booked: ${f.int(n)} items.`
+        ? r`Bei ${who} erst bestellen, dann liefern und abrechnen lassen, zum Beispiel über einen Rahmenvertrag mit Abrufen: ${recount(f.int(n), [x])} Positionen.`
+        : r`At ${who}, place the order before the delivery and the invoice, for example with a framework contract and call-off orders: ${recount(f.int(n), [x])} items.`
+    return de ? r`Bei ${who} erst zahlen, wenn der Wareneingang gebucht ist: ${recount(f.int(n), [x])} Positionen.` : r`Pay ${who} only once the goods receipt is booked: ${recount(f.int(n), [x])} items.`
   })
   return {
     facts: [
       ...lines.map((x, k): Rich => [de ? `Maßnahme ${k + 1} von ${lines.length}: ` : `Measure ${k + 1} of ${lines.length}: `, ...x]),
       de
-        ? r`Alle ${f.word(lines.length)} Maßnahmen zusammen bringen ${f.int(o.back)} Positionen in Ordnung, ${f.pct(o.back / o.before, 0)} aller Positionen mit Problemen. Nur noch ${f.int(o.after)} statt ${f.int(o.before)} Positionen hätten dann ein Problem.`
-        : r`All ${f.word(lines.length)} measures together put ${f.int(o.back)} items right, ${f.pct(o.back / o.before, 0)} of all items with a problem. ${f.int(o.after)} instead of ${f.int(o.before)} items would then still have a problem.`,
+        ? r`Alle ${f.word(lines.length)} Maßnahmen zusammen bringen ${recount(f.int(o.back), fixes)} Positionen in Ordnung, ${f.pct(o.back / o.before, 0)} aller Positionen mit Problemen. Nur noch ${f.int(o.after)} statt ${f.int(o.before)} Positionen hätten dann ein Problem.`
+        : r`All ${f.word(lines.length)} measures together put ${recount(f.int(o.back), fixes)} items right, ${f.pct(o.back / o.before, 0)} of all items with a problem. ${f.int(o.after)} instead of ${f.int(o.before)} items would then still have a problem.`,
     ],
     headline: de
-      ? r`${cap(leverSummary(c, fixes))}: Damit kämen ${f.int(o.back)} Positionen zurück in die Reihe, ${f.pct(o.back / o.before, 0)} aller Problemfälle.`
-      : r`${cap(leverSummary(c, fixes))}: that would bring ${f.int(o.back)} items back in line, ${f.pct(o.back / o.before, 0)} of all problem items.`,
+      ? r`${cap(changes(c, fixes.length))}: Damit kämen ${recount(f.int(o.back), fixes)} Positionen zurück in die Reihe, ${f.pct(o.back / o.before, 0)} aller Problemfälle.`
+      : r`${cap(changes(c, fixes.length))}: that would bring ${recount(f.int(o.back), fixes)} items back in line, ${f.pct(o.back / o.before, 0)} of all problem items.`,
     body: [
       ...lines,
       ...(o.together > 0 && fixes.length > 1
@@ -1016,7 +1051,7 @@ export function first(c: Ctx, s: Extract<Step, { kind: 'first' }> = { kind: 'fir
     ],
     note: [de ? 'Sortiert nach Positionen, nicht nach Geld: Die Beträge sind anonymisiert, und was die Umstellung kostet, weiß nur der Einkauf.' : 'Ordered by items, not by money: the amounts are anonymised, and only the purchasing team knows what the change would cost.'],
     fixes,
-    picture: linePicture(c, { bits: o.items.bits }),
+    picture: linePicture(c, { after: o }),
     next: [askFix('changed', [], lang), ...asks(lang, 'summary')],
   }
 }

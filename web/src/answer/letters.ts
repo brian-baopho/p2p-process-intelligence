@@ -8,9 +8,9 @@ import { run } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
 import { concentration, drivers, outliers } from '../engine/why.ts'
-import { plain, r, type Rich } from '../text/rich.ts'
+import { plain, r, recount, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
-import { kindsOf, levers, leverSummary, ordersIn, rulesOf, striking, waitPattern } from './causes.ts'
+import { changes, kindsOf, levers, ordersIn, planPhrase, rulesOf, striking, waitPattern } from './causes.ts'
 import { fieldPicture, isCheck, isVendor, joinRich, linePicture, maskOf, shown } from './kit.ts'
 import { period } from './period.ts'
 import { happened, inScope, scopeName } from './phrases.ts'
@@ -140,14 +140,14 @@ function summary(c: Ctx, s: Write): Text {
         r`Einkauf${p.name && ` ${p.name}`}${where.length ? `, ${scopeName(where, lang)}` : ''}: die ${list1.length === 1 ? 'größte Schwachstelle' : `${f.word(list1.length)} größten Risiken`}`,
         r`Von ${shown(c, 'items', 'count', where)} Bestellpositionen${scope} hatten ${shown(c, 'problem', 'count', where)} mindestens ein Problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
-        ...(o ? [r`Empfehlung: ${leverSummary(c, fixes)} zuerst. Niemand bucht mehr zwei Schritte, die in verschiedene Hände gehören, und mit den wenigen auffälligen Lieferanten werden Menge, Preis und Bestellweg geklärt. Damit kämen rechnerisch ${f.int(o.back)} Positionen wieder in Ordnung.`] : []),
+        ...(o ? [r`Empfehlung: ${planPhrase(c, fixes)}. Wenn das überall greift, kommen ${recount(f.int(o.back), fixes)} Positionen wieder in Ordnung.`] : []),
         r`Nicht in den Daten: Beträge in Euro und die Gründe hinter den Änderungen. Ein Betrag für die mögliche Ersparnis wäre deshalb geraten.`,
       ]
     : [
         r`Purchasing${p.name && ` ${p.when}`}${where.length ? `, ${scopeName(where, lang)}` : ''}: the ${list1.length === 1 ? 'main risk' : `${f.word(list1.length)} biggest risks`}`,
         r`Of ${shown(c, 'items', 'count', where)} order items${scope}, ${shown(c, 'problem', 'count', where)} had at least one problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
-        ...(o ? [r`Recommendation: start with ${leverSummary(c, fixes)}. Nobody books two steps that belong in different hands any more, and quantity, price and ordering are settled with the few vendors that stand out. By count, that would put ${f.int(o.back)} items right.`] : []),
+        ...(o ? [r`Recommendation: ${planPhrase(c, fixes)}. If that works in every case, ${recount(f.int(o.back), fixes)} items are in order again.`] : []),
         r`Not in the data: amounts in euros and the reasons behind the changes. Any figure for possible savings would be a guess.`,
       ]
   return {
@@ -218,10 +218,10 @@ function inLines(c: Ctx, s: Write, n: number): Text {
     const vendors = new Set(fixes.flatMap((x) => x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])))).size
     const both = vendors > 1 && fixes.some((x) => !x.where.length)
     const lever = de
-      ? both ? `eine Regel (niemand erledigt zwei Aufgaben, die in verschiedene Hände gehören) und klare Absprachen mit ${f.word(vendors)} Lieferanten` : leverSummary(c, fixes)
-      : both ? `one rule (nobody does two jobs that belong in different hands) and clear agreements with ${f.word(vendors)} vendors` : leverSummary(c, fixes)
-    const advice: Rich = !back ? sits : de ? r`Am meisten bringen ${lever}: Damit kämen rechnerisch ${f.int(back)} Positionen wieder in Ordnung.` : r`Start with ${lever}: by count, that would put ${f.int(back)} items right.`
-    const few = de ? (both ? `eine Regel und klare Absprachen mit ${f.word(vendors)} Lieferanten` : leverSummary(c, fixes)) : both ? `one rule and clear agreements with ${f.word(vendors)} vendors` : leverSummary(c, fixes)
+      ? both ? `eine Regel (niemand erledigt zwei Aufgaben, die in verschiedene Hände gehören) und klare Absprachen mit ${f.word(vendors)} Lieferanten` : changes(c, fixes.length)
+      : both ? `one rule (nobody does two jobs that belong in different hands) and clear agreements with ${f.word(vendors)} vendors` : changes(c, fixes.length)
+    const advice: Rich = !back ? sits : de ? r`Am meisten bringen ${lever}: Damit kämen rechnerisch ${recount(f.int(back), fixes)} Positionen wieder in Ordnung.` : r`Start with ${lever}: by count, that would put ${recount(f.int(back), fixes)} items right.`
+    const few = de ? (both ? `eine Regel und klare Absprachen mit ${f.word(vendors)} Lieferanten` : changes(c, fixes.length)) : both ? `one rule and clear agreements with ${f.word(vendors)} vendors` : changes(c, fixes.length)
     const one: Rich = de
       ? r`${cap(when)} hatten ${bad} von ${all} Bestellpositionen${scope} ein Problem (${part}), meist eine Korrektur nach der Bestellung${back ? r`; ${few} brächten ${f.int(back)} davon wieder in Ordnung` : ''}.`
       : r`${cap(when)}, ${bad} of ${all} order items${scope} had a problem (${part}), mostly a correction after ordering${back ? r`; ${few} would put ${f.int(back)} of them right` : ''}.`

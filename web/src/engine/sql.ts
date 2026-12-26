@@ -3,8 +3,9 @@
 
 import { isPercentile, isSpan, partOf, type Measure, type Query } from './query.ts'
 import type { SpanId } from './measure.ts'
-import type { Condition } from './select.ts'
-import type { DimensionId } from '../data/items.ts'
+import { GOODS_IN, type Condition } from './select.ts'
+import type { Fix } from './whatif.ts'
+import { CHECKS, type Check, type DimensionId } from '../data/items.ts'
 
 const COLUMN: Record<DimensionId, string> = {
   vendor: 'vendor_id',
@@ -15,7 +16,7 @@ const COLUMN: Record<DimensionId, string> = {
   document: 'document_type',
   company: 'company_id',
 }
-const FLAG: Record<string, string> = {
+const FLAG: Record<Check, string> = {
   changed: 'has_rework',
   early: 'invoice_before_po',
   duties: 'has_sod_conflict',
@@ -37,6 +38,8 @@ const SPAN_TIMES: Record<SpanId, [string, string]> = {
   bill_paid: ['bill', 'paid'],
   bill_order: ['bill', 'po'],
 }
+
+const isFlag = (m: string): m is Check => m in FLAG
 
 /** At least one of the four checks, on two lines, so that it can be read without scrolling. */
 const ANY = (indent: string) => {
@@ -62,6 +65,8 @@ function condition(c: Condition): string {
   if ('rule' in c) return `case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-${c.rule}')`
   if ('paid' in c) return `first_cleared_at is ${c.paid ? 'not ' : ''}null`
   if ('step' in c) return `${c.not ? 'not ' : ''}${withStep([c.step])}`
+  if ('corrected' in c)
+    return `case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         ${c.corrected === 'before' ? '<' : '>'} min(event_seq) filter (where activity = ${q(GOODS_IN)}))`
   if ('ordered' in c) return `po_created_at >= date '${c.ordered[0]}-01' and po_created_at < date '${nextMonth(c.ordered[1])}-01'`
   const [a, b] = SPAN_TIMES[c.took].map((t) => TIME[t])
   const days = `date_diff('minute', ${a}, ${b}) / 1440.0`
@@ -71,7 +76,7 @@ function condition(c: Condition): string {
 
 /** Which rows count, and which rows could count. */
 function flag(m: Measure): { hit: string; base?: string } {
-  if (m in FLAG) {
+  if (isFlag(m)) {
     const base = m === 'early' ? 'expects_invoice' : m === 'prepaid' ? 'needs_goods_receipt and first_cleared_at is not null' : undefined
     return { hit: FLAG[m], base }
   }
@@ -81,7 +86,7 @@ function flag(m: Measure): { hit: string; base?: string } {
   if (m === 'unpaid') return { hit: 'expects_invoice and not is_completed', base: 'expects_invoice' }
   if (m === 'blocked') return { hit: withStep(['Remove Payment Block']), base: 'expects_invoice' }
   if (m.startsWith('rule:')) return { hit: condition({ rule: Number(m.slice(5)) }) }
-  if (m.startsWith('all:')) return { hit: m.slice(4).split('+').map((c) => FLAG[c]).join(' and ') }
+  if (m.startsWith('all:')) return { hit: m.slice(4).split('+').map((c) => FLAG[c as Check]).join(' and ') }
   return { hit: withStep(m.slice(5).split('|')) }
 }
 
@@ -104,6 +109,60 @@ export function toSql({ measure, stat, where = [] }: Query): string {
   return `select count(*) filter (where ${hit})\n     / count(*)\n${tail}${base ? `\n  and ${base}` : ''}`
 }
 
+/**
+ * "What if" as one statement: the items with a problem today, those that would still have one, and
+ * the difference. It asks whatif.ts for nothing; the tests compare the two.
+ */
+export function recountSql(fixes: Fix[]): string {
+  const parts: string[] = []
+  const gone: Record<Check, string[]> = { changed: [], early: [], duties: [], prepaid: [] }
+  fixes.forEach((x, k) => {
+    const cases = x.where.map((c) => condition(c).replaceAll('\n', '\n    '))
+    if (x.steps?.length) cases.push(`case_id in (\n      select case_id from fct_events where is_rework\n      group by case_id having bool_and(${inList('activity', x.steps)}))`)
+    if (x.part === undefined || x.part === 1) {
+      gone[x.check].push(cases.length > 1 ? `(${cases.join(' and ')})` : (cases[0] ?? 'true'))
+      return
+    }
+    // Only a part of the cases goes away.
+    const { hit, base } = flag(x.check)
+    const place = x.where.map((c) => condition(c).replaceAll('\n', '\n    '))
+    const rows = (more: string[]) => (more.length ? ` where ${more.join('\n      and ')}` : '')
+    const name = `solved_${k + 1}`
+    const goal =
+      x.part === 'usual'
+        ? `(select round(count(*) filter (where ${hit}) - count(*)${base ? ` filter (where ${base})` : ''}\n               * (select avg(${hit}::int) from items${base ? ` where ${base}` : ''}))\n       from items${rows(place)}) as goal`
+        : `round(count(*) over () * ${x.part}) as goal`
+    const order = CHECKS.filter((c) => c !== x.check).map((c) => FLAG[c]).join(', ')
+    parts.push(`${name} as (
+  -- ${x.part === 'usual' ? 'Down to the average rate. Which items? Spread evenly over those with' : `${Math.round(100 * x.part)}% of the cases. Which ones? Spread evenly over those with`}
+  -- and without a second problem.
+  select case_id from (
+    select case_id,
+      row_number() over (order by ${order}, case_id) as nr,
+      count(*) over () as cases,
+      ${goal}
+    from items${rows([hit, ...cases])}
+  )
+  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)
+)`)
+    gone[x.check].push(`case_id in (select case_id from ${name})`)
+  })
+  const left = CHECKS.flatMap((c) => (gone[c].includes('true') ? [] : [gone[c].length ? `${FLAG[c]} and not (${gone[c].join(' or ')})` : FLAG[c]]))
+  return `with items as (
+  select * from fct_items where in_scope
+)${parts.map((p) => `, ${p}`).join('')}
+select
+  count(*) filter (where today) as today,
+  count(*) filter (where still) as still,
+  count(*) filter (where today and not still) as back_in_line
+from (
+  select
+    ${CHECKS.map((c) => FLAG[c]).join('\n      or ')} as today,
+    ${left.length ? left.join('\n      or ') : 'false'} as still
+  from items
+)`
+}
+
 // ---- The same in DAX, for the Power BI model that `p2p export --powerbi` fills
 
 const D = (column: string) => `fct_items[${column}]`
@@ -121,9 +180,15 @@ function daxCondition(c: Condition): string {
     const any = Object.values(FLAG).map(D).join(' || ')
     return c.not ? `NOT (${any})` : any
   }
-  if ('rule' in c) return `TREATAS(CALCULATETABLE(VALUES(int_sod_conflicts[case_id]), int_sod_conflicts[rule_id] = "SOD-${c.rule}"), ${D('case_id')})`
+  if ('rule' in c) return `TREATAS(CALCULATETABLE(VALUES(sod_conflicts[case_id]), sod_conflicts[rule_id] = "SOD-${c.rule}"), ${D('case_id')})`
   if ('paid' in c) return `${c.paid ? 'NOT ' : ''}ISBLANK(${D('first_cleared_at')})`
   if ('step' in c) return daxStep([c.step])
+  if ('corrected' in c) {
+    const first = (which: string) => `CALCULATE(MIN(fct_events[event_seq]), ${which})`
+    const goods = first(`fct_events[activity] = ${d(GOODS_IN)}`)
+    // A missing step is BLANK, and BLANK counts as 0 in a comparison.
+    return `FILTER(\n        VALUES(${D('case_id')}),\n        VAR fixed = ${first('fct_events[is_rework] = TRUE()')}\n        VAR came = ${goods}\n        RETURN NOT ISBLANK(fixed) && NOT ISBLANK(came) && fixed ${c.corrected === 'before' ? '<' : '>'} came\n    )`
+  }
   if ('ordered' in c) {
     const date = (ym: string) => `DATE(${+ym.slice(0, 4)}, ${+ym.slice(5, 7)}, 1)`
     return `${D('po_created_at')} >= ${date(c.ordered[0])} && ${D('po_created_at')} < ${date(nextMonth(c.ordered[1]))}`
@@ -148,7 +213,7 @@ function daxFlag(m: Measure): { hit: string; base?: string } {
   if (m === 'blocked') return { hit: daxStep(['Remove Payment Block']), base }
   if (m.startsWith('rule:')) return { hit: daxCondition({ rule: Number(m.slice(5)) }) }
   if (m.startsWith('step:')) return { hit: daxStep(m.slice(5).split('|')) }
-  if (m.startsWith('all:')) return { hit: m.slice(4).split('+').map((c) => yes(FLAG[c])).join(' && ') }
+  if (m.startsWith('all:')) return { hit: m.slice(4).split('+').map((c) => yes(FLAG[c as Check])).join(' && ') }
   return { hit: yes(f.hit), base }
 }
 

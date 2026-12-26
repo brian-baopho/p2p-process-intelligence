@@ -9,6 +9,7 @@ import { INK } from '../crowd/formation.ts'
 import { ANY_CHECK } from '../data/items.ts'
 import type { Anchor, Picture, Room } from '../stage/pictures.ts'
 import { named } from '../text/names.ts'
+import { ui } from '../text/ui.ts'
 import { RichText, useSpeech } from './Rich.tsx'
 import { useApp, useStore } from './store.ts'
 
@@ -31,7 +32,8 @@ const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-r
 /** Colour of a label's dot; the CSS variables hold the same inks as the palette of the crowd. */
 export const inkVar = (ink: number): string => {
   const one = [1, 2, 4, 8].indexOf(ink & ANY_CHECK)
-  return ink < 16 && one >= 0 ? `var(--ink-${one})` : ink === INK.calm ? 'var(--calm-dot)' : 'var(--ink)'
+  const named: Record<number, string> = { [INK.calm]: 'var(--calm-dot)', [INK.back]: 'var(--ink-back)', [INK.pale]: 'var(--ink-pale)' }
+  return ink < 16 && one >= 0 ? `var(--ink-${one})` : (named[ink] ?? 'var(--ink)')
 }
 
 /**
@@ -75,12 +77,13 @@ function tidy(labels: HTMLElement) {
   }
 }
 
-const place = (a: Anchor): CSSProperties => ({
+/** `rim` is the paper around a sign: its words, not its edge, stand where the anchor says. */
+const place = (a: Anchor, rim = 0): CSSProperties => ({
   left: a.x,
   top: a.y,
   maxWidth: a.max,
   textAlign: a.align,
-  transform: `translate(${a.align === 'left' ? 0 : a.align === 'right' ? -100 : -50}%, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
+  transform: `translate(${a.align === 'left' ? `${-rim}px` : a.align === 'right' ? `calc(-100% + ${rim}px)` : '-50%'}, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
 })
 
 export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere, onOut, onSpot }: {
@@ -227,6 +230,9 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     }
     // A tap beside the question field only leaves the field.
     if (from.busy || Math.hypot(dx, p.y - from.y) > 8) return
+    const group = e.pointerType === 'mouse' ? undefined : placed?.picture.areas?.find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h)
+    const question = group && placed?.spec.labels[group.id]?.ask
+    if (question) return store.ask(named(question, lang), { offered: true })
     const i = crowd.current?.pick(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) ?? -1
     leave()
     store.set({ marked: i === marked ? -1 : i, playing: false })
@@ -250,7 +256,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       />
       {children}
       {current && (
-        <div className="labels" ref={labels} key={current.turn} data-dim={marked >= 0 || undefined}>
+        <div className="labels" ref={labels} key={`turn ${current.turn}`} data-dim={marked >= 0 || undefined}>
           {current.spec.legend && (
             <p className="legend" style={{ left: current.room.x, top: current.room.y, width: current.room.w }}>
               {current.spec.legend.map((l) => (
@@ -267,15 +273,24 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
           {current.picture.rules?.map((l, k) => (
             <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
           ))}
+          {current.picture.stops?.map((s) => (
+            <i key={s.x} className="stop" style={{ left: s.x, top: s.y, height: s.down }} />
+          ))}
           {current.picture.anchors.map((a) => {
             const l = current.spec.labels[a.id]
             if (!l) return null
             const short = current.room.phone || (current.picture.narrow && !a.id.endsWith(':value'))
             return (
-              <div key={a.id} className={l.big ? 'label big' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} style={place(a)}>
+              <div key={a.id} className={l.big ? 'label big' : l.stop ? 'label sign' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} style={place(a, l.stop ? 7 : 0)}>
                 {l.text.length > 0 && (
                   <b>
                     {l.ink !== undefined && <i className="ink" style={{ background: inkVar(l.ink) }} />}
+                    {l.was && (
+                      <>
+                        <span className="unseen">{ui('before', lang)} </span>
+                        <s>{l.was}</s>{' '}
+                      </>
+                    )}
                     <RichText text={(short && l.tiny) || l.text} ask={l.ask} />
                   </b>
                 )}

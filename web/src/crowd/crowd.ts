@@ -4,7 +4,7 @@
 
 import { dotAt, hash, INK, LAG, NO_LINE, type Dot, type Formation, type Scene } from './formation.ts'
 import { palette, type Palette, type Theme } from './palette.ts'
-import { WALK_GLSL, type Line } from './walk.ts'
+import { BACK, WALK_GLSL, type Line } from './walk.ts'
 
 export interface ShowOptions {
   /** Duration in milliseconds; 0 = at once. */
@@ -52,6 +52,7 @@ uniform vec2 size;
 uniform vec4 lens;
 uniform float dpr, t, time, swirl, grow;
 uniform int marked;
+uniform bool over;
 uniform sampler2D ink;
 flat out vec4 color;
 flat out float px;
@@ -65,6 +66,8 @@ float hash(uint i) {
 vec4 locate(vec4 p, uvec4 look, Line L) { return look.x == 0u ? vec4(p.xy, 1., float(look.y)) : walk(p, int(look.x), L, time); }
 vec3 paint(vec4 at) { return mix(texelFetch(ink, ivec2(0), 0).rgb, texelFetch(ink, ivec2(int(at.w + .5), 0), 0).rgb, at.z); }
 void main() {
+  // The second round is only for items that are back in line.
+  if (over && ((la.x | lb.x) & ${BACK}u) == 0u) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; return; }
   float r = hash(uint(gl_VertexID));
   vec4 b = locate(pb, lb, B);
   vec2 p = b.xy;
@@ -470,7 +473,12 @@ export class GpuCrowd extends Base {
     this.setLine('A', s.a.line)
     this.setLine('B', s.b.line)
     gl.uniform1i(this.at('marked'), this.marked)
-    gl.drawElements(gl.POINTS, Math.round(this.n * part), gl.UNSIGNED_INT, 0)
+    const count = Math.round(this.n * part)
+    for (const over of s.b.over || (moving && s.a.over) ? [0, 1] : [0]) {
+      gl.uniform1i(this.at('over'), over)
+      gl.drawElements(gl.POINTS, count, gl.UNSIGNED_INT, 0)
+    }
+    gl.uniform1i(this.at('over'), 0)
     // Once more on top, so that nobody walks over the one being followed.
     if (this.marked >= 0) gl.drawArrays(gl.POINTS, this.marked, 1)
   }
@@ -546,10 +554,12 @@ export class PaperCrowd extends Base {
     const count = Math.round(this.n * part)
     const glass = this.glass
     const { marked } = this
-    for (let k = 0; k <= count; k++) {
-      // The marked item comes last, on top of the others.
-      const i = k < count ? this.order[k] : marked
+    // Items that are back in line come once more, and the marked one last, on top of the others.
+    const more = scene.b.over || (moving && scene.a.over) ? count : 0
+    for (let k = 0; k <= count + more; k++) {
+      const i = k < count + more ? this.order[k % count] : marked
       if (i < 0) break
+      if (k >= count && i !== marked && !((scene.a.look[4 * i] | scene.b.look[4 * i]) & BACK)) continue
       dotAt(scene, i, d)
       if (marked >= 0) d.opacity = i === marked ? 1 : d.opacity * 0.16
       if (d.opacity < 0.02 || d.size <= 0) continue

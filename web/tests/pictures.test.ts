@@ -21,7 +21,7 @@ test('every item has one colour, and it is the colour of a problem it really has
 })
 
 test('the legend names the colours that can be seen, the most frequent first', () => {
-  expect(legendOf(en, () => true)?.map((x) => x.text)).toEqual(['corrected', 'one person instead of two', 'invoiced too early', 'no problem'])
+  expect(legendOf(en, () => true)?.map((x) => x.text)).toEqual(['corrected', 'one person, two jobs', 'invoiced too early', 'no problem'])
   expect(legendOf(de, (i) => (items.bits[i] & ANY_CHECK) === BIT.prepaid)?.map((x) => x.text)).toEqual(['zu früh bezahlt'])
   expect(legendOf(en, (i) => !(items.bits[i] & ANY_CHECK))).toBeUndefined()
   expect(legendOf(en, () => false)).toBeUndefined()

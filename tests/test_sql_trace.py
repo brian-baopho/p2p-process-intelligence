@@ -11,14 +11,23 @@ import pandas as pd
 import pytest
 
 from p2p import itempack
-from p2p.paths import ROOT
+from p2p.paths import ROOT, warehouse_path
 
-GOLDEN = ROOT / "web" / "tests" / "golden" / "sql.json"
+GOLDEN = ROOT / "web" / "tests" / "golden"
 
 
-@pytest.fixture(scope="module")
-def warehouse() -> duckdb.DuckDBPyConnection:
-    """The committed item pack as the tables the statements ask for."""
+@pytest.fixture(scope="module", params=["pack", "warehouse"])
+def warehouse(request) -> duckdb.DuckDBPyConnection:
+    """The tables the statements ask for: made from the committed item pack, and the real ones
+    wherever the log has been downloaded and built (the workflow "Reproduce results")."""
+    if request.param == "pack":
+        return from_pack()
+    if not warehouse_path().exists():
+        pytest.skip("needs the warehouse: make data ingest model")
+    return duckdb.connect(str(warehouse_path()), read_only=True)
+
+
+def from_pack() -> duckdb.DuckDBPyConnection:
     pack = {
         f: itempack.loads((itempack.WEB_PACK / f"{f}.bin").read_bytes()) for f in itempack.FILES
     }
@@ -67,12 +76,15 @@ def warehouse() -> duckdb.DuckDBPyConnection:
     items["is_completed"] = items["expects_invoice"] & items["first_cleared_at"].notna()
     items["is_clean"] = items["is_completed"] & (bits & 15 == 0)
 
-    # One row per item and kind of step is enough: the statements only ask whether it happened.
+    # The first time of each kind of step is enough: the statements only ask whether it happened,
+    # and what came first.
     ends = np.cumsum(paths["variant_length"])
     of_step = np.repeat(np.arange(len(ends)), paths["variant_length"])
     steps = pd.DataFrame({"variant": of_step, "activity_no": paths["variant_steps"]})
-    steps = steps.drop_duplicates()
+    steps["event_seq"] = np.arange(len(steps))
+    steps = steps.drop_duplicates(["variant", "activity_no"])
     steps["activity"] = text([a["name"] for a in names["activities"]], steps["activity_no"])
+    steps["is_rework"] = np.array([a["changes"] for a in names["activities"]])[steps["activity_no"]]
     taken = pd.DataFrame({"case_id": np.arange(head["n"]), "variant": paths["variant"]})
     rules = pd.concat(
         pd.DataFrame({"case_id": np.flatnonzero(bits >> (8 + r) & 1), "rule_id": f"SOD-{r + 1}"})
@@ -82,13 +94,16 @@ def warehouse() -> duckdb.DuckDBPyConnection:
     for name, df in {"i": items, "s": steps, "t": taken, "r": rules}.items():
         con.register(name, df)
     con.execute("create table fct_items as select * from i")
-    con.execute("create table fct_events as select case_id, activity from t join s using (variant)")
+    con.execute(
+        "create table fct_events as"
+        " select case_id, event_seq, activity, is_rework from t join s using (variant)"
+    )
     con.execute("create table int_sod_conflicts as select * from r")
     return con
 
 
 def test_every_statement_returns_the_number_in_the_app(warehouse):
-    rows = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    rows = json.loads((GOLDEN / "sql.json").read_text(encoding="utf-8"))
     assert len(rows) > 150
     wrong = []
     for row in rows:
@@ -97,3 +112,11 @@ def test_every_statement_returns_the_number_in_the_app(warehouse):
         if not math.isclose(got, row["value"] or 0, rel_tol=1e-9, abs_tol=1e-9):
             wrong.append((row["sql"], row["value"], got))
     assert not wrong, wrong[:3]
+
+
+def test_what_if_comes_to_the_same_result_in_sql(warehouse):
+    """Items with a problem today, those left after the changes, and the difference."""
+    rows = json.loads((GOLDEN / "recount.json").read_text(encoding="utf-8"))
+    assert len(rows) > 6
+    for row in rows:
+        assert list(warehouse.execute(row["sql"]).fetchone()) == row["value"], row["sql"]

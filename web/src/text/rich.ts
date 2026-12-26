@@ -2,17 +2,21 @@
 // definition, its SQL and the items behind it.
 
 import type { Query } from '../engine/query.ts'
+import type { Fix } from '../engine/whatif.ts'
 
 export interface Num {
   text: string
   /** What was counted; without it the number is plain text. */
   query?: Query
+  /** Counted again with these changes, so there is no single query for it. */
+  fixes?: Fix[]
   /** A page elsewhere, for example the one of the data set. */
   href?: string
 }
 export type Rich = (string | Num)[]
 
 export const num = (text: string, query?: Query): Num => ({ text, query })
+export const recount = (text: string, fixes: Fix[]): Num => ({ text, fixes })
 export const link = (text: string, href: string): Num => ({ text, href })
 
 type Part = string | number | Num | Rich

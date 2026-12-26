@@ -3,8 +3,7 @@
 // same functions as all other answers, so the story also works with a visitor's own file.
 
 import { AUTHOR } from '../author.ts'
-import { first, guessFor, levers, planLine, waiting } from '../answer/causes.ts'
-import { kindsOf } from '../answer/causes.ts'
+import { first, guessFor, kindsOf, levers, planLine, waiting, whileOpen } from '../answer/causes.ts'
 import { legendOf, linePicture, shown } from '../answer/kit.ts'
 import { askAverage, askMost, askWhy, asks } from '../answer/questions.ts'
 import type { Ctx, Label } from '../answer/types.ts'
@@ -39,7 +38,7 @@ function where(c: Ctx): Scene | null {
   const big = sizes.filter((x, k) => x.key === worst.key || (k < 7 && x.base > items.n / 25))
   const own = [...(sizes.length - big.length > 1 ? big : sizes)].sort((a, b) => rate(b) - rate(a))
   const small = sizes.filter((x) => !own.includes(x))
-  const towers: Tower[] = own.map((x) => ({ id: String(x.key), keys: [x.key] }))
+  const towers: Tower[] = own.map((x) => ({ id: String(x.key), keys: [x.key], long: valueName(by, x.name, lang).length }))
   const labels: Record<string, Label> = {}
   for (const x of own) {
     const n = shown(c, 'problem', 'share', [{ by, is: [x.name] }], rate(x))
@@ -53,8 +52,9 @@ function where(c: Ctx): Scene | null {
   }
   if (small.length) {
     const names = small.map((x) => x.name)
-    towers.push({ id: 'small', keys: small.map((x) => x.key) })
-    labels.small = { text: [de ? `${f.int(small.length)} weitere` : `${f.int(small.length)} others`], ask: by === 'area' ? askAverage('problem', lang) : undefined }
+    const title = de ? `${f.int(small.length)} weitere` : `${f.int(small.length)} others`
+    towers.push({ id: 'small', keys: small.map((x) => x.key), long: title.length })
+    labels.small = { text: [title], ask: by === 'area' ? askAverage('problem', lang) : undefined }
     labels['small:value'] = { text: [shown(c, 'problem', 'share', [{ by, is: names }])] }
   }
   const biggest = sizes[0]
@@ -127,9 +127,10 @@ function why(c: Ctx): Scene | null {
       const n = f.word(d.few.length)
       const [days, usually, high] = [shown(c, 'order_goods', 'median', these, mine), shown(c, 'order_goods', 'median', rest, others), shown(c, 'changed', 'share', these)]
       body = [
+        ...(items.source === 'company' && items.paths ? [whileOpen(c)] : []),
         de
-          ? r`Deutlich zeigt sich das bei ${n} Lieferanten in ${area.name}: Ihre Ware braucht ${days} statt ${usually}, und ${high} der Positionen mussten korrigiert werden.`
-          : r`It shows clearly at ${n} vendors in ${area.name}: their goods take ${days} instead of ${usually}, and ${high} of the items had to be corrected.`,
+          ? r`Am deutlichsten zeigt es sich bei ${n} Lieferanten in ${area.name}: Ihre Ware braucht ${days} statt ${usually}, und ${high} der Positionen mussten korrigiert werden.`
+          : r`It shows most clearly at ${n} vendors in ${area.name}: their goods take ${days} instead of ${usually}, and ${high} of the items had to be corrected.`,
       ]
     }
   }

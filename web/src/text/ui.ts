@@ -87,6 +87,8 @@ export const UI = {
   whatIf: ['Switch the changes on and off', 'Änderungen ein- und ausschalten'],
   out: ['items are out of line. Switch on what you would change.', 'Positionen sind aus der Reihe. Schalten Sie ein, was Sie ändern würden.'],
   stillOut: ['stay out of line', 'bleiben aus der Reihe'],
+  before: ['before:', 'vorher:'],
+  gain: ['items back in line', 'Positionen zurück in der Reihe'],
   addFix: ['Try a change of your own', 'Eigene Änderung ausprobieren'],
 
   close: ['Close', 'Schließen'],

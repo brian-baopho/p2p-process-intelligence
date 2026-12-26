@@ -3,7 +3,7 @@
 
 import { ANY_CHECK, NEVER, RULE_SHIFT, type Items, type Sketch } from '../data/items.ts'
 import { hash, INK, makeFormation, type Formation } from '../crowd/formation.ts'
-import { DEEP, FLAT, JUMP, kindOf, LOOP_AT, WALKS, type Line } from '../crowd/walk.ts'
+import { BACK, DEEP, FLAT, JUMP, kindOf, LOOP_AT, WALKS, type Line } from '../crowd/walk.ts'
 import { DAY } from '../engine/spans.ts'
 
 export interface Rect {
@@ -42,8 +42,12 @@ export interface Picture {
   shapes?: (Rect & { ink: number })[]
   /** Straight hairlines: axes, medians. */
   rules?: Rule[]
+  /** The stations on the line; `down` is the way to the name below. */
+  stops?: { x: number; y: number; down: number }[]
   /** The columns are too narrow for the full names. */
   narrow?: boolean
+  /** Where each group stands: a finger there asks about the group, for single dots are too small. */
+  areas?: (Rect & { id: string })[]
 }
 export interface Rule {
   x1: number
@@ -133,8 +137,17 @@ export function lineIn(room: Room): Line {
 /** A few hundred dots get more room each than a quarter of a million. */
 const roomy = (n: number) => clamp((60_000 / n) ** 0.3, 1, 3.2)
 
-export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: boolean; bits?: Uint16Array; dim?: number } = {}): Picture {
-  const { out = true, dim = 15 } = o
+/** The rarer a problem, the larger its dots: 655 items should be seen next to 43,185. */
+function sizes(items: Items): number[] {
+  const count = [0, 0, 0, 0]
+  for (let i = 0; i < items.n; i++) for (let b = 0; b < 4; b++) count[b] += (items.bits[i] >> b) & 1
+  const one = count.map((c) => clamp(((0.12 * items.n) / Math.max(1, c)) ** 0.13, 0.95, 1.7))
+  return Array.from({ length: 16 }, (_, mix) => Math.max(0, ...one.filter((_, b) => (mix >> b) & 1)))
+}
+
+/** `bits` are the problems after a change of rules, `back` marks the items it has put right. */
+export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: boolean; bits?: Uint16Array; back?: Uint8Array; dim?: number } = {}): Picture {
+  const { out = true, dim = 15, back } = o
   const line = lineIn(room)
   const f = makeFormation(items.n, line)
   f.walks = true
@@ -148,6 +161,8 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
   for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) count[v[i]]++
   const small = (room.phone ? 1 : 1.25) * roomy(items.n)
   const big = (room.phone ? 1.7 : 2.1) * roomy(items.n)
+  const size = sizes(items)
+  f.over = back?.includes(1)
   for (let i = 0; i < items.n; i++) {
     const k = 4 * i
     const was = items.bits[i] & ANY_CHECK
@@ -165,10 +180,11 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
       f.place[k] = phase[i]
     }
     const now = out ? bits[i] & ANY_CHECK : 0
-    f.look[k] = now ? kindOf(now, bits[i] >> RULE_SHIFT) : WALKS
+    f.look[k] = now ? kindOf(now, bits[i] >> RULE_SHIFT) : back?.[i] ? WALKS | BACK : WALKS
     f.look[k + 1] = now
-    f.look[k + 2] = (now ? big : small) * 8
+    f.look[k + 2] = (now ? big * size[now] : back?.[i] ? big : small) * 8
     f.look[k + 3] = now && !(now & dim) ? 70 : 255
+    if (back?.[i]) f.place[k + 1] *= 0.5
   }
   const { at, across, unit, thick } = line
   const { phone } = room
@@ -176,7 +192,9 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
   const top = across - ABOVE * unit - 6
   const anchors: Anchor[] = [
     ...['order', 'goods', 'invoice', 'payment'].map((id, s): Anchor => ({ id, x: at[s], y: across + thick + 12, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
-    { id: 'fine', x: along(2 / 3), y: across - thick - 10, align: 'center', valign: 'bottom' },
+    // Next to those that came back there is no room on a phone for those that never left.
+    ...(f.over && phone ? [] : [{ id: 'fine', x: along(f.over ? 0.76 : 2 / 3), y: across - thick - 10, align: 'center', valign: 'bottom' } satisfies Anchor]),
+    { id: 'back', x: along(phone ? 0.62 : 0.46), y: across - thick - 10, align: 'center', valign: 'bottom' },
     { id: 'changed', x: along(LOOP_AT), y: top, align: 'center', valign: 'bottom', max: 200 },
     phone
       ? { id: 'prepaid', x: at[3], y: top, align: 'right', valign: 'bottom', max: 170 }
@@ -184,7 +202,7 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
     { id: 'early', x: along(1 / 3), y: across + BELOW * unit + 8, align: 'center', valign: 'top', max: 260 },
     { id: 'duties', x: along(5 / 6), y: across + Math.max((FLAT[0] + FLAT[1]) * unit + 8, thick + 40), align: 'center', valign: 'top', max: phone ? 112 : 220 },
   ]
-  return { formation: f, anchors }
+  return { formation: f, anchors, stops: at.map((x) => ({ x, y: across, down: thick + 14 })) }
 }
 
 // ---- Pictures of standing dots
@@ -322,6 +340,8 @@ export interface Tower {
   id: string
   /** Numbers of the groups it is built of: one spend area, or all the small ones together. */
   keys: number[]
+  /** Letters in its name, to see whether that fits below it. */
+  long?: number
 }
 
 /**
@@ -341,7 +361,7 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
     base[k]++
     if (items.bits[i] & ANY_CHECK) hit[k]++
   }
-  // From the ground up: corrected, one person instead of two, invoiced early, paid early.
+  // From the ground up: corrected, one person with two jobs, invoiced early, paid early.
   const layer = [0, 0, 2, 0, 1, 0, 0, 0, 3]
   const sorted = sortInto(items.n, towers.length, (i) => (items.bits[i] & ANY_CHECK ? at(i) : -1), (i) => layer[oneInk(items.bits[i], i)])
   const gap = room.phone ? 3 : 8
@@ -351,9 +371,12 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
   const high = (room.h - ACCENT - 8 - foot) / Math.max(1e-9, ...towers.map((_, k) => hit[k] / Math.max(1, base[k])))
   const ground = room.y + room.h - foot
   const anchors: Anchor[] = []
+  const areas: Picture['areas'] = []
+  const names: { id: string; x: number; w: number; need: number }[] = []
   let x = room.x
   towers.forEach((t, k) => {
     const w = base[k] * wide
+    areas.push({ id: t.id, x: x - gap / 2, y: room.y, w: w + gap, h: room.h })
     const h = (hit[k] / Math.max(1, base[k])) * high
     stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], { x, y: ground - h, w, h }, (i) => oneInk(items.bits[i], i), 'up', 5)
     const middle = x + w / 2
@@ -361,11 +384,21 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
     if (t.id === accent) anchors.push({ id: t.id, x: k ? middle : x, y: ground - h - 8, align: k ? 'center' : 'left', valign: 'bottom', max: 240 })
     else {
       if (w > 34) anchors.push({ id: `${t.id}:value`, x: middle, y: ground - h - 6, align: 'center', valign: 'bottom' })
-      if (w > (room.phone ? 20 : 40)) anchors.push({ id: t.id, x: middle, y: ground + 8, align: 'center', valign: 'top' })
+      names.push({ id: t.id, x, w, need: 7.8 * (t.long ?? 0) })
     }
     x += w + gap
   })
-  return { formation: f, anchors, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
+  // A name stands in the middle below its tower. If it is too long for that, it starts where the
+  // tower starts, or it is left out: below the wrong tower it would be worse than missing.
+  const y = ground + 8
+  names.forEach((t, k) => {
+    const next = names[k + 1]
+    const middle = t.x + t.w / 2
+    if (t.need <= t.w + gap) anchors.push({ id: t.id, x: middle, y, align: 'center', valign: 'top' })
+    else if (!next) anchors.push({ id: t.id, x: t.x + t.w, y, align: 'right', valign: 'top' })
+    else if (t.w > 14 && t.x + t.need + 5 < (next.need <= next.w + gap ? next.x + (next.w - next.need) / 2 : next.x)) anchors.push({ id: t.id, x: t.x, y, align: 'left', valign: 'top' })
+  })
+  return { formation: f, anchors, areas, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
 }
 
 /** The crowd writes a few words. `inside` says whether a point of the text field is ink. */
@@ -483,7 +516,8 @@ export interface Bar {
  */
 export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number } = {}): Picture {
   const f = leave(items, room)
-  const sorted = sortInto(items.n, bars.length, groupOf, inkOf)
+  // The pale ones lie at the bottom, where all bars start at the same height.
+  const sorted = sortInto(items.n, bars.length, groupOf, (i) => (inkOf(i) === INK.pale ? 0 : inkOf(i)))
   const anchors: Anchor[] = []
   const upright = o.upright && bars.length > 0
   if (upright) {
@@ -493,9 +527,11 @@ export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: nu
     const w = (room.w - gap * (bars.length - 1)) / bars.length
     const h = room.h - foot - head
     const shapes: Picture['shapes'] = []
+    const areas: Picture['areas'] = []
     bars.forEach((b, k) => {
       const tall = Math.max(1, b.length * h)
       const r = { x: room.x + k * (w + gap), y: room.y + head + h - tall, w, h: tall }
+      areas.push({ id: b.id, x: r.x - gap / 2, y: room.y, w: w + gap, h: room.h })
       stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'up', 4.5)
       if (o.tint) shapes.push({ ...r, ink: o.tint })
       anchors.push({ id: `${b.id}:value`, x: r.x + w / 2, y: r.y - 6, align: 'center', valign: 'bottom', max: w + gap })
@@ -510,13 +546,14 @@ export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: nu
       anchors.push({ id: 'over', x: (x1 + x2) / 2, y: y - 4, align: 'center', valign: 'bottom' })
     }
     if (o.axis) anchors.push({ id: 'axis', x: room.x, y: room.y + head + h + 29, align: 'left', valign: 'top', max: room.w })
-    return { formation: f, anchors, shapes, rules, narrow: w + gap < 84 }
+    return { formation: f, anchors, shapes, rules, areas, narrow: w + gap < 84 }
   }
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)
   const tail = room.phone ? 0 : 150
   const row = Math.min(room.phone ? 62 : 74, room.h / Math.max(1, bars.length))
   const thick = room.phone ? row - 34 : Math.min(40, row - 12)
   const top = room.y + Math.max(0, (room.h - row * bars.length) / (room.phone ? 8 : 3))
+  const areas = bars.map((b, k) => ({ id: b.id, x: room.x, y: top + k * row, w: room.w, h: row }))
   bars.forEach((b, k) => {
     const y = top + k * row + (room.phone ? 24 : (row - thick) / 2)
     const long = Math.max(2, b.length * (room.w - label - tail))
@@ -530,7 +567,7 @@ export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: nu
       anchors.push({ id: `${b.id}:value`, x: r.x + long + 14, y: y + thick / 2, align: 'left', valign: 'middle', max: tail })
     }
   })
-  return { formation: f, anchors }
+  return { formation: f, anchors, areas }
 }
 
 /** One dot per item at the day it took; `marks` are days to point out, such as the median. */

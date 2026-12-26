@@ -7,7 +7,7 @@ const SCREENS = {
   opening: { en: ['', /one in five/], de: ['', /jeder fünfte/] },
   where: { en: ['#where', /has an address/], de: ['#where', /hat eine Adresse/] },
   why: { en: ['#why', /The longer/], de: ['#why', /Je länger/] },
-  plan: { en: ['#plan', /10,054/], de: ['#plan', /10\.054/] },
+  plan: { en: ['#plan', /10,053/], de: ['#plan', /10\.053/] },
   author: { en: ['#author', /built by one person/], de: ['#author', /gebaut von einer Person/] },
   ranking: { en: ['Which vendors cause the most trouble?', /Vendor 0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /Lieferant 0197 hat/] },
   time: { en: ['How long does it take from order to payment?', /77 days/], de: ['Wie lange dauert es von der Bestellung bis zur Zahlung?', /77 Tage/] },
@@ -39,7 +39,7 @@ for (const lang of ['en', 'de'] as const)
       test('a number and what is behind it', async ({ page }) => {
         await open(page, `/?lang=${lang}#where`)
         await page.locator('.text .num').first().click()
-        await expect(page.locator('dialog tbody tr').first()).toBeVisible()
+        await expect(page.locator('dialog .rows details').first()).toBeVisible()
         await fits(page)
         await noBarriers(page)
       })

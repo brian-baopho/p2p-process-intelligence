@@ -16,8 +16,8 @@ const OLD: [string, RegExp][] = [
   ['/#controls', /Packaging|Trading/],
   ['/#controls?issue=sod', /./],
   ['/?lang=de#controls?issue=paid_before_gr&flow=3-way%2C+invoice+after+GR', /./],
-  ['/#plan', /10,054/],
-  ['/index.html?lang=de#plan', /10\.054/],
+  ['/#plan', /10,053/],
+  ['/index.html?lang=de#plan', /10\.053/],
   ['/old/address?lang=de#vendors', /Lieferant 0197/],
 ]
 for (const [address, says] of OLD)

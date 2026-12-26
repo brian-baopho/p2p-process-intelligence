@@ -61,7 +61,7 @@ function readable(text: Rich, lang: Lang): Rich {
 function glue(text: Rich): { x: Rich[number]; before?: string; after?: string }[] {
   const out = text.map((x): { x: Rich[number]; before?: string; after?: string } => ({ x }))
   out.forEach((o, k) => {
-    if (typeof o.x === 'string' || !o.x.query) return
+    if (typeof o.x === 'string' || !(o.x.query || o.x.fixes)) return
     const [last, next] = [out[k - 1], out[k + 1]]
     if (last && typeof last.x === 'string') {
       const m = last.x.match(/[^\s]{1,3}$/)
@@ -80,10 +80,10 @@ export function RichText({ text, ask }: { text: Rich; ask?: string }) {
   const store = useStore()
   return glue(readable(text, useSpeech())).map(({ x, before, after }, k) => {
     const words = typeof x === 'string' ? x : x.text
-    if (typeof x !== 'string' && x.query) {
-      const { query } = x
+    if (typeof x !== 'string' && (x.query || x.fixes)) {
+      const { query, fixes } = x
       const button = (
-        <button key={k} type="button" className="num" aria-haspopup="dialog" onClick={() => store.open({ kind: 'number', text: words, query })}>
+        <button key={k} type="button" className="num" aria-haspopup="dialog" onClick={() => store.open(query ? { kind: 'number', text: words, query } : { kind: 'recount', text: words, fixes: fixes! })}>
           {words}
         </button>
       )

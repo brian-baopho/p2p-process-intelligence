@@ -1,4 +1,4 @@
-import { STILL, walk, type Line } from './walk.ts'
+import { BACK_INK, STILL, walk, type Line } from './walk.ts'
 
 /** Where every item stands or walks, and how it looks there. */
 export interface Formation {
@@ -13,12 +13,14 @@ export interface Formation {
   line: Line
   /** True when some items walk, so the picture never stands completely still. */
   walks: boolean
+  /** True when some items are back in line; they are drawn once more, on top of the others. */
+  over?: boolean
 }
 
 export const NO_LINE: Line = { at: [0, 0, 0, 0], across: 0, thick: 0, unit: 0, wide: 1 }
 
 /** Ink numbers: 0 calm, 1-15 the mix of the four checks, then a few more for other answers. */
-export const INK = { calm: 0, strong: 16, soft: 17, faint: 18, mark: 19 } as const
+export const INK = { calm: 0, strong: 16, soft: 17, faint: 18, mark: 19, back: BACK_INK, pale: 21 } as const
 
 export const makeFormation = (n: number, line: Line = NO_LINE): Formation => ({
   n,

@@ -27,8 +27,8 @@ export const TABS: Record<SceneId, [string, string]> = {
   author: ['Who made this', 'Wer das gemacht hat'],
 }
 
-/** The same where a phone has room for one word. */
-export const SHORT: Record<SceneId, [string, string]> = { ...TABS, author: ['Who', 'Wer'] }
+/** The button that leads to the next scene asks the question that comes next. */
+export const ONWARD: Record<SceneId, [string, string]> = { line: ['What happens?', 'Was passiert?'], where: ['Where?', 'Wo?'], why: ['Why?', 'Warum?'], fix: ['What to do?', 'Was tun?'], author: ['Built by?', 'Von wem?'] }
 
 /** Totals of the public data for the very first paint, before any data has arrived. */
 export const FIRST = { items: 251_646, problems: 51_696 }
@@ -51,7 +51,7 @@ export function opening(lang: Lang, n: number, problems: number, file?: string, 
           : `In Wirklichkeit tanzen ${f.pct(problems / n, 0)} aus der Reihe.`,
       key: file
         ? `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen aus ${file}.${problems ? ' Die Farbe zeigt, was schiefging.' : ''}`
-        : `Jeder Punkt ist eine von ${f.int(n)} Positionen, die ein Farbenhersteller bestellt hat. Die Farbe zeigt, was dabei schiefging.`,
+        : `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen eines Farbenherstellers. Die Farbe zeigt, was dabei schiefging.`,
     }
   return {
     plan: 'On paper, every purchase runs in a straight line.',

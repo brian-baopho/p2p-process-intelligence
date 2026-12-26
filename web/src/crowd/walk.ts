@@ -2,8 +2,9 @@
 // straight on. Every problem has a way of its own, so that no colour covers another one:
 //   a change after ordering    a loop above the line, between order and goods
 //   a payment before the goods a jump high above everything, from the order to the payment
-//   one person instead of two  a flat bridge below the line, past the step a second person missed
+//   one person for two jobs    a flat bridge below the line, past the step a second person missed
 //   an invoice that came first a deep arc below the line, back from the invoice to the order
+// An item that a change of rules has put right walks in the middle of the line, in a colour of its own.
 //
 // The same movement exists twice: as GLSL for the graphics card, and in TypeScript for finding
 // the dot under a finger and for machines without a graphics card.
@@ -35,8 +36,11 @@ export const FLAT = [0.3, 0.65] as const
 
 export const STILL = 0
 export const WALKS = 0x80
+/** Set for items that are back in line. */
+export const BACK = 0x40
+export const BACK_INK = 20
 
-/** Bits of the `kind` byte: 0-3 the checks, 4-5 the duties rule minus one, 7 walks. */
+/** Bits of the `kind` byte: 0-3 the checks, 4-5 the duties rule minus one, 6 back in line, 7 walks. */
 export const kindOf = (bits: number, rules: number) => {
   let rule = 0
   while (rule < 3 && rules && !((rules >> rule) & 1)) rule++
@@ -96,6 +100,7 @@ vec4 walk(vec4 p, int kind, Line L, float time) {
       along = L.at.x + s * len;
     }
   }
+  if (why == 0. && (kind & ${BACK}) != 0) { off = 1.; why = ${BACK_INK}.; }
   return vec4(along, L.across + across, off, why);
 }
 `
@@ -172,5 +177,9 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
     } else s -= BRIDGE
   }
   along = x0 + s * len
+  if (!why && kind & BACK) {
+    off = 1
+    why = BACK_INK
+  }
   return done()
 }

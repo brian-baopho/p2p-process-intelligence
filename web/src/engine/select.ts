@@ -18,6 +18,8 @@ export type Condition =
   | { ordered: [string, string] }
   /** So many days between two dates, lower bound included, upper bound not. */
   | { took: SpanId; days: [number, number] }
+  /** First corrected while the goods were still on their way, or only after they had come. */
+  | { corrected: 'before' | 'after' }
 
 export type Filter = Condition[]
 
@@ -47,12 +49,32 @@ export function pathsWith(items: Items, activity: string): Uint8Array {
   return out
 }
 
+export const GOODS_IN = 'Record Goods Receipt'
+
+/** Per path: 1 = the first correction came before the goods, 2 = after them, 0 = one of the two is missing. */
+export function firstCorrection(items: Items): Uint8Array {
+  const p = items.paths
+  if (!p) throw new Error('Paths are not loaded')
+  const goods = p.activities.findIndex((a) => a.name === GOODS_IN)
+  const out = new Uint8Array(p.from.length - 1)
+  for (let v = 0; v < out.length; v++) {
+    let fixed = -1
+    let came = -1
+    for (let k = p.from[v]; k < p.from[v + 1]; k++) {
+      if (came < 0 && p.steps[k] === goods) came = k
+      if (fixed < 0 && p.activities[p.steps[k]].changes) fixed = k
+    }
+    if (fixed >= 0 && came >= 0) out[v] = fixed < came ? 1 : 2
+  }
+  return out
+}
+
 /** What must be loaded before a filter can be counted. */
 export function needs(filter: Filter): Set<'times' | 'paths'> {
   const out = new Set<'times' | 'paths'>()
   for (const c of filter) {
     if ('ordered' in c || 'took' in c) out.add('times')
-    if ('step' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
+    if ('step' in c || 'corrected' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
   }
   return out
 }
@@ -85,6 +107,11 @@ export function select(items: Items, filter: Filter, from?: Uint8Array): Uint8Ar
       const of = items.paths!.of
       const want = c.not ? 0 : 1
       for (let i = 0; i < n; i++) if (yes[of[i]] !== want) out[i] = 0
+    } else if ('corrected' in c) {
+      const when = firstCorrection(items)
+      const of = items.paths!.of
+      const want = c.corrected === 'before' ? 1 : 2
+      for (let i = 0; i < n; i++) if (when[of[i]] !== want) out[i] = 0
     } else if ('ordered' in c) {
       const po = times(items).po
       const [a, b] = c.ordered.map(parseMonth)

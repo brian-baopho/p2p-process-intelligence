@@ -44,6 +44,14 @@
   "value": 949
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 23926
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 2521
+ },
+ {
   "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.20543143940297084
  },
@@ -98,6 +106,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
   "value": 949
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 23926
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 1
  },
  {
   "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -156,6 +172,14 @@
   "value": 949
  },
  {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 1
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 1
+ },
+ {
   "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.01526051242262216
  },
@@ -210,6 +234,14 @@
  {
   "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
   "value": 0.056971281596580624
+ },
+ {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and expects_invoice",
+  "value": 0.006209831509466736
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and expects_invoice\n  and invoice_before_po",
+  "value": 117
  },
  {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -268,6 +300,14 @@
   "value": 1
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and has_sod_conflict",
+  "value": 2626
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 2521
+ },
+ {
   "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
   "value": 0.00357357193518468
  },
@@ -321,6 +361,14 @@
  },
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 18993
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
   "value": 0
  },
  {
@@ -380,6 +428,14 @@
   "value": 341
  },
  {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and is_completed",
+  "value": 0
+ },
+ {
   "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.7741705601565267
  },
@@ -434,6 +490,14 @@
  {
   "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
   "value": 0.7488976240623948
+ },
+ {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and expects_invoice",
+  "value": 0.8247785304846275
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and expects_invoice\n  and is_completed",
+  "value": 2103
  },
  {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -492,6 +556,14 @@
   "value": 0.6406743940990516
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 4035
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and expects_invoice",
+  "value": 2460
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.2354310388449407
  },
@@ -546,6 +618,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
   "value": 185
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and expects_invoice",
+  "value": 23028
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 0.4623407474123353
  },
  {
   "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -604,6 +684,14 @@
   "value": 949
  },
  {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 0.06339109295893257
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 0.09996033320111067
+ },
+ {
   "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.015855606685582127
  },
@@ -660,6 +748,14 @@
   "value": 0.6313015424961917
  },
  {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))",
+  "value": 0.10975507815765276
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7\n  and has_rework and has_sod_conflict",
+  "value": 636
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.10518347202021888
  },
@@ -714,6 +810,14 @@
  {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')",
   "value": 0.19494204425711276
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         < min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 21044
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         > min(event_seq) filter (where activity = 'Record Goods Receipt'))\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 0 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 7",
+  "value": 2521
  },
  {
   "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",
