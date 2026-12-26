@@ -1,50 +1,33 @@
-// The app tells its story on its own: it shows a scene, types the next question into the
-// question field as a visitor would, and sends it. The first touch, key or scroll stops it for good.
+// The app tells its story on its own, scene by scene, slowly enough to be read. The first touch,
+// key or scroll stops it for good; from then on the visitor turns the pages.
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { plain, type Rich } from '../text/rich.ts'
 import { useApp, useStore, type Told } from './store.ts'
 
-const TYPING = 36
-const PAUSE = 520
-
-/** Long enough to read the text once without hurry. */
+/** Long enough to look at the picture and to read the text once without hurry. */
 export function readingTime(told: Told): number {
   const text = told.parts.flatMap((a) => [a.headline, ...a.body] as Rich[]).map(plain).join(' ')
   const switches = told.parts.reduce((n, a) => n + (a.fixes?.length ?? 0), 0)
-  return Math.min(13_000, Math.max(6_500, 2_200 + 235 * text.split(/\s+/).length + 1_900 * switches))
+  return Math.min(22_000, Math.max(8_000, 3_600 + 250 * text.split(/\s+/).length + 3_600 * switches))
 }
 
-/** What is being typed right now, and how long the current scene lasts. */
-export function useStory(told: Told | null): { typed: string; ms: number } {
+/** Turns the page when the time of the current scene is over. Returns that time in milliseconds. */
+export function useStory(told: Told | null): number {
   const store = useStore()
-  const { playing, show, have, lang } = useApp()
-  const [typed, setTyped] = useState('')
+  const { playing, show, have } = useApp()
   const id = show.kind === 'scene' ? show.id : null
   const order = store.scenes()
   const next = id ? order[order.indexOf(id) + 1] : undefined
-  const question = next && store.told({ kind: 'scene', id: next })?.question
-  const hold = told ? readingTime(told) : 0
+  /** The next scene may still be loading; `have` starts this again when it is there. */
+  const ready = !!next && !!store.told({ kind: 'scene', id: next })
+  const ms = told ? readingTime(told) : 0
 
   useEffect(() => {
-    if (!playing || !told || !id) return
-    let timer = 0
-    if (!next) {
-      timer = window.setTimeout(() => store.set({ playing: false }), hold)
-      return () => clearTimeout(timer)
-    }
-    // The next scene is still loading; `have` starts this again when it is there.
-    if (!question) return
-    const type = (k: number) => {
-      setTyped(question.slice(0, k))
-      timer = window.setTimeout(() => (k < question.length ? type(k + 1) : (setTyped(''), store.go(next, 'replace'))), k < question.length ? TYPING : PAUSE)
-    }
-    timer = window.setTimeout(() => type(1), hold)
-    return () => {
-      clearTimeout(timer)
-      setTyped('')
-    }
-  }, [playing, id, question, hold, lang, have]) // eslint-disable-line
+    if (!playing || !id || !ms || (next && !ready)) return
+    const timer = window.setTimeout(() => (next ? store.go(next, 'replace') : store.set({ playing: false })), ms)
+    return () => clearTimeout(timer)
+  }, [playing, id, ms, next, ready, have]) // eslint-disable-line
 
   // A visitor who does anything takes over.
   useEffect(() => {
@@ -61,5 +44,5 @@ export function useStory(told: Told | null): { typed: string; ms: number } {
     }
   }, [playing, store])
 
-  return { typed: playing ? typed : '', ms: hold + (question ? question.length * TYPING + PAUSE : 0) }
+  return ms
 }

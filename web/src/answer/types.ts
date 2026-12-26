@@ -24,7 +24,6 @@ export interface Label {
   big?: boolean
   /** What fits where there is little room, such as under nine bars on a phone. */
   tiny?: Rich
-  tinySmall?: Rich
   text: Rich
   /** A second, quieter line. */
   small?: Rich
@@ -71,6 +70,8 @@ export interface Answer {
   next: string[]
   /** Fixes shown as switches. */
   fixes?: Fix[]
+  /** The headline follows the switches from the start, not only once a visitor moves one. */
+  live?: true
   /** Shows how to reach the author, or how to open a file. */
   extra?: 'author' | 'file'
 }

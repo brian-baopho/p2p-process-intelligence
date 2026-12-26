@@ -39,7 +39,7 @@ for (const [name, lang, says] of [
     await expect(page.locator('main')).toContainText(says)
     await expect(page.locator('main')).not.toContainText('251.646')
     await ask(page, lang === 'de' ? 'Welche Lieferanten machen die meisten Probleme?' : 'Which vendors cause the most trouble?')
-    await expect(headline(page)).toContainText('vendorID_')
+    await expect(headline(page)).toContainText(/(?:Vendor|Lieferant) \d{4}/)
     // An open question would go to the language model, but never while a file is open.
     await ask(page, lang === 'de' ? 'Würden Sie diesem Prozess vertrauen?' : 'Would you trust this process?')
     await expect(page.locator('.may')).toHaveCount(0)

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { lettersText } from '../answer/letters.ts'
 import type { Answer as Said, Ctx, PictureSpec } from '../answer/types.ts'
 import type { Lang } from '../text/format.ts'
+import { named } from '../text/names.ts'
 import type { Rich } from '../text/rich.ts'
 import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
@@ -14,7 +15,7 @@ import { WhatIf } from './WhatIf.tsx'
 
 export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[]; lang: Lang; ready?: boolean }) {
   const [copied, setCopied] = useState(false)
-  const text = lettersText(paragraphs)
+  const text = named(lettersText(paragraphs), lang)
   const subject = text.match(/^(?:Subject|Betreff): (.+)\n\n/)
   const mail = `mailto:?subject=${encodeURIComponent(subject?.[1] ?? '')}&body=${encodeURIComponent(subject ? text.slice(subject[0].length) : text)}`
   return (
@@ -68,12 +69,15 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
   const Heading = title
   return (
     <section className="part" ref={box}>
-      {Heading && (
-        <Heading>
-          <RichText text={a.headline} />
-        </Heading>
+      {a.fixes ? (
+        <WhatIf c={c} fixes={a.fixes} title={Heading ?? 'h2'} headline={a.live ? undefined : a.headline} tour={tour} still={still} onPicture={show} />
+      ) : (
+        Heading && (
+          <Heading>
+            <RichText text={a.headline} />
+          </Heading>
+        )
       )}
-      {a.fixes && <WhatIf c={c} fixes={a.fixes} tour={tour} still={still} onPicture={show} />}
       {a.body.length > 0 && (
         <div className="body">
           {a.body.map((p, k) => (
@@ -113,7 +117,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
                 <tr>
                   {a.table.head.map((h, k) => (
                     <th key={k} scope="col">
-                      {h}
+                      {named(h, lang)}
                     </th>
                   ))}
                 </tr>

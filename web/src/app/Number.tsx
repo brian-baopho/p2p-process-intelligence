@@ -1,11 +1,14 @@
-// Where a number comes from: its meaning, the count behind it, the SQL and the DAX, and a few of
-// the real rows. The SQL is run against the database in the tests and returns the same number.
+// Where a number comes from: first in words, then a few of the real items behind it, and for those
+// who want to know exactly the SQL, the DAX and the SAP fields. The SQL is run against the database
+// in the tests and returns the same number.
 
 import { useEffect, useMemo, useState } from 'react'
 import { sample, trace } from '../answer/trace.ts'
-import { itemName, NEVER } from '../data/items.ts'
+import { dateOf } from '../answer/facts.ts'
+import { itemParts, NEVER } from '../data/items.ts'
 import { rowsOf, type Query } from '../engine/query.ts'
 import { toDax, toSql } from '../engine/sql.ts'
+import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { Sheet } from './Sheet.tsx'
 import { useApp, useStore } from './store.ts'
@@ -33,6 +36,9 @@ export function Code({ text, label }: { text: string; label: string }) {
   )
 }
 
+/** Whoever has opened the query once sees it at the next number, too. */
+let curious = false
+
 export function NumberSheet({ text, query }: { text: string; query: Query }) {
   const store = useStore()
   const { lang, have, data } = useApp()
@@ -46,14 +52,50 @@ export function NumberSheet({ text, query }: { text: string; query: Query }) {
   const rows = useMemo(() => (have.has('steps') ? sample(mask, 6, seed) : []), [mask, seed, have])
   const day = (i: number, m: 'po' | 'goods' | 'booked' | 'paid') => {
     const v = items.times?.[m][i] ?? NEVER
-    return v === NEVER ? '' : new Date(items.epoch + v * 60_000).toISOString().slice(0, 10)
+    return v === NEVER ? '' : c.f.dateShort(dateOf(items, Math.floor(v / 1440)))
   }
   const own = data?.items.source === 'file'
   return (
     <Sheet title={<span className="big">{text}</span>}>
-      <p className="lead">{t.title}</p>
-      <h3>{ui('meaning', lang)}</h3>
+      <p className="lead">{named(t.says, lang)}</p>
       <p>{t.means}</p>
+      <h3>{ui('rows', lang)}</h3>
+      <div className="scroll" tabIndex={0} role="region" aria-label={ui('rows', lang)}>
+        <table>
+          <thead>
+            <tr>
+              {(de ? ['Bestellung und Position', 'Lieferant', 'Bestellt', 'Geliefert', 'Rechnung gebucht', 'Bezahlt'] : ['Order and item', 'Vendor', 'Ordered', 'Delivered', 'Invoice booked', 'Paid']).map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((i) => {
+              const { order, no } = itemParts(items, i)
+              return (
+                <tr key={i}>
+                  <th scope="row">
+                    {order}
+                    {no && ` / ${no}`}
+                  </th>
+                  <td>{items.dims.vendor.names[items.dims.vendor.of[i]].replace('vendorID_', '')}</td>
+                  <td>{day(i, 'po')}</td>
+                  <td>{day(i, 'goods')}</td>
+                  <td>{day(i, 'booked')}</td>
+                  <td>{day(i, 'paid')}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 0 && (
+        <button type="button" className="plain" onClick={() => setSeed(seed + 1)}>
+          {ui('moreRows', lang)}
+        </button>
+      )}
       <h3>{ui('how', lang)}</h3>
       {t.count && (
         <p>
@@ -61,19 +103,22 @@ export function NumberSheet({ text, query }: { text: string; query: Query }) {
           {query.stat === 'share' && <> = {text}</>}
         </p>
       )}
-      <Code label="SQL" text={toSql(query)} />
-      <p className="note">
-        {own
-          ? de
-            ? 'So hieße die Abfrage in einer Datenbank. Bei Ihrer Datei zählt der Browser nach derselben Regel.'
-            : 'This is the query for a database. For your file, the browser counts by the same rule.'
-          : de
-            ? 'Automatische Tests führen solche Abfragen in DuckDB aus und vergleichen sie mit den Zahlen der App.'
-            : 'Automated tests run queries like this one in DuckDB and compare them with the numbers in the app.'}{' '}
-        <a href={t.source.url}>{de ? 'Definition im Repository' : 'Definition in the repository'}</a>
-      </p>
+      <details open={curious} onToggle={(e) => (curious = e.currentTarget.open)}>
+        <summary>{ui('sql', lang)}</summary>
+        <Code label="SQL" text={toSql(query)} />
+        <p className="note">
+          {own
+            ? de
+              ? 'So hieße die Abfrage in einer Datenbank. Bei Ihrer Datei zählt der Browser nach derselben Regel.'
+              : 'This is the query for a database. For your file, the browser counts by the same rule.'
+            : de
+              ? 'Automatische Tests führen solche Abfragen in DuckDB aus und vergleichen sie mit den Zahlen der App.'
+              : 'Automated tests run queries like this one in DuckDB and compare them with the numbers in the app.'}{' '}
+          <a href={t.source.url}>{de ? 'Definition im Repository' : 'Definition in the repository'}</a>
+        </p>
+      </details>
       <details>
-        <summary>{de ? 'Dieselbe Zahl in Power BI (DAX)' : 'The same number in Power BI (DAX)'}</summary>
+        <summary>{ui('dax', lang)}</summary>
         <Code label="DAX" text={toDax(query)} />
       </details>
       <details>
@@ -88,37 +133,6 @@ export function NumberSheet({ text, query }: { text: string; query: Query }) {
         </dl>
         {!own && <p className="note">{de ? 'Die Quelle der Daten nennt kein System. In SAP stünden dieselben Angaben hier.' : 'The source of the data names no system. In SAP, the same facts would be found here.'}</p>}
       </details>
-      <h3>{ui('rows', lang)}</h3>
-      <div className="scroll" tabIndex={0} role="region" aria-label={ui('rows', lang)}>
-        <table>
-          <thead>
-            <tr>
-              {(de ? ['Position', 'Lieferant', 'Bestellt', 'Ware da', 'Rechnung', 'Bezahlt'] : ['Item', 'Vendor', 'Ordered', 'Goods in', 'Invoiced', 'Paid']).map((h) => (
-                <th key={h} scope="col">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((i) => (
-              <tr key={i}>
-                <th scope="row">{itemName(items, i)}</th>
-                <td>{items.dims.vendor.names[items.dims.vendor.of[i]]}</td>
-                <td>{day(i, 'po')}</td>
-                <td>{day(i, 'goods')}</td>
-                <td>{day(i, 'booked')}</td>
-                <td>{day(i, 'paid')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > 0 && (
-        <button type="button" className="plain" onClick={() => setSeed(seed + 1)}>
-          {ui('moreRows', lang)}
-        </button>
-      )}
     </Sheet>
   )
 }

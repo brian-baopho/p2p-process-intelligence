@@ -16,7 +16,7 @@ import { asks, askSlow } from './questions.ts'
 import { cap, measureWords, say, SPAN_WORDS, type Pair } from './words.ts'
 
 export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: string; day: number; text: Rich; small?: Rich }[], last: number): PictureSpec {
-  const { items, sketch, f, lang } = c
+  const { items, f, lang } = c
   const de = lang === 'de'
   const labels: PictureSpec['labels'] = {}
   for (const m of marks) labels[m.id] = { text: m.text, small: m.small }
@@ -24,7 +24,7 @@ export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: stri
   const d = days(items, id)
   const mask = maskOf(c, where)
   return {
-    build: (room) => daysScene(items, sketch, room, d, mask, last, byProblem(items), marks),
+    build: (room) => daysScene(items, room, d, mask, last, byProblem(items), marks),
     labels,
     legend: legendOf(c, (i) => (!mask || mask[i] > 0) && d[i] >= 0 && d[i] < last),
     alt: de

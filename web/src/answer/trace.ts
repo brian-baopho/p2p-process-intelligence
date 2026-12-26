@@ -4,9 +4,12 @@
 import { isPercentile, isShare, isSpan, partOf, run, type Measure, type Query } from '../engine/query.ts'
 import { AUTHOR } from '../author.ts'
 
-import { inScope } from './phrases.ts'
+import { plain } from '../text/rich.ts'
+import { count as counted } from './counts.ts'
+import { tagen } from './kit.ts'
+import { itemsPhrase } from './phrases.ts'
 import type { Ctx } from './types.ts'
-import { cap, measureWords, say, type Pair } from './words.ts'
+import { measureWords, say, SPAN_WORDS, type Pair } from './words.ts'
 
 type Kind = 'items' | 'changed' | 'early' | 'duties' | 'prepaid' | 'clean' | 'paid' | 'blocked' | 'problem' | 'order_goods' | 'booking' | 'payment'
 
@@ -59,8 +62,30 @@ const SAP: Record<Kind, [string, Pair][]> = {
 
 const FILE: Partial<Record<Kind, string>> = { duties: 'dbt/models/intermediate/int_sod_conflicts.sql', changed: 'dbt/seeds/activity_catalog.csv' }
 
+/** What a number says, as a full sentence with the number in it. */
+function sentence(c: Ctx, q: Query): string {
+  const { lang, f } = c
+  const de = lang === 'de'
+  const { measure: m, stat, where = [] } = q
+  if (isSpan(m)) {
+    const items = itemsPhrase(where, lang, { dative: true })
+    const days = f.days(run(c.items, q))
+    const from = say(SPAN_WORDS[m].from, lang)
+    if (stat === 'median') return de ? `Die Hälfte der ${items} brauchte ${from} länger als ${days}, die andere Hälfte nicht.` : `Half of the ${items} took longer than ${days} ${from}, the other half did not.`
+    if (stat === 'sd') return de ? `Die Zeiten ${from} streuen mit einer Standardabweichung von ${tagen(days)} um den Durchschnitt.` : `The times ${from} spread around the average with a standard deviation of ${days}.`
+    if (isPercentile(stat)) return de ? `${f.pct(partOf(stat), 0)} der ${items} brauchten ${from} höchstens ${days}.` : `${f.pct(partOf(stat), 0)} of the ${items} took ${days} or less ${from}.`
+    return de ? `Im Durchschnitt brauchten die ${items} ${days} ${from}.` : `On average, the ${items} took ${days} ${from}.`
+  }
+  if (stat === 'value') {
+    const part = f.pct(run(c.items, q))
+    const cases = say(measureWords(m).cases, lang)
+    return de ? `${part} des Bestellwerts entfallen auf ${cases}.` : `${part} of the order value belongs to ${cases}.`
+  }
+  return plain(counted(c, { kind: 'count', measure: m, stat, where }).headline)
+}
+
 export interface Trace {
-  title: string
+  says: string
   means: string
   /** "43,185 of 251,646 items" */
   count?: string
@@ -72,7 +97,6 @@ export function trace(c: Ctx, q: Query): Trace {
   const { lang, f, items } = c
   const de = lang === 'de'
   const w = measureWords(q.measure)
-  const where = q.where ?? []
   const kind = kindOf(q.measure)
   const n = (stat: 'count' | 'base') => f.int(run(items, { ...q, stat }))
   let count: string | undefined
@@ -88,7 +112,7 @@ export function trace(c: Ctx, q: Query): Trace {
   }
   const path = FILE[kind] ?? 'dbt/models/marts/fct_items.sql'
   return {
-    title: where.length ? `${cap(say(w.title, lang))} ${inScope(where, lang)}` : cap(say(w.title, lang)),
+    says: sentence(c, q),
     means: say(w.means, lang),
     count,
     sap: SAP[kind].map(([table, what]) => [table, say(what, lang)]),

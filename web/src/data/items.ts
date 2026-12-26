@@ -61,6 +61,11 @@ export function itemName({ steps }: Items, i: number): string {
   const no = steps.no[i]
   return `${steps.orders[steps.order[i]]}${no === '' ? '' : `_${String(no).padStart(5, '0')}`}`
 }
+/** The two parts of that name as people write them: order 4507001369, item 10. */
+export function itemParts({ steps }: Items, i: number): { order: string; no: string } {
+  if (!steps) return { order: '', no: '' }
+  return { order: String(steps.orders[steps.order[i]]), no: String(steps.no[i]).replace(/^0+(?=.)/, '') }
+}
 
 /** Plain data only (typed arrays, lists, strings), so a worker can hand it over as it is. */
 export interface Items {

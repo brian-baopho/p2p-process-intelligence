@@ -9,6 +9,7 @@ import { cap, measureWords, say, type Pair } from '../answer/words.ts'
 import type { Filter } from '../engine/select.ts'
 import { SCENES, type SceneId } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
+import { named } from '../text/names.ts'
 
 export type Target =
   | { scene: SceneId; file?: boolean }
@@ -38,7 +39,7 @@ export function read(hash: string, lang: Lang): Target {
   if (name === 'about') return { scene: 'author' }
   const where = filterOf(q)
   const vendor = q.get('vendor')
-  const old = (question: string, ...steps: Step[]): Target => ({ question, plan: { steps } })
+  const old = (question: string, ...steps: Step[]): Target => ({ question: named(question, lang), plan: { steps } })
   const about = (f: Filter): Target => old(say([`How are things going ${inScope(f, lang)}?`, `Wie läuft es ${inScope(f, lang)}?`], lang), { kind: 'profile', where: f })
   if (name === 'vendors' && vendor) return about([...where, { by: 'vendor', is: [vendor] }])
   if (name === 'vendors') return where.length ? old(cap(`${askMost('problem', 'vendor', lang).replace(/\?$/, '')} ${inScope(where, lang)}?`), { kind: 'rank', by: 'vendor', measure: 'problem', stat: 'count', where }) : old(say(ASK.who as Pair, lang), { kind: 'rank', by: 'vendor', measure: 'problem', stat: 'count', where: [] })

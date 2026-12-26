@@ -15,7 +15,7 @@ export interface Formation {
   walks: boolean
 }
 
-export const NO_LINE: Line = { at: [0, 0, 0, 0], across: 0, thick: 0, unit: 0, vertical: false }
+export const NO_LINE: Line = { at: [0, 0, 0, 0], across: 0, thick: 0, unit: 0, wide: 1 }
 
 /** Ink numbers: 0 calm, 1-15 the mix of the four checks, then a few more for other answers. */
 export const INK = { calm: 0, strong: 16, soft: 17, faint: 18, mark: 19 } as const

@@ -1,9 +1,9 @@
 // Where the crowd stands for each kind of answer. Every picture places all items: the ones the
-// answer is about form it, the rest keep walking along a thin line underneath.
+// answer is about form it, the others step down behind the floor and fade.
 
 import { ANY_CHECK, NEVER, RULE_SHIFT, type Items, type Sketch } from '../data/items.ts'
 import { hash, INK, makeFormation, type Formation } from '../crowd/formation.ts'
-import { kindOf, WALKS, type Line } from '../crowd/walk.ts'
+import { DEEP, FLAT, JUMP, kindOf, LOOP_AT, WALKS, type Line } from '../crowd/walk.ts'
 import { DAY } from '../engine/spans.ts'
 
 export interface Rect {
@@ -16,7 +16,7 @@ export interface Rect {
 /** The room a picture has, in CSS pixels. */
 export interface Room extends Rect {
   phone: boolean
-  /** Where the thin line of everybody else runs. */
+  /** The height at which everybody else leaves the picture. */
   ground: number
   width: number
 }
@@ -38,6 +38,8 @@ export interface Anchor {
 export interface Picture {
   formation: Formation
   anchors: Anchor[]
+  /** The shapes of bars, tinted behind their dots, so that a few dots still make a bar. */
+  shapes?: (Rect & { ink: number })[]
   /** Straight hairlines: axes, medians. */
   rules?: Rule[]
   /** The columns are too narrow for the full names. */
@@ -107,27 +109,21 @@ function rhythm(items: Items, sketch: Sketch): Float32Array {
 }
 
 /** Height of a label with two lines, and of the big one a picture is about. */
-const LABEL = 44
+const LABEL = 50
 const ACCENT = 58
+/** What the ways out of the line need above and below it, in units, with a little air. */
+const ABOVE = JUMP[0] + JUMP[1]
+const BELOW = DEEP[0] + DEEP[1]
 
-export function lineIn(room: Room, vertical = room.phone): Line {
-  if (vertical) {
-    const across = room.x + room.w * 0.36
-    const unit = (room.x + room.w - across) / 4.35
-    // The loops reach up beyond the first step; the label above them should stay clear of the dots.
-    const reach = clamp(2.1 * unit - 0.2 * (room.h - 2 * LABEL), 0, 0.12 * room.h)
-    const top = room.y + LABEL + 2 + reach
-    const bottom = room.y + room.h - LABEL + 6
-    const at = [0, 1 / 3, 2 / 3, 1].map((k) => top + k * (bottom - top)) as Line['at']
-    return { at, across, thick: 13, unit, vertical: true }
-  }
-  // Loops need 4.1 units above the line, early invoices 2.25 below it, and both ends a label. In a
-  // narrow room the loops would reach over its left edge, so there everything gets smaller.
-  const full = (room.h - 2 * LABEL) / 6.35
-  const unit = Math.min(full, (0.2 * room.w + 40) / 2.3)
-  const across = room.y + LABEL + 4.1 * unit + (full - unit) * 3.2
+/** The style sheet puts the ghost of the line in the same place, see .ghost in app.css. */
+export function lineIn(room: Room): Line {
+  const free = room.h - 2 * LABEL
+  const unit = Math.min(free / (ABOVE + BELOW), room.w / 7.5)
+  const across = room.y + LABEL + ABOVE * unit + (free - (ABOVE + BELOW) * unit) / 2
   const at = [0, 1 / 3, 2 / 3, 1].map((k) => room.x + k * room.w) as Line['at']
-  return { at, across, thick: clamp(unit * 0.3, 12, 26), unit, vertical: false }
+  // The loops may reach a little over the beginning of the line, but not over the edge of the page.
+  const beside = room.w * LOOP_AT + Math.min(20, room.x - 4)
+  return { at, across, thick: clamp(unit * 0.3, 11, 26), unit, wide: clamp(beside / (2.2 * unit), 0.6, 1.2) }
 }
 
 /**
@@ -174,47 +170,33 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
     f.look[k + 2] = (now ? big : small) * 8
     f.look[k + 3] = now && !(now & dim) ? 70 : 255
   }
-  const { at, across, unit } = line
-  const steps = ['order', 'goods', 'invoice', 'payment']
-  const right = room.x + room.w
-  const tight = at[1] - at[0] < 64
-  // Beside a text the picture is narrower, and these two would touch.
-  const [changed, duties] = [at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 26, at[2] + 0.37 * (at[3] - at[2])]
-  const anchors: Anchor[] = line.vertical
-    ? [
-        ...steps.map((id, s): Anchor => ({ id, x: across - line.thick - 12, y: at[s], align: 'right', valign: 'middle' })),
-        { id: 'changed', x: right, y: room.y + LABEL - 6, align: 'right', valign: 'bottom', max: 170 },
-        { id: 'duties', x: across + line.thick + 1.7 * unit, y: (at[2] + at[3]) / 2, align: 'left', valign: 'middle', max: 110 },
-        tight
-          ? { id: 'early', x: room.x, y: at[3] + 13, align: 'left', valign: 'top', max: 132 }
-          : { id: 'early', x: room.x, y: (at[2] + at[3]) / 2, align: 'left', valign: 'middle', max: 100 },
-        { id: 'prepaid', x: room.x + room.w, y: at[3] + 8, align: 'right', valign: 'top', max: 160 },
-      ]
-    : [
-        ...steps.map((id, s): Anchor => ({ id, x: at[s], y: across + line.thick + 14, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
-        { id: 'changed', x: changed, y: across - 2.45 * unit, align: 'left', valign: 'middle', max: duties - changed < 240 ? 112 : 190 },
-        { id: 'duties', x: duties, y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: duties - changed < 270 ? 124 : 220 },
-        { id: 'early', x: (at[0] + at[2]) / 2, y: across + 2.25 * unit, align: 'center', valign: 'top', max: 260 },
-        { id: 'prepaid', x: (at[1] + at[2]) / 2 + 0.6 * unit, y: across - 4.05 * unit, align: 'left', valign: 'bottom', max: Math.min(220, right - (at[1] + at[2]) / 2 - 0.6 * unit) },
-      ]
+  const { at, across, unit, thick } = line
+  const { phone } = room
+  const along = (k: number) => at[0] + k * (at[3] - at[0])
+  const top = across - ABOVE * unit - 6
+  const anchors: Anchor[] = [
+    ...['order', 'goods', 'invoice', 'payment'].map((id, s): Anchor => ({ id, x: at[s], y: across + thick + 12, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
+    { id: 'fine', x: along(2 / 3), y: across - thick - 10, align: 'center', valign: 'bottom' },
+    { id: 'changed', x: along(LOOP_AT), y: top, align: 'center', valign: 'bottom', max: 200 },
+    phone
+      ? { id: 'prepaid', x: at[3], y: top, align: 'right', valign: 'bottom', max: 170 }
+      : { id: 'prepaid', x: along(0.55), y: top, align: 'left', valign: 'bottom', max: 260 },
+    { id: 'early', x: along(1 / 3), y: across + BELOW * unit + 8, align: 'center', valign: 'top', max: 260 },
+    { id: 'duties', x: along(5 / 6), y: across + Math.max((FLAT[0] + FLAT[1]) * unit + 8, thick + 40), align: 'center', valign: 'top', max: phone ? 112 : 220 },
+  ]
   return { formation: f, anchors }
 }
 
 // ---- Pictures of standing dots
 
-/** Everybody who has no part in the answer walks on, along a thin line at the bottom. */
-function startGround(items: Items, sketch: Sketch, room: Room): Formation {
-  const at = [room.x, room.x + room.w / 3, room.x + (2 * room.w) / 3, room.x + room.w] as Line['at']
-  const f = makeFormation(items.n, { at, across: room.ground, thick: room.phone ? 4 : 6, unit: 20, vertical: false })
-  f.walks = true
-  const phase = rhythm(items, sketch)
+/** Everybody who has no part in the answer steps down behind the floor and fades on the way. */
+function leave(items: Items, room: Room): Formation {
+  const f = makeFormation(items.n)
   for (let i = 0; i < items.n; i++) {
     const k = 4 * i
-    f.place[k] = phase[i]
-    f.place[k + 1] = 0.7 * noise(items.dims.vendor.of[i] + 1) + 0.45 * noise(i)
-    f.look[k] = WALKS
-    f.look[k + 2] = 8 * roomy(items.n)
-    f.look[k + 3] = 255
+    f.place[k] = room.x + hash(i + 31) * room.w
+    f.place[k + 1] = room.ground + 8 * hash(i + 13)
+    f.look[k + 2] = 8
   }
   return f
 }
@@ -266,7 +248,8 @@ function stand(f: Formation, index: Uint32Array, from: number, to: number, r: Re
   const per = Math.ceil(count / lines)
   const dx = fill === 'across' ? r.w / per : r.w / lines
   const dy = fill === 'across' ? r.h / lines : r.h / per
-  const size = clamp(Math.min(dx, dy) * 0.82, 0.55, most)
+  // Where the dots are too close to be told apart, they close up and show their full colour.
+  const size = clamp(Math.min(dx, dy) * clamp(1.5 - 0.2 * pitch, 0.82, 1.3), 0.55, most)
   // Close dots on a strict grid flicker into plaid on ordinary screens; a little disorder avoids it.
   const loose = clamp((5 - pitch) / 5, 0, 0.62)
   for (let j = 0; j < count; j++) {
@@ -335,71 +318,59 @@ const inset = (r: Rect, by: number): Rect => {
   return { x: r.x + m / 2, y: r.y + m / 2, w: r.w - m, h: r.h - m }
 }
 
-export interface Block {
+export interface Tower {
   id: string
-  /** Length of its label, which needs a second line when the block is narrow. */
-  letters: number
-  /** Vendor numbers of this block, biggest first, with their item counts. */
-  tiles: { key: number; n: number }[]
+  /** Numbers of the groups it is built of: one spend area, or all the small ones together. */
+  keys: number[]
 }
 
 /**
- * A map of the whole company: every block is a spend area, every tile in it a vendor, every dot
- * an item. Items out of line keep their colour, so trouble shows where it sits.
+ * Towers side by side: as wide as their part of all items, as high as the share of them that has a
+ * problem. So every dot has the same room everywhere, and a tower stands out because more goes
+ * wrong there, not because more is ordered there.
  */
-export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesOf: ArrayLike<number>, blocks: Block[], accent?: string): Picture {
-  const f = makeFormation(items.n)
-  const ink = (i: number) => oneInk(items.bits[i], i)
-  const vendors = tilesOf as Uint16Array
-  // Every pair of block and vendor is one slot.
-  const width = 1 + blocks.reduce((m, b) => b.tiles.reduce((x, t) => Math.max(x, t.key), m), 0)
-  const slot = new Int32Array(blocks.length * width).fill(-1)
-  const blockOf = new Map(blocks.map((b, k) => [+b.id, k]))
-  let slots = 0
-  blocks.forEach((b, k) => b.tiles.forEach((t) => (slot[k * width + t.key] = slots++)))
-  const sorted = sortInto(
-    items.n,
-    slots,
-    (i) => {
-      const k = blockOf.get(by[i])
-      return k === undefined ? -1 : slot[k * width + vendors[i]]
-    },
-    (i) => (items.bits[i] & ANY_CHECK ? 16 - ink(i) : 20),
-  )
-  const gap = room.phone ? 5 : 9
-  const strip = room.phone ? 17 : 24
-  const sizes = blocks.map((b) => b.tiles.reduce((s, t) => s + t.n, 0))
-  let boxes = tiles(sizes, room)
-  const at0 = blocks.findIndex((b) => b.id === accent)
-  if (room.phone && at0 >= 0) {
-    // On a phone the block in question would be tiny, so it stands on its own above all others.
-    const head = ACCENT + 2 * gap
-    const h = head + ((room.h - head) * sizes[at0]) / sizes.reduce((s, n) => s + n, 0)
-    const others = tiles(sizes.filter((_, k) => k !== at0), { ...room, y: room.y + h, h: room.h - h })
-    boxes = sizes.map((_, k) => (k === at0 ? { ...room, h } : others[k > at0 ? k - 1 : k]))
+export function towersScene(items: Items, room: Room, by: ArrayLike<number>, towers: Tower[], accent: string): Picture {
+  const f = leave(items, room)
+  const towerOf = new Map(towers.flatMap((t, k) => t.keys.map((key) => [key, k] as const)))
+  const base = new Uint32Array(towers.length)
+  const hit = new Uint32Array(towers.length)
+  const at = (i: number) => towerOf.get(by[i]) ?? -1
+  for (let i = 0; i < items.n; i++) {
+    const k = at(i)
+    if (k < 0) continue
+    base[k]++
+    if (items.bits[i] & ANY_CHECK) hit[k]++
   }
+  // From the ground up: corrected, one person instead of two, invoiced early, paid early.
+  const layer = [0, 0, 2, 0, 1, 0, 0, 0, 3]
+  const sorted = sortInto(items.n, towers.length, (i) => (items.bits[i] & ANY_CHECK ? at(i) : -1), (i) => layer[oneInk(items.bits[i], i)])
+  const gap = room.phone ? 3 : 8
+  const foot = 34
+  const all = base.reduce((a, b) => a + b, 0)
+  const wide = (room.w - gap * (towers.length - 1)) / Math.max(1, all)
+  const high = (room.h - ACCENT - 8 - foot) / Math.max(1e-9, ...towers.map((_, k) => hit[k] / Math.max(1, base[k])))
+  const ground = room.y + room.h - foot
   const anchors: Anchor[] = []
-  let at = 0
-  blocks.forEach((b, k) => {
-    const box = inset(boxes[k], gap)
-    const mine = b.id === accent
-    const lines = b.letters * (room.phone ? 7.4 : 8.2) > box.w ? 2 : 1
-    const high = mine ? ACCENT : strip + (lines - 1) * 19
-    const named = mine || (box.w > (room.phone ? 74 : 116) && box.h > high * 2.2)
-    const inner = named ? { ...box, y: box.y + high, h: box.h - high } : box
-    if (named) anchors.push({ id: b.id, x: box.x, y: box.y + high - (room.phone ? 3 : 5), align: 'left', valign: 'bottom', max: mine ? Math.max(box.w, 150) : box.w })
-    tiles(b.tiles.map((t) => t.n), inner).forEach((r) => {
-      stand(f, sorted.index, sorted.from[at], sorted.from[at + 1], inset(r, room.phone ? 0.8 : 1.6), ink, 'across', 5)
-      if (accent && !mine) for (let j = sorted.from[at]; j < sorted.from[at + 1]; j++) f.look[4 * sorted.index[j] + 3] = 92
-      at++
-    })
+  let x = room.x
+  towers.forEach((t, k) => {
+    const w = base[k] * wide
+    const h = (hit[k] / Math.max(1, base[k])) * high
+    stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], { x, y: ground - h, w, h }, (i) => oneInk(items.bits[i], i), 'up', 5)
+    const middle = x + w / 2
+    // The first tower can be narrow, but its name starts where the headline does.
+    if (t.id === accent) anchors.push({ id: t.id, x: k ? middle : x, y: ground - h - 8, align: k ? 'center' : 'left', valign: 'bottom', max: 240 })
+    else {
+      if (w > 34) anchors.push({ id: `${t.id}:value`, x: middle, y: ground - h - 6, align: 'center', valign: 'bottom' })
+      if (w > (room.phone ? 20 : 40)) anchors.push({ id: t.id, x: middle, y: ground + 8, align: 'center', valign: 'top' })
+    }
+    x += w + gap
   })
-  return { formation: f, anchors }
+  return { formation: f, anchors, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
 }
 
 /** The crowd writes a few words. `inside` says whether a point of the text field is ink. */
-export function wordScene(items: Items, sketch: Sketch, room: Room, word: { w: number; h: number; inside(x: number, y: number): boolean }): Picture {
-  const f = startGround(items, sketch, room)
+export function wordScene(items: Items, room: Room, word: { w: number; h: number; inside(x: number, y: number): boolean }): Picture {
+  const f = leave(items, room)
   const writers: number[] = []
   for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) writers.push(i)
   // In a fixed random order, so that every letter gets the same mix of colours.
@@ -435,8 +406,8 @@ export interface Half {
 }
 
 /** Two fields of the same size: a few big blocks against many small ones. */
-export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint8Array, by: ArrayLike<number>, halves: [Half, Half]): Picture {
-  const f = startGround(items, sketch, room)
+export function halvesScene(items: Items, room: Room, mask: Uint8Array, by: ArrayLike<number>, halves: [Half, Half]): Picture {
+  const f = leave(items, room)
   const ink = (i: number) => oneInk(items.bits[i], i)
   const place = new Map<number, number>()
   halves.forEach((h) => h.groups.forEach((g) => place.set(g, place.size)))
@@ -474,23 +445,23 @@ export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint
  * One field of items, `inside` 2 = counts, 1 = belongs to it but does not count, 0 = walks on.
  * The colour takes exactly its share of the width.
  */
-export function fieldScene(items: Items, sketch: Sketch, room: Room, inside: Uint8Array, inkOf: (i: number) => number): Picture {
-  const f = startGround(items, sketch, room)
+export function fieldScene(items: Items, room: Room, inside: Uint8Array, inkOf: (i: number) => number): Picture {
+  const f = leave(items, room)
   const sorted = sortInto(items.n, 2, (i) => (inside[i] === 2 ? 0 : inside[i] === 1 ? 1 : -1), (i) => (inside[i] === 2 ? inkOf(i) : 0))
   const hits = sorted.from[1]
   const all = sorted.from[2]
   const head = room.phone ? 52 : 60
   const free = { w: room.w, h: Math.min(room.h - head, room.w * 0.62) }
   // A handful of items gets big dots and a small field instead of a few lost points.
-  const pitch = Math.min(room.phone ? 13 : 17, Math.sqrt((free.w * free.h) / Math.max(1, all)))
+  const pitch = Math.min(room.phone ? 9 : 10, Math.sqrt((free.w * free.h) / Math.max(1, all)))
   const area = all * pitch * pitch
   const h = Math.min(free.h, Math.max(pitch, Math.sqrt(area * 0.42)))
   const w = Math.min(free.w, area / h)
   const gap = hits && all > hits ? Math.min(14, w * 0.03) : 0
   const cut = all ? (hits / all) * (w - gap) : 0
   const y = room.y + head
-  stand(f, sorted.index, 0, hits, { x: room.x, y, w: Math.max(cut, hits ? pitch : 0), h }, inkOf, 'across', 12)
-  stand(f, sorted.index, hits, all, { x: room.x + cut + gap, y, w: w - gap - cut, h }, () => INK.calm, 'across', 12)
+  stand(f, sorted.index, 0, hits, { x: room.x, y, w: Math.max(cut, hits ? pitch : 0), h }, inkOf, 'across', 8)
+  stand(f, sorted.index, hits, all, { x: room.x + cut + gap, y, w: w - gap - cut, h }, () => INK.calm, 'across', 8)
   const wide = room.phone ? 150 : 210
   const anchors: Anchor[] = [{ id: 'hit', x: room.x, y: y - 10, align: 'left', valign: 'bottom', max: wide }]
   if (all > hits) anchors.push({ id: 'rest', x: Math.max(room.x + cut + gap, room.x + wide + 12), y: y - 10, align: 'left', valign: 'bottom', max: wide })
@@ -506,10 +477,11 @@ export interface Bar {
 /**
  * Bars made of the items themselves. The length is the value; how close the dots stand shows
  * how many items are behind it, so a rate from a handful of items looks as thin as it is.
- * `over`: the first and last of some bars that share a remark.
+ * `over`: the first and last of some bars that share a remark. `tint`: the ink that fills the shape
+ * of the bars, for pictures in which some have very few dots.
  */
-export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number] } = {}): Picture {
-  const f = startGround(items, sketch, room)
+export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number } = {}): Picture {
+  const f = leave(items, room)
   const sorted = sortInto(items.n, bars.length, groupOf, inkOf)
   const anchors: Anchor[] = []
   const upright = o.upright && bars.length > 0
@@ -519,10 +491,12 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
     const gap = clamp(room.w / bars.length / 6, 3, 22)
     const w = (room.w - gap * (bars.length - 1)) / bars.length
     const h = room.h - foot - head
+    const shapes: Picture['shapes'] = []
     bars.forEach((b, k) => {
       const tall = Math.max(1, b.length * h)
       const r = { x: room.x + k * (w + gap), y: room.y + head + h - tall, w, h: tall }
-      stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'up')
+      stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'up', 4.5)
+      if (o.tint) shapes.push({ ...r, ink: o.tint })
       anchors.push({ id: `${b.id}:value`, x: r.x + w / 2, y: r.y - 6, align: 'center', valign: 'bottom', max: w + gap })
       anchors.push({ id: b.id, x: r.x + w / 2, y: room.y + head + h + 8, align: 'center', valign: 'top', max: w + gap })
     })
@@ -535,7 +509,7 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
       anchors.push({ id: 'over', x: (x1 + x2) / 2, y: y - 4, align: 'center', valign: 'bottom' })
     }
     if (o.axis) anchors.push({ id: 'axis', x: room.x, y: room.y + head + h + 29, align: 'left', valign: 'top', max: room.w })
-    return { formation: f, anchors, rules, narrow: w + gap < 84 }
+    return { formation: f, anchors, shapes, rules, narrow: w + gap < 84 }
   }
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)
   const tail = room.phone ? 0 : 150
@@ -559,8 +533,8 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
 }
 
 /** One dot per item at the day it took; `marks` are days to point out, such as the median. */
-export function daysScene(items: Items, sketch: Sketch, room: Room, days: Float64Array, mask: Uint8Array | undefined, last: number, inkOf: (i: number) => number, marks: { id: string; day: number }[]): Picture {
-  const f = startGround(items, sketch, room)
+export function daysScene(items: Items, room: Room, days: Float64Array, mask: Uint8Array | undefined, last: number, inkOf: (i: number) => number, marks: { id: string; day: number }[]): Picture {
+  const f = leave(items, room)
   const bins = Math.min(last, Math.floor(room.w / (room.phone ? 3 : 5)))
   const per = last / bins
   const sorted = sortInto(

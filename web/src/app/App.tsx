@@ -6,13 +6,14 @@ import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
 import { FIRST } from '../story/opening.ts'
 import { format, type Lang } from '../text/format.ts'
+import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { AUTHOR } from '../author.ts'
 import { Drop } from './Drop.tsx'
 import { Floor } from './Floor.tsx'
 import { Header } from './Header.tsx'
 import { Opening } from './Opening.tsx'
-import { Ask, RichText } from './Rich.tsx'
+import { Ask, RichText, Speech } from './Rich.tsx'
 import { Stage } from './Stage.tsx'
 import { useStory } from './story.ts'
 import { useApp, useStore, type Asked } from './store.ts'
@@ -22,7 +23,7 @@ export function App() {
   const { lang, theme, data, show, playing, moving, sheet, part, marked, failed, thought, later } = useApp()
   const c = store.ctx()
   const told = store.told()
-  const { typed, ms } = useStory(told)
+  const ms = useStory(told)
   const hole = useRef<HTMLDivElement>(null)
   const [out, setOut] = useState(false)
   /** The crowd has been drawn for the first time; until then a line of plain dots walks in its place. */
@@ -54,13 +55,15 @@ export function App() {
     scrollTo({ top: 0, behavior: 'instant' })
   }, [id])
 
-  // Arrow keys and swipes turn the pages of the story.
+  // Arrow keys and swipes turn the pages of the story, and so does scrolling on at its end.
   useEffect(() => {
+    if (!scene) return
     const turn = (by: number) => {
       const order = store.scenes()
-      const now = scene ? order.indexOf(scene) : -1
-      const next = order[now + by]
-      if (now >= 0 && next) store.go(next)
+      const next = order[order.indexOf(scene) + by]
+      if (!next) return
+      store.set({ playing: false })
+      store.go(next)
     }
     const key = (e: KeyboardEvent) => {
       if (e.altKey || e.metaKey || e.ctrlKey || (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, dialog, [tabindex]'))) return
@@ -68,11 +71,45 @@ export function App() {
       if (e.key === 'ArrowLeft') turn(-1)
     }
     const swipe = (e: Event) => turn((e as CustomEvent<number>).detail)
+    const page = document.documentElement
+    const inPage = (e: Event) => e.target instanceof Element && !e.target.closest('dialog, .floor, .item, .scroll, .table')
+    const atEnd = () => page.scrollTop + innerHeight >= page.scrollHeight - 3
+    let from: { x: number; y: number } | null = null
+    const down = (e: TouchEvent) => (from = e.touches.length === 1 && inPage(e) && atEnd() ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)
+    const up = (e: TouchEvent) => {
+      const t = e.changedTouches[0]
+      if (from && from.y - t.clientY > 60 && Math.abs(from.x - t.clientX) < 60) turn(1)
+      from = null
+    }
+    // One movement of the wheel is one step, however long it rolls on; and it has to begin at the end.
+    let last = 0
+    let turned = 0
+    let sum = 0
+    let end = 0
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || !inPage(e)) return
+      if (e.timeStamp - Math.max(last, turned + 500) > 220) {
+        sum = 0
+        end = atEnd() && e.deltaY > 0 ? 1 : page.scrollTop <= 0 && e.deltaY < 0 ? -1 : 0
+      }
+      last = e.timeStamp
+      sum += e.deltaY
+      if (!end || sum * end < 90) return
+      turn(end)
+      turned = e.timeStamp
+      end = 0
+    }
     addEventListener('keydown', key)
     addEventListener('swipe', swipe)
+    addEventListener('touchstart', down, { passive: true })
+    addEventListener('touchend', up, { passive: true })
+    addEventListener('wheel', wheel, { passive: true })
     return () => {
       removeEventListener('keydown', key)
       removeEventListener('swipe', swipe)
+      removeEventListener('touchstart', down)
+      removeEventListener('touchend', up)
+      removeEventListener('wheel', wheel)
     }
   }, [scene, store])
 
@@ -93,6 +130,7 @@ export function App() {
         {ui('skip', lang)}
       </a>
       <Header />
+      <Speech value={told?.c.lang ?? lang}>
       <main data-id={id}>
         {scene === 'line' ? (
           <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={later && data?.notes ? later.gapsText(data.notes, lang) : ''} out={out} />
@@ -125,7 +163,7 @@ export function App() {
               {asked && <p className="asked">{asked.question}</p>}
               {told.reading && !onTop && (
                 <p className="reading">
-                  {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {told.reading}
+                  {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {named(told.reading, told.c.lang, false)}
                 </p>
               )}
               {asked && <later.Doubts show={asked} thought={thought} clueless={clueless} />}
@@ -146,16 +184,23 @@ export function App() {
                 ))}
               {clueless && asked && store.canAskModel() && <later.AskModel lang={asked.lang} />}
               {said && !onTop && <later.Said thought={said} lang={told.c.lang} evidence />}
+              {/* What one would ask at this point of the story; it also shows that one can. */}
+              {scene && scene !== 'author' && told.parts[0].next[0] && (
+                <p className="dig">
+                  <Ask question={told.parts[0].next[0]} />
+                </p>
+              )}
               {asked && <Next asked={asked} questions={told.parts[told.parts.length - 1].next.slice(0, 4)} lang={told.c.lang} explain={!thought || (thought.reply === 'numbers' && !thought.trouble)} />}
             </div>
           )
         )}
       </main>
+      </Speech>
       <div className="hole" ref={hole}>
         {ghost}
       </div>
       {marked >= 0 && c && later && <later.ItemCard i={marked} spot={spot} />}
-      <Floor told={told} typed={typed} ms={ms} />
+      <Floor told={told} ms={ms} />
       {failed && <p role="alert">{ui('failed', lang)}</p>}
       <Drop />
       {later && sheet?.kind === 'file' && <later.FileSheet files={sheet.files} />}

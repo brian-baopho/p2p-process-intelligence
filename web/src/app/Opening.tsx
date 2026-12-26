@@ -19,19 +19,20 @@ export function Opening({ lang, n, problems, file, checked, gaps, out }: {
 }) {
   const store = useStore()
   const o = opening(lang, n, problems, file, checked)
-  const [before, verb, after] = o.reality.split(/\b(steps|step|tanzt|tanzen)\b/)
+  const [before, phrase, after] = o.reality.split(/(out of line\.?|aus der Reihe\.?)/)
   return (
     <div className="head" data-out={out || undefined}>
       <h1 className="opening">
         <span>{o.plan}</span>{' '}
         <span className="reality">
           {before}
-          {verb && <span className="hop">{verb}</span>}
+          {phrase && <span className="hop">{phrase}</span>}
           {after}
         </span>
       </h1>
       <p className="key">
         {o.key}
+        {!file && <span className="mouse"> {ui('clickDot', lang)}</span>}
         {file && (
           <>
             {gaps && ` ${gaps}`}{' '}

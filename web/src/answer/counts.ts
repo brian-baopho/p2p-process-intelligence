@@ -599,7 +599,7 @@ function problems(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
 // ---- Who makes up half
 
 export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
-  const { items, lang, f, sketch } = c
+  const { items, lang, f } = c
   const de = lang === 'de'
   const id: ShareId = isShare(s.measure) ? s.measure : 'problem'
   const k = concentration(items, id, s.by, s.part, s.where)
@@ -624,7 +624,7 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
       ...volumeText(c, s.by, few, k.sum / Math.max(1, k.total), s.where),
     ],
     picture: {
-      build: (room) => halvesScene(items, sketch, room, mask, g.of, [
+      build: (room) => halvesScene(items, room, mask, g.of, [
         { id: 'few', groups: few.map((x) => x.key) },
         { id: 'many', groups: k.groups.slice(k.count).map((x) => x.key) },
       ]),

@@ -291,7 +291,11 @@ export class Store {
   private page = () => (typeof history === 'undefined' ? undefined : this.pages.get(history.state?.at))
 
   /** Shows a scene. While the story plays, it does not fill the browser history. */
+  /** The scene a visitor left for a question, to come back to. */
+  left: SceneId = 'line'
+
   go(id: SceneId, how: 'push' | 'replace' = 'push') {
+    this.left = id
     this.display({ kind: 'scene', id }, how)
   }
 

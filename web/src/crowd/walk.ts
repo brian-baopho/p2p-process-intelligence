@@ -1,22 +1,25 @@
 // How an item walks the line: order, goods, invoice, payment. An item without a problem goes
-// straight on. A change after ordering is a loop, an invoice that came first is an arc back from
-// the invoice to the order, two duties in one hand is a bridge over the step that should have
-// been a second person, and a payment before the goods is a jump over everything in between.
+// straight on. Every problem has a way of its own, so that no colour covers another one:
+//   a change after ordering    a loop above the line, between order and goods
+//   a payment before the goods a jump high above everything, from the order to the payment
+//   one person instead of two  a flat bridge below the line, past the step a second person missed
+//   an invoice that came first a deep arc below the line, back from the invoice to the order
 //
 // The same movement exists twice: as GLSL for the graphics card, and in TypeScript for finding
 // the dot under a finger and for machines without a graphics card.
 
-/** Where the line runs. "Along" is left to right, or top to bottom when `vertical`. */
+/** Where the line runs, from left to right. */
 export interface Line {
   /** Positions of order, goods, invoice and payment along the line, in CSS pixels. */
   at: [number, number, number, number]
-  /** Position of the line across, in CSS pixels. */
+  /** Height of the line on the page, in CSS pixels. */
   across: number
   /** Half the thickness of the line. */
   thick: number
   /** Size of a step out of line; the largest loop is about 4.2 units high. */
   unit: number
-  vertical: boolean
+  /** How wide a loop is compared with its height; less than 1 where the page is narrow. */
+  wide: number
 }
 
 /** Time spent in each detour, compared with 1 for the whole straight line. */
@@ -24,7 +27,11 @@ const LOOP = 1.7
 const ARC = 1.5
 const BRIDGE = 1.0
 /** Where on the line the loops start (0 = order, 1/3 = goods). */
-export const LOOP_AT = 0.2
+export const LOOP_AT = 1 / 6
+/** How far each way leaves the line, in units: the least, and what is added for the widest. */
+export const JUMP = [3.3, 0.9] as const
+export const DEEP = [1.25, 1.2] as const
+export const FLAT = [0.3, 0.65] as const
 
 export const STILL = 0
 export const WALKS = 0x80
@@ -38,7 +45,7 @@ export const kindOf = (bits: number, rules: number) => {
 
 export const WALK_GLSL = /* glsl */ `
 const float PI = 3.14159265;
-struct Line { vec4 at; float across; float thick; float unit; float vertical; };
+struct Line { vec4 at; float across; float thick; float unit; float wide; };
 
 // p = phase, lane (-1..1), size of the loop, size of the arc.
 // Gives x, y, how far out of line, and the check that is the reason right now (as its bit).
@@ -53,7 +60,7 @@ vec4 walk(vec4 p, int kind, Line L, float time) {
     off = min(1., h * 4.);
     why = 2.;
     along = L.at.x + r + cos(a) * r;
-    across = lane * mix(1., .16, off) + h * L.unit * (.45 + 1.75 * p.w);
+    across = lane * mix(1., .16, off) + h * L.unit * (${DEEP[0].toFixed(2)} + ${DEEP[1].toFixed(2)} * p.w);
   } else {
     s -= early * ${ARC.toFixed(2)};
     if (prepaid > .5) {
@@ -61,18 +68,17 @@ vec4 walk(vec4 p, int kind, Line L, float time) {
       off = min(1., h * 4.);
       why = 8.;
       along = L.at.x + (1. - cos(a)) * .5 * len;
-      across = lane * mix(1., .16, off) - h * L.unit * (3.3 + .9 * p.w);
+      across = lane * mix(1., .16, off) - h * L.unit * (${JUMP[0].toFixed(2)} + ${JUMP[1].toFixed(2)} * p.w);
     } else {
-      float f0 = rule < 2 ? (changed > .5 ? ${LOOP_AT.toFixed(2)} : 0.) : ${(2 / 3).toFixed(4)};
+      float f0 = rule < 2 ? (changed > .5 ? ${LOOP_AT.toFixed(4)} : 0.) : ${(2 / 3).toFixed(4)};
       float f1 = rule == 0 ? ${(1 / 3).toFixed(4)} : rule == 1 ? ${(1 / 3).toFixed(4)} * .72 : 1.;
-      if (changed > .5 && s >= ${LOOP_AT.toFixed(2)}) {
-        if (s < ${(LOOP_AT + LOOP).toFixed(2)}) {
-          float a = (s - ${LOOP_AT.toFixed(2)}) / ${LOOP.toFixed(2)} * 2. * PI, r = L.unit * (.14 + 1.95 * p.z);
+      if (changed > .5 && s >= ${LOOP_AT.toFixed(4)}) {
+        if (s < ${(LOOP_AT + LOOP).toFixed(4)}) {
+          float a = (s - ${LOOP_AT.toFixed(4)}) / ${LOOP.toFixed(2)} * 2. * PI, r = L.unit * (.14 + 1.95 * p.z);
           float h = (1. - cos(a)) * .5;
           off = min(1., h * 9.);
-          along = L.at.x + ${LOOP_AT.toFixed(2)} * len + sin(a) * r * 1.06;
+          along = L.at.x + ${LOOP_AT.toFixed(4)} * len + sin(a) * r * 1.06 * L.wide;
           across = lane * mix(1., .10, min(1., h * 3.)) - 2. * h * r;
-          if (L.vertical > .5) return vec4(L.across - across, along, off, 1.);
           return vec4(along, L.across + across, off, 1.);
         }
         s -= ${LOOP.toFixed(2)};
@@ -84,13 +90,12 @@ vec4 walk(vec4 p, int kind, Line L, float time) {
           off = min(1., h * 4.);
           why = 4.;
           s = mix(f0, f1, (1. - cos(a)) * .5);
-          across = lane * mix(1., .16, off) - h * L.unit * (.55 + 1.25 * p.w);
+          across = lane * mix(1., .16, off) + h * L.unit * (${FLAT[0].toFixed(2)} + ${FLAT[1].toFixed(2)} * p.w);
         } else s -= ${BRIDGE.toFixed(2)};
       }
       along = L.at.x + s * len;
     }
   }
-  if (L.vertical > .5) return vec4(L.across - across, along, off, why);
   return vec4(along, L.across + across, off, why);
 }
 `
@@ -114,8 +119,8 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
   let off = 0
   let why = 0
   const done = () => {
-    out[0] = L.vertical ? L.across - across : along
-    out[1] = L.vertical ? along : L.across + across
+    out[0] = along
+    out[1] = L.across + across
     out[2] = off
     out[3] = why
     return out
@@ -127,7 +132,7 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
     off = Math.min(1, h * 4)
     why = 2
     along = x0 + r + Math.cos(a) * r
-    across = lane * (1 - 0.84 * off) + h * L.unit * (0.45 + 1.75 * arc)
+    across = lane * (1 - 0.84 * off) + h * L.unit * (DEEP[0] + DEEP[1] * arc)
     return done()
   }
   s -= early * ARC
@@ -137,7 +142,7 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
     off = Math.min(1, h * 4)
     why = 8
     along = x0 + ((1 - Math.cos(a)) / 2) * len
-    across = lane * (1 - 0.84 * off) - h * L.unit * (3.3 + 0.9 * arc)
+    across = lane * (1 - 0.84 * off) - h * L.unit * (JUMP[0] + JUMP[1] * arc)
     return done()
   }
   if (changed && s >= LOOP_AT) {
@@ -147,7 +152,7 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
       const h = (1 - Math.cos(a)) / 2
       off = Math.min(1, h * 9)
       why = 1
-      along = x0 + LOOP_AT * len + Math.sin(a) * r * 1.06
+      along = x0 + LOOP_AT * len + Math.sin(a) * r * 1.06 * L.wide
       across = lane * (1 - 0.9 * Math.min(1, h * 3)) - 2 * h * r
       return done()
     }
@@ -163,7 +168,7 @@ export function walk(phase: number, lane0: number, loop: number, arc: number, ki
       off = Math.min(1, h * 4)
       why = 4
       s = f0 + ((f1 - f0) * (1 - Math.cos(a))) / 2
-      across = lane * (1 - 0.84 * off) - h * L.unit * (0.55 + 1.25 * arc)
+      across = lane * (1 - 0.84 * off) + h * L.unit * (FLAT[0] + FLAT[1] * arc)
     } else s -= BRIDGE
   }
   along = x0 + s * len

@@ -153,11 +153,11 @@ export const COLUMNS: Record<FileKind, Field[]> = {
 export function gapsText(notes: Note[], lang: Lang): string {
   const de = lang === 'de'
   const names: Partial<Record<Note['code'], Pair>> = {
-    noOrderDate: ['order dates', 'das Bestelldatum'],
+    noOrderDate: ['order dates', 'Bestelldatum'],
     noGoods: ['goods receipts', 'Wareneingänge'],
-    noInvoiceDate: ['invoice dates', 'das Rechnungsdatum'],
+    noInvoiceDate: ['invoice dates', 'Rechnungsdatum'],
     noPayment: ['payments', 'Zahlungen'],
-    noUsers: ['who did what', 'wer was erledigt hat'],
+    noUsers: ['who did what', 'Angaben, wer was erledigt hat'],
     noChanges: ['changes to orders', 'Änderungen an Bestellungen'],
   }
   const missing = notes.filter((n) => names[n.code] && n.n === undefined && n.detail !== 'booked').map((n) => pick(names[n.code]!, lang))

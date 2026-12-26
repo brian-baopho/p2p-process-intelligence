@@ -2,7 +2,7 @@
 // moves them (WebGL 2, no library). Machines without one get `PaperCrowd`, which draws the same
 // picture with the processor and moves only part of the crowd.
 
-import { dotAt, hash, INK, type Dot, type Formation, type Scene } from './formation.ts'
+import { dotAt, hash, INK, NO_LINE, type Dot, type Formation, type Scene } from './formation.ts'
 import { palette, type Palette, type Theme } from './palette.ts'
 import { WALK_GLSL, type Line } from './walk.ts'
 
@@ -126,7 +126,7 @@ const empty = (n: number): Formation => ({
   n,
   place: new Float32Array(4 * n),
   look: new Uint8Array(4 * n),
-  line: { at: [0, 0, 0, 0], across: 0, thick: 0, unit: 0, vertical: false },
+  line: NO_LINE,
   walks: false,
 })
 
@@ -439,7 +439,7 @@ export class GpuCrowd extends Base {
     gl.uniform1f(this.at(`${name}.across`), l.across)
     gl.uniform1f(this.at(`${name}.thick`), l.thick)
     gl.uniform1f(this.at(`${name}.unit`), l.unit)
-    gl.uniform1f(this.at(`${name}.vertical`), l.vertical ? 1 : 0)
+    gl.uniform1f(this.at(`${name}.wide`), l.wide)
   }
 
   protected draw(moving: boolean) {

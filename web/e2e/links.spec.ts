@@ -10,15 +10,15 @@ const OLD: [string, RegExp][] = [
   ['/?lang=de#process', /77/],
   ['/#process', /77 days/],
   ['/#process?area=Packaging&from=2018-03&to=2018-05', /Packaging/],
-  ['/#vendors', /vendorID_0197/],
-  ['/?lang=de#vendors', /vendorID_0197/],
-  ['/#vendors?vendor=vendorID_0550', /vendorID_0550/],
+  ['/#vendors', /Vendor 0197/],
+  ['/?lang=de#vendors', /Lieferant 0197/],
+  ['/#vendors?vendor=vendorID_0550', /at vendor 0550\?/],
   ['/#controls', /Packaging|Trading/],
   ['/#controls?issue=sod', /./],
   ['/?lang=de#controls?issue=paid_before_gr&flow=3-way%2C+invoice+after+GR', /./],
   ['/#plan', /10,054/],
   ['/index.html?lang=de#plan', /10\.054/],
-  ['/old/address?lang=de#vendors', /vendorID_0197/],
+  ['/old/address?lang=de#vendors', /Lieferant 0197/],
 ]
 for (const [address, says] of OLD)
   test(address, async ({ page }) => {

@@ -73,15 +73,15 @@ export function paint(items: Items, m: Measure): (i: number) => number {
 
 const CHECK_LABEL: Record<Check, [string, string]> = {
   changed: ['corrected after ordering', 'nachträglich korrigiert'],
-  duties: ['one person did two jobs', 'eine Person, zwei Aufgaben'],
+  duties: ['one person instead of two', 'eine statt zwei Personen'],
   early: ['invoiced before the order', 'Rechnung vor der Bestellung'],
-  prepaid: ['paid before the goods arrived', 'bezahlt vor dem Wareneingang'],
+  prepaid: ['paid before delivery', 'vor der Lieferung bezahlt'],
 }
 export const checkLabel = (k: Check, c: Ctx) => say(CHECK_LABEL[k], c.lang)
 
 const CHECK_SHORT: Record<Check, [string, string]> = {
   changed: ['corrected', 'korrigiert'],
-  duties: ['one person, two jobs', 'eine Person, zwei Aufgaben'],
+  duties: ['one person instead of two', 'eine statt zwei Personen'],
   early: ['invoiced too early', 'Rechnung zu früh'],
   prepaid: ['paid too early', 'zu früh bezahlt'],
 }
@@ -101,7 +101,7 @@ export function legendOf(c: Ctx, inside: (i: number) => boolean): PictureSpec['l
     ...CHECKS.filter((k) => count[BIT[k]] > Math.min(all / 200, coloured / 40)).map((k) => ({
       ink: BIT[k],
       text: say(CHECK_SHORT[k], c.lang),
-      tiny: k === 'duties' ? (c.lang === 'de' ? 'zwei Aufgaben' : 'two jobs') : undefined,
+      tiny: k === 'duties' ? (c.lang === 'de' ? 'eine statt zwei' : 'one, not two') : undefined,
     })),
     ...(count[0] ? [{ ink: INK.calm, text: c.lang === 'de' ? 'kein Problem' : 'no problem' }] : []),
   ].sort((a, b) => (a.ink === INK.calm ? 1 : b.ink === INK.calm ? -1 : count[b.ink] - count[a.ink]))
@@ -123,20 +123,27 @@ const STEP_LABEL: Record<string, [string, string]> = {
 }
 
 /** The whole company walking the line; `bits` may come from a "what if". */
-export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only?: Check; counts?: boolean } = {}): PictureSpec {
+export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only?: Check } = {}): PictureSpec {
   const { items, sketch, f } = c
   const de = c.lang === 'de'
   const labels: Record<string, Label> = {}
   for (const [id, words] of Object.entries(STEP_LABEL)) labels[id] = { text: [say(words, c.lang)] }
   if (o.out !== false) {
     const bits = o.bits ?? items.bits
-    for (const k of items.checks) {
-      let count = 0
-      for (let i = 0; i < items.n; i++) if (bits[i] & BIT[k]) count++
-      if (!count || (o.only && o.only !== k)) continue
-      const n = o.bits ? num(f.int(count)) : shown(c, k, 'count')
-      labels[k] = { text: [n], small: [checkLabel(k, c)], tinySmall: k === 'early' ? [de ? 'Rechnung zu früh' : 'invoiced too early'] : undefined, ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
+    const count = (mask: number) => {
+      let n = 0
+      for (let i = 0; i < items.n; i++) if (bits[i] & mask) n++
+      return n
     }
+    for (const k of items.checks) {
+      const n = count(BIT[k])
+      if (!n || (o.only && o.only !== k)) continue
+      labels[k] = { text: [o.bits ? num(f.int(n)) : shown(c, k, 'count')], small: [checkLabel(k, c)], ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
+    }
+    // Most items have no problem at all; that is worth a number as well.
+    const fine = items.n - count(ANY_CHECK)
+    if (items.checks.length && fine && !o.only)
+      labels.fine = { text: [o.bits ? num(f.int(fine)) : shown(c, 'items', 'count', [{ check: 'any', not: true }], fine)], small: [de ? 'bleiben in der Reihe' : 'stay in line'], ink: INK.calm }
   }
   const problem = share(items, 'problem')
   return {
@@ -150,7 +157,7 @@ export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only
 
 /** A field of items: the ones that count in colour, the others in grey. */
 export function fieldPicture(c: Ctx, m: Measure, where: Filter): PictureSpec {
-  const { items, sketch, f, lang } = c
+  const { items, f, lang } = c
   const de = lang === 'de'
   const w = measureWords(m)
   const mask = select(items, where)
@@ -167,11 +174,11 @@ export function fieldPicture(c: Ctx, m: Measure, where: Filter): PictureSpec {
   }
   const ink = paint(items, m)
   const labels: Record<string, Label> = {
-    hit: { text: [num(f.int(h), { measure: m, stat: 'count', where })], small: [say(w.cases, lang)], ink: inkOf(m) },
+    hit: { text: [num(f.int(h), { measure: m, stat: 'count', where })], small: [say(w.cases, lang)], ink: inkOf(m) === INK.strong ? undefined : inkOf(m) },
     rest: { text: [f.int(b - h)], small: [de ? 'alle anderen' : 'all others'] },
   }
   return {
-    build: (room) => fieldScene(items, sketch, room, inside, ink),
+    build: (room) => fieldScene(items, room, inside, ink),
     labels,
     legend: m === 'problem' ? legendOf(c, (i) => inside[i] === 2) : undefined,
     alt: de ? `Ein Feld aus ${f.int(b)} Punkten, ${f.int(h)} davon farbig: ${say(w.cases, lang)}.` : `A field of ${f.int(b)} dots, ${f.int(h)} of them in colour: ${say(w.cases, lang)}.`,
@@ -192,7 +199,7 @@ export interface Row {
 }
 
 /** Bars built from the items they count. */
-export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: 'problem' | ((i: number) => number), o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string }; legend?(i: number): boolean } = {}): PictureSpec {
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: 'problem' | ((i: number) => number), o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string }; tint?: number; legend?(i: number): boolean } = {}): PictureSpec {
   const top = Math.max(1e-9, ...rows.map((x) => x.value))
   const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
   const labels: Record<string, Label> = {}
@@ -203,7 +210,7 @@ export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number,
   if (o.axis) labels.axis = { text: [], small: [o.axis] }
   if (o.over) labels.over = { text: [], small: [o.over.text] }
   return {
-    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to] }),
+    build: (room) => barsScene(c.items, room, bars, groupOf, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to], tint: o.tint }),
     labels,
     legend: o.legend ? legendOf(c, o.legend) : ink === 'problem' ? legendOf(c, (i) => groupOf(i) >= 0) : undefined,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),

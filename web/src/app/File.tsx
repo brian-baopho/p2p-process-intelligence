@@ -36,6 +36,7 @@ const TEXT = {
     columns: 'Which column is used for what',
     wrong: 'Change a column',
     kind: 'One row is',
+    cancelled: 'cancelled receipts and invoices',
     none: 'not in this file',
     again: 'Read again',
     back: 'Back to the public data',
@@ -58,6 +59,7 @@ const TEXT = {
     columns: 'Welche Spalte wofür steht',
     wrong: 'Spalte ändern',
     kind: 'Eine Zeile ist',
+    cancelled: 'Stornos von Eingängen und Rechnungen',
     none: 'steht nicht in der Datei',
     again: 'Neu einlesen',
     back: 'Zurück zu den öffentlichen Daten',
@@ -199,7 +201,7 @@ export function FileSheet({ files }: { files?: File[] }) {
           <dl className="columns">
             {own.built.understood.map((u) => (
               <div key={u.field}>
-                <dt>{fieldName(u.field, lang)}</dt>
+                <dt>{(own.answers.kind ?? own.opened.inspection.kind) === 'history' && u.field === 'changes' ? t.cancelled : fieldName(u.field, lang)}</dt>
                 <dd>{u.from}</dd>
               </div>
             ))}

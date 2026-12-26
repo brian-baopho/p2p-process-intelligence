@@ -9,7 +9,7 @@ const SCREENS = {
   why: { en: ['#why', /The longer/], de: ['#why', /Je länger/] },
   plan: { en: ['#plan', /10,054/], de: ['#plan', /10\.054/] },
   author: { en: ['#author', /built by one person/], de: ['#author', /gebaut von einer Person/] },
-  ranking: { en: ['Which vendors cause the most trouble?', /vendorID_0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /vendorID_0197 hat/] },
+  ranking: { en: ['Which vendors cause the most trouble?', /Vendor 0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /Lieferant 0197 hat/] },
   time: { en: ['How long does it take from order to payment?', /77 days/], de: ['Wie lange dauert es von der Bestellung bis zur Zahlung?', /77 Tage/] },
   months: { en: ['Has rework improved over the year?', /19\.5%/], de: ['Hat sich die Nacharbeit im Laufe des Jahres verbessert?', /19,5\s%/] },
   days: { en: ['On which weekday are the most orders placed?', /Tuesday/], de: ['An welchem Wochentag wird am meisten bestellt?', /Dienstag/] },
@@ -27,6 +27,8 @@ for (const lang of ['en', 'de'] as const)
           await open(page, `/?lang=${lang}${!what || what.startsWith('#') ? what : `#ask?q=${encodeURIComponent(what)}`}`)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
           await expect(page.locator('h1').first()).toHaveText(says)
+          // The codes of the data are for queries, not for readers.
+          expect(await page.locator('main').innerText()).not.toMatch(/vendorID_|\d{10}_\d/)
           await fits(page)
           await noBarriers(page)
         })
@@ -72,6 +74,27 @@ test('nobody who moves with the Tab key loses sight of where they are', async ({
   })
   expect(hidden.count).toBeGreaterThan(8)
   expect(hidden.lost).toEqual([])
+})
+
+test('a swipe upwards at the end of a page leads to the next one', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'only for touch screens')
+  await open(page, '/')
+  const swipe = (dy: number) =>
+    page.locator('h1').evaluate((h, dy) => {
+      const at = (clientY: number) => [new Touch({ identifier: 1, target: h, clientX: 100, clientY })]
+      h.dispatchEvent(new TouchEvent('touchstart', { touches: at(400), changedTouches: at(400), bubbles: true }))
+      h.dispatchEvent(new TouchEvent('touchend', { changedTouches: at(400 + dy), bubbles: true }))
+    }, dy)
+  await swipe(120)
+  await expect(headline(page)).toContainText('one in five')
+  await swipe(-120)
+  await expect(page).toHaveURL(/#where$/)
+  // This page is longer than the screen, so it has to be read to its end first.
+  await swipe(-120)
+  await expect(page).toHaveURL(/#where$/)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await swipe(-120)
+  await expect(page).toHaveURL(/#why$/)
 })
 
 test('the first screen reads without any code', async ({ browser }) => {

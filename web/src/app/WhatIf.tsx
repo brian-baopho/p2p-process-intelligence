@@ -1,8 +1,9 @@
-// Switches for measures. Every change recounts all items: a dot only returns to the line when
-// none of its problems is left, so two measures together can do more than their sum.
+// Switches for changes. Every one recounts all items: a dot only returns to the line when none of
+// its problems is left, so two changes together can do more than their sum. The headline is the
+// result, and it follows the switches.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fixName } from '../answer/causes.ts'
+import { fixName, planLine } from '../answer/causes.ts'
 import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { measureWords, say, valueName } from '../answer/words.ts'
@@ -10,7 +11,10 @@ import type { Check } from '../data/items.ts'
 import { groups, share, shareBy } from '../engine/measure.ts'
 import type { Filter } from '../engine/select.ts'
 import { whatIf, type Fix } from '../engine/whatif.ts'
+import type { Rich } from '../text/rich.ts'
+import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
+import { RichText } from './Rich.tsx'
 
 /** Runs from the old number to the new one, so that a visitor sees which way it went. */
 function Count({ value, show, still }: { value: number; show: (n: number) => string; still: boolean }) {
@@ -41,9 +45,12 @@ function Count({ value, show, still }: { value: number; show: (n: number) => str
 
 const PARTS = [1, 0.5, 0.25] as const
 
-export function WhatIf({ c, fixes, tour, still, onPicture }: {
+export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPicture }: {
   c: Ctx
   fixes: Fix[]
+  title: 'h1' | 'h2'
+  /** The answer to a question; it stands there until the visitor moves a switch. */
+  headline?: Rich
   /** Part of the story: the switches turn on one after the other. */
   tour: boolean
   still: boolean
@@ -54,11 +61,16 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
   const [own, setOwn] = useState<Fix[]>([])
   const all = useMemo(() => [...fixes, ...own], [fixes, own])
   const [off, setOff] = useState<ReadonlySet<number>>(() => new Set(tour ? fixes.map((_, k) => k) : []))
+  const [moved, setMoved] = useState(false)
   const touched = useRef(false)
+  const touch = () => {
+    touched.current = true
+    setMoved(true)
+  }
 
   useEffect(() => {
     if (!tour) return
-    const timers = fixes.map((_, k) => window.setTimeout(() => !touched.current && setOff((o) => new Set([...o].filter((x) => x !== k))), 1900 + 1700 * k))
+    const timers = fixes.map((_, k) => window.setTimeout(() => !touched.current && setOff((o) => new Set([...o].filter((x) => x !== k))), 2200 + 2400 * k))
     return () => timers.forEach(clearTimeout)
   }, [tour, fixes])
   // Whoever stops the story sees the whole plan.
@@ -66,12 +78,13 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
     if (!tour && !touched.current) setOff(new Set())
   }, [tour])
 
-  const outcome = useMemo(() => whatIf(items, all.filter((_, k) => !off.has(k))), [items, all, off])
+  const on = useMemo(() => all.filter((_, k) => !off.has(k)), [all, off])
+  const outcome = useMemo(() => whatIf(items, on), [items, on])
   const alone = useMemo(() => all.map((x) => whatIf(items, [x]).back), [items, all])
   useEffect(() => onPicture(linePicture(c, { bits: outcome.items.bits })), [c, outcome, onPicture])
 
   const toggle = (k: number) => {
-    touched.current = true
+    touch()
     setOff((o) => (o.has(k) ? new Set([...o].filter((x) => x !== k)) : new Set([...o, k])))
   }
 
@@ -92,19 +105,43 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
   const add = () => {
     const [by, ...name] = place.split(':')
     const where: Filter = place ? [{ by: by as 'area' | 'vendor', is: [name.join(':')] }] : []
-    touched.current = true
-    setOwn((o) => [...o, { check, where, part: part === 1 ? undefined : part }])
+    const mine: Fix = { check, where, part: part === 1 ? undefined : part }
+    touch()
+    // The same change twice would only stand there twice.
+    const same = all.findIndex((x) => JSON.stringify([x.check, x.where, x.part ?? 1]) === JSON.stringify([check, where, part]))
+    if (same < 0) setOwn((o) => [...o, mine])
+    else setOff((o) => new Set([...o].filter((x) => x !== same)))
   }
 
   const total = share(items, 'problem').hit
   const together = outcome.back - all.reduce((s, _, k) => s + (off.has(k) ? 0 : alone[k]), 0)
+  const [before, after] = planLine(c, on, outcome.back)
+  const number = on.length > 0
   return (
     <div className="whatif">
-      <p className="left" aria-live="polite">
-        <b>
-          <Count value={outcome.after} show={f.int} still={still} />
-        </b>{' '}
-        {`${de ? 'von' : 'of'} ${f.int(total)} ${ui('out', lang)}`}
+      {headline && !moved ? (
+        <Heading>
+          <RichText text={headline} />
+        </Heading>
+      ) : (
+        <Heading className="plan">
+          {before}
+          {number && (
+            <>
+              <span aria-hidden="true">
+                <Count value={outcome.back} show={f.int} still={still} />
+              </span>
+              <span className="unseen">{f.int(outcome.back)}</span>
+            </>
+          )}
+          {after}
+        </Heading>
+      )}
+      <p className="left" role="status">
+        <i aria-hidden="true">
+          <i style={{ width: `${(100 * outcome.back) / Math.max(1, total)}%` }} />
+        </i>
+        {number ? `${f.int(outcome.after)} ${de ? 'von' : 'of'} ${f.int(total)} ${ui('stillOut', lang)}.` : `${f.int(total)} ${ui('out', lang)}`}
       </p>
       <ul aria-label={ui('whatIf', lang)}>
         {all.map((x, k) => {
@@ -115,9 +152,9 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
                 <i aria-hidden="true" />
                 <span>
                   {title}
-                  <small>{small}</small>
+                  <small>{named(small, lang, false)}</small>
                 </span>
-                <b>{f.int(alone[k])}</b>
+                <b>+{f.int(alone[k])}</b>
               </button>
             </li>
           )
@@ -126,14 +163,14 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
       {together > 0 && (
         <p className="more">
           {de
-            ? `Zusammen ${f.int(together)} mehr als einzeln: Manche Positionen haben zwei Probleme und sind erst frei, wenn beide weg sind.`
-            : `Together ${f.int(together)} more than one by one: some items have two problems and are only free when both are gone.`}
+            ? `Eine Position ist erst zurück in der Reihe, wenn keines ihrer Probleme bleibt. Zusammen sind es deshalb ${f.int(together)} mehr als einzeln.`
+            : `An item is only back in line when none of its problems is left. That is why together they bring back ${f.int(together)} more than one by one.`}
         </p>
       )}
-      <details className="own">
+      <details className="own" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })}>
         <summary>{ui('addFix', lang)}</summary>
         <p>
-          <select value={check} onChange={(e) => setCheck(e.target.value as Check)} aria-label={de ? 'Problem' : 'Problem'}>
+          <select value={check} onChange={(e) => setCheck(e.target.value as Check)} aria-label="Problem">
             {items.checks.map((k) => (
               <option key={k} value={k}>
                 {say(measureWords(k).title, lang)}
@@ -148,7 +185,7 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
                   <optgroup key={by} label={by === 'area' ? (de ? 'Warengruppen' : 'Spend areas') : de ? 'Lieferanten' : 'Vendors'}>
                     {places[by].map((x) => (
                       <option key={x.key} value={`${by}:${x.name}`}>
-                        {valueName(by, x.name, lang)}
+                        {named(valueName(by, x.name, lang), lang)}
                       </option>
                     ))}
                   </optgroup>

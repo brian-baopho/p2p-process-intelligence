@@ -1,7 +1,7 @@
 // Answers that explain rather than count: what a term means, who made this, where the data comes
 // from, and what the data cannot tell.
 
-import { BIT, itemName, NEVER, PAID, type Items } from '../data/items.ts'
+import { BIT, itemName, itemParts, NEVER, PAID, type Items } from '../data/items.ts'
 import { MODEL } from '../ai/model.ts'
 import { AUTHOR } from '../author.ts'
 import { groups, openMonths, property } from '../engine/measure.ts'
@@ -9,6 +9,7 @@ import { run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { concentration } from '../engine/why.ts'
 import { DAY } from '../engine/spans.ts'
+import type { Lang } from '../text/format.ts'
 import { num, r, type Rich } from '../text/rich.ts'
 import { rank, type Piece } from './counts.ts'
 import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
@@ -153,6 +154,13 @@ export function findItem(items: Items, name: string): number {
   return -1
 }
 
+/** "Item 30 of order 4508052341", or only the order where a file has no items. */
+function nameOf(items: Items, i: number, lang: Lang): string {
+  const { order, no } = itemParts(items, i)
+  if (lang === 'de') return no ? `Position ${no} der Bestellung ${order}` : `Bestellung ${order}`
+  return no ? `Item ${no} of order ${order}` : `Order ${order}`
+}
+
 export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   const { items, lang, f } = c
   const de = lang === 'de'
@@ -162,7 +170,7 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   const t = items.times!
   const d = items.dims
   const found = items.checks.filter((k) => items.bits[i] & BIT[k])
-  const name = itemName(items, i)
+  const name = nameOf(items, i, lang)
   const total = t.paid[i] !== NEVER && t.po[i] !== NEVER ? (t.paid[i] - t.po[i]) / DAY : NaN
   const vendor = d.vendor.names[d.vendor.of[i]]
   const area = d.area.names[d.area.of[i]]
@@ -170,11 +178,11 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   return {
     headline: found.length
       ? de
-        ? r`Position ${name} ist ausgeschert: ${f.list(found.map((k) => checkLabel(k, c)))}.`
-        : r`Item ${name} stepped out of line: ${f.list(found.map((k) => checkLabel(k, c)))}.`
+        ? r`${name} ist aus der Reihe: ${f.list(found.map((k) => checkLabel(k, c)))}.`
+        : r`${name} is out of line: ${f.list(found.map((k) => checkLabel(k, c)))}.`
       : de
-        ? r`Position ${name} lief ohne Problem durch.`
-        : r`Item ${name} went through without a problem.`,
+        ? r`${name} lief ohne Problem durch.`
+        : r`${name} went through without a problem.`,
     body: [
       de
         ? r`Bestellt${vendor && ` bei ${vendor}`}${area && ` in der Warengruppe ${valueName('area', area, lang)}`}${paid}.`
@@ -212,8 +220,7 @@ export function example(c: Ctx, s: Extract<Step, { kind: 'example' }>): Piece {
       for (const i of same) if (Math.abs(total(i) - middle) < Math.abs(total(best) - middle)) best = i
     }
   }
-  const name = itemName(items, best)
-  const piece = item(c, { kind: 'item', name })
+  const piece = item(c, { kind: 'item', name: itemName(items, best) })
   const why = s.pick
     ? de
       ? r`Keine andere Position${s.where.length ? ` ${inScope(s.where, 'de')}` : ''} brauchte von der Bestellung bis zur Zahlung ${s.pick === 'longest' ? 'länger' : 'weniger Zeit'}. Üblich sind ${shown(c, 'order_paid', 'median', s.where)}.`
@@ -226,8 +233,8 @@ export function example(c: Ctx, s: Extract<Step, { kind: 'example' }>): Piece {
   const headline = !s.pick
     ? piece.headline
     : de
-      ? r`${s.pick === 'longest' ? 'Am längsten' : 'Am kürzesten'} brauchte Position ${name}: ${days} von der Bestellung bis zur Zahlung.`
-      : r`Item ${name} took the ${s.pick === 'longest' ? 'longest' : 'shortest'} time: ${days} from order to payment.`
+      ? r`${s.pick === 'longest' ? 'Am längsten' : 'Am kürzesten'} brauchte ${nameOf(items, best, lang)}: ${days} von der Bestellung bis zur Zahlung.`
+      : r`${nameOf(items, best, lang)} took the ${s.pick === 'longest' ? 'longest' : 'shortest'} time: ${days} from order to payment.`
   return { ...piece, headline, body: [...(s.pick ? [piece.headline] : []), ...piece.body, why], next: s.pick ? asks(lang, 'long', 'slowest') : asks(lang, 'biggest', 'first') }
 }
 

@@ -10,7 +10,7 @@ function sent(page: Page) {
   page.on('request', (r) => r.url().endsWith('/api/ask') && list.push(r.postDataJSON() as { task: string; question: string; own?: string }))
   return list
 }
-const agree = (page: Page) => page.getByRole('button', { name: 'Send it to Gemma 4' }).click()
+const agree = (page: Page) => page.getByRole('button', { name: 'Yes, ask the AI' }).click()
 
 test('questions the app knows never leave the device', async ({ page }) => {
   const list = sent(page)
@@ -27,7 +27,7 @@ test('the first new question waits for a yes, the next ones do not', async ({ pa
   const list = sent(page)
   await open(page, '/')
   await ask(page, 'Which corner of this whole zoo should keep me awake at night?')
-  await expect(page.locator('.may')).toContainText('an open AI model at Cloudflare')
+  await expect(page.locator('.may')).toContainText('Gemma 4, an open model from Google')
   expect(list).toEqual([])
   await agree(page)
   await expect(page.locator('.reading')).toContainText('Gemma 4 read this as: Share of items with a problem in each spend area')
@@ -55,7 +55,7 @@ test('an answer the app is sure of goes along to be checked', async ({ page }) =
   await expect(page.locator('.reading')).toHaveText('Gemma 4 read this as: Reworked items in Packaging and Sales')
   await expect(headline(page)).toContainText('15.8%')
   expect(list).toHaveLength(1)
-  expect(list[0].own).toBe('Rework rate: Packaging 15.8% and Sales 12.2%.')
+  expect(list[0].own).toBe('Rework rate: 15.8% in Packaging and 12.2% in Sales.')
 })
 
 test('without the model, the answer to a new question says how it was read', async ({ page }) => {
@@ -115,7 +115,7 @@ test('nobody has to wait for a slow model', async ({ page }) => {
   await open(page, '/')
   await ask(page, 'Have patience with the zebras: is Packaging bad?')
   await agree(page)
-  await expect(page.locator('.busy')).toContainText('takes longer than usual', { timeout: 10_000 })
+  await expect(page.locator('.busy')).toContainText('needs a little longer', { timeout: 10_000 })
   await page.getByRole('button', { name: 'Show how the app understands it on its own' }).click()
   await expect(headline(page)).toBeVisible()
   await expect(page.locator('.busy')).toHaveCount(0)

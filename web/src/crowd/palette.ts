@@ -9,7 +9,7 @@ const INKS: Record<Theme, { calm: Rgb; checks: [Rgb, Rgb, Rgb, Rgb]; strong: Rgb
     calm: [178, 185, 196],
     checks: [
       [230, 0, 118],
-      [255, 180, 0],
+      [245, 145, 0],
       [0, 152, 222],
       [18, 20, 26],
     ],

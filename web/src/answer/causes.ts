@@ -11,7 +11,7 @@ import { concentration, drivers, LEGS, legs, outliers, type Drivers } from '../e
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
 import { half, volume, waitName } from './counts.ts'
-import { barsPicture, dative, fieldPicture, isCheck, isVendor, joinRich, linePicture, maskOf, paint, shareInside, shown, tagen, type Row } from './kit.ts'
+import { barsPicture, dative, fieldPicture, inkOf, isCheck, isVendor, joinRich, linePicture, maskOf, paint, shareInside, shown, tagen, type Row } from './kit.ts'
 import { askAbout, askAverage, askFix, askMail, asks, askSlow, askWhy } from './questions.ts'
 import { period } from './period.ts'
 import { happened, inScope, scopeName } from './phrases.ts'
@@ -158,7 +158,8 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
     guess: guessFor('changed', c),
     picture: barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), paint(items, id), {
       upright: true,
-      axis: de ? 'Tage von der Bestellung bis zum Wareneingang' : 'Days from the order to the goods',
+      tint: inkOf(id),
+      axis: de ? 'Tage von der Bestellung bis zur Lieferung' : 'Days from the order to the delivery',
     }),
     next: asks(lang, 'wait', 'kinds'),
   }
@@ -664,11 +665,23 @@ export function fixName(c: Ctx, x: Fix): { title: string; small: string } {
   const de = lang === 'de'
   const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
   const n = vendors?.is.length ?? 0
-  const at = !x.where.length ? (de ? 'im ganzen Unternehmen' : 'in the whole company') : n > 1 ? (de ? `bei ${f.word(n)} Lieferanten` : `at ${f.word(n)} vendors`) : inScope(x.where, lang)
+  const at = !x.where.length
+    ? x.check === 'duties'
+      ? de
+        ? 'Bestellen, Annehmen und Bezahlen bleiben in verschiedenen Händen, damit jemand Fehler bemerkt'
+        : 'ordering, receiving and paying stay in different hands, so that somebody notices mistakes'
+      : de
+        ? 'im ganzen Unternehmen'
+        : 'in the whole company'
+    : n > 8
+      ? de
+        ? `bei ${f.word(n)} Lieferanten`
+        : `at ${f.word(n)} vendors`
+      : inScope(x.where, lang)
   const what: Record<Check, [string, string]> = {
     changed: ['Settle quantity and price before ordering', 'Menge und Preis vor der Bestellung klären'],
     early: ['Place the order before the invoice comes', 'Bestellen, bevor die Rechnung kommt'],
-    duties: ['Never two jobs in one hand', 'Nie zwei Aufgaben in einer Hand'],
+    duties: ['Never one person alone', 'Nie eine Person allein'],
     prepaid: ['Pay only once the goods are here', 'Erst zahlen, wenn die Ware da ist'],
   }
   const how = x.part === 'usual' || (typeof x.part === 'number' && x.part < 1) ? lessPhrase(c, x) : ''
@@ -848,10 +861,11 @@ export function levers(items: Items): Fix[] {
   return out.filter((x) => whatIf(items, [x]).back > 0)
 }
 
-/** "One rule and seven vendors" */
+/** "One rule and seven vendors", or "Two changes" when a change is about something else. */
 export function leverSummary(c: Ctx, fixes: Fix[]): string {
   const { f } = c
   const de = c.lang === 'de'
+  if (fixes.some((x) => x.where.some((w) => !isVendor(w) || w.not))) return de ? (fixes.length === 1 ? 'eine Änderung' : `${f.word(fixes.length)} Änderungen`) : `${f.word(fixes.length)} ${fixes.length === 1 ? 'change' : 'changes'}`
   const rules = fixes.filter((x) => !x.where.length).length
   const vendors = new Set(fixes.flatMap((x) => x.where.flatMap((w) => (isVendor(w) && !w.not ? w.is : [])))).size
   const parts: string[] = []
@@ -941,6 +955,15 @@ function firstAgainst(c: Ctx, x: Fix, where: Filter): Piece {
     picture: linePicture(c, { bits: o.items.bits }),
     next: asks(lang, 'first', 'summary'),
   }
+}
+
+/** The sentence above the switches, before and after its number. It says what those that are on achieve. */
+export function planLine(c: Ctx, fixes: Fix[], back: number): [string, string] {
+  const de = c.lang === 'de'
+  if (!fixes.length) return [de ? 'Was bringt sie zurück in die Reihe?' : 'What would bring them back in line?', '']
+  const who = cap(leverSummary(c, fixes))
+  const one = !/ und | and /.test(who) && /^(eine?|one)\b/i.test(who)
+  return de ? [`${who} ${one ? 'bringt' : 'bringen'} `, ` ${back === 1 ? 'Position' : 'Positionen'} zurück in die Reihe.`] : [`${who} would bring `, ` ${back === 1 ? 'item' : 'items'} back in line.`]
 }
 
 export function first(c: Ctx, s: Extract<Step, { kind: 'first' }> = { kind: 'first' }): Piece {

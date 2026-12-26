@@ -3,7 +3,8 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { asks, openQuestion } from '../answer/questions.ts'
-import { TABS } from '../story/opening.ts'
+import { SHORT, TABS, type SceneId } from '../story/opening.ts'
+import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { Clip, Pause, Play, Send } from './icons.tsx'
 import { RichText } from './Rich.tsx'
@@ -11,19 +12,25 @@ import { useApp, useStore, type Told } from './store.ts'
 
 function Tabs({ ms }: { ms: number }) {
   const store = useStore()
-  const { lang, show, playing, moving } = useApp()
+  const { lang, show, playing } = useApp()
   const de = lang === 'de' ? 1 : 0
   const order = store.scenes()
   const now = show.kind === 'scene' ? order.indexOf(show.id) : -1
-  const stop = () => {
-    if (moving) return store.set({ playing: false, moving: false })
+  const next = now >= 0 ? order[now + 1] : undefined
+  const play = () => {
+    if (playing) return store.set({ playing: false, moving: false })
     store.set({ moving: true, playing: true })
-    if (now < 0 || now === order.length - 1) store.go(order[0])
+    if (now < 0) store.go(store.left)
+    else if (!next) store.go(order[0])
+  }
+  const go = (id: SceneId) => {
+    store.set({ playing: false })
+    store.go(id)
   }
   return (
-    <nav className="story" aria-label={ui('story', lang)}>
-      <button type="button" className="icon" data-player aria-label={ui(moving ? 'pause' : 'play', lang)} title={ui(moving ? 'pause' : 'play', lang)} onClick={stop}>
-        {moving ? <Pause /> : <Play />}
+    <nav className="story" aria-label={ui('story', lang)} data-away={now < 0 || undefined}>
+      <button type="button" className="icon" data-player aria-label={ui(playing ? 'pause' : 'play', lang)} title={ui(playing ? 'pause' : 'play', lang)} onClick={play}>
+        {playing ? <Pause /> : <Play />}
       </button>
       <ol>
         {order.map((id, k) => (
@@ -34,8 +41,7 @@ function Tabs({ ms }: { ms: number }) {
               data-state={k < now ? 'done' : k === now ? (!playing ? 'done' : ms ? 'playing' : undefined) : undefined}
               onClick={(e) => {
                 e.preventDefault()
-                store.set({ playing: false })
-                store.go(id)
+                go(id)
               }}
             >
               <span>{TABS[id][de]}</span>
@@ -44,6 +50,18 @@ function Tabs({ ms }: { ms: number }) {
           </li>
         ))}
       </ol>
+      {/* On a phone only the current step has a name, so the next one gets a button. */}
+      {next ? (
+        <button type="button" className="onward" onClick={() => go(next)}>
+          {ui('onward', lang)}: {SHORT[next][de]}
+        </button>
+      ) : (
+        now < 0 && (
+          <button type="button" className="onward" onClick={() => go(store.left)}>
+            {ui('back', lang)}
+          </button>
+        )
+      )}
     </nav>
   )
 }
@@ -58,7 +76,7 @@ function useSettled(text: string, ms: number): string {
   return settled
 }
 
-export function Floor({ told, typed, ms }: { told: Told | null; typed: string; ms: number }) {
+export function Floor({ told, ms }: { told: Told | null; ms: number }) {
   const store = useStore()
   const { lang, data, have, later, ai, pending } = useApp()
   const [text, setText] = useState('')
@@ -93,12 +111,12 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
     const f = field.current!
     f.style.height = 'auto'
     f.style.height = `${Math.min(f.scrollHeight, 116)}px`
-  }, [text, typed])
+  }, [text])
 
   const suggestions = useMemo(() => {
     const last = told?.parts[told.parts.length - 1]?.next ?? []
     const usual = own ? asks(lang, 'biggest', 'who', 'first', 'summary') : asks(lang, 'biggest', 'waiting', 'first', 'summary', 'slowest')
-    const list = [...new Set([...last, ...usual])].slice(0, 4)
+    const list = [...new Set([...last, ...usual])].slice(0, 4).map((q) => named(q, lang))
     // One of them shows what the language model can do.
     return store.canThink() ? [...list.slice(0, 3), openQuestion(lang, told?.id ?? '')] : list
   }, [told, lang, own, ai, store])
@@ -129,7 +147,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
     }
   }
 
-  const value = typed || pending?.question || text
+  const value = pending?.question || text
   return (
     <footer className="floor" ref={box} data-open={open || undefined}>
       {pending && later ? (
@@ -174,7 +192,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
         </div>
       )}
       <Tabs ms={ms} />
-      <form className="ask" onSubmit={send} data-typing={typed ? true : undefined}>
+      <form className="ask" onSubmit={send}>
         <button type="button" className="clip" onClick={() => store.open({ kind: 'file' })} title={ui('own', lang)}>
           <Clip />
           <span>{ui('ownShort', lang)}</span>
@@ -208,7 +226,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
             </span>
           )}
         </div>
-        <button type="submit" className="send" aria-label={ui('send', lang)} disabled={!text.trim() && !typed}>
+        <button type="submit" className="send" aria-label={ui('send', lang)} disabled={!text.trim()}>
           <Send />
         </button>
       </form>

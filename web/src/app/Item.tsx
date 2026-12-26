@@ -5,7 +5,8 @@ import { useEffect } from 'react'
 import { dateOf, history } from '../answer/facts.ts'
 import { checkLabel } from '../answer/kit.ts'
 import { valueName } from '../answer/words.ts'
-import { BIT, CHECKS, itemName } from '../data/items.ts'
+import { BIT, CHECKS, itemParts } from '../data/items.ts'
+import { named } from '../text/names.ts'
 import { useApp, useStore } from './store.ts'
 import { ui } from '../text/ui.ts'
 
@@ -15,12 +16,13 @@ function useItem(i: number) {
   const c = store.ctx()!
   const { items } = c
   const d = items.dims
+  const { order, no } = have.has('steps') ? itemParts(items, i) : { order: '', no: '' }
   return {
     c,
-    vendor: d.vendor.names[d.vendor.of[i]],
+    vendor: named(d.vendor.names[d.vendor.of[i]], c.lang),
     area: d.area.names.length > 1 ? valueName('area', d.area.names[d.area.of[i]], c.lang) : '',
     reasons: items.checks.filter((k) => items.bits[i] & BIT[k]),
-    name: have.has('steps') ? itemName(items, i) : '',
+    name: order && (c.lang === 'de' ? `Bestellung ${order}${no && `, Position ${no}`}` : `Order ${order}${no && `, item ${no}`}`),
   }
 }
 
@@ -82,7 +84,7 @@ export function ItemCard({ i, spot }: { i: number; spot: { x: number; y: number 
       <ol>
         {list.map((e, k) => (
           <li key={k} data-changes={e.changes || undefined}>
-            <time>{k && list[k - 1].day === e.day ? '' : c.f.dateShort(dateOf(c.items, e.day))}</time>
+            {k && list[k - 1].day === e.day ? <small>{de ? 'am selben Tag' : 'same day'}</small> : <time>{c.f.dateShort(dateOf(c.items, e.day))}</time>}
             <span>
               {e.what}
               {e.times > 1 && <small> {de ? `${e.times}-mal in Folge` : `${e.times} times in a row`}</small>}

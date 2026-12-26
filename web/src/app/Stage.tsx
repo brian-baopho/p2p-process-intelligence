@@ -1,6 +1,6 @@
 // The stage: the crowd on a canvas, with the texts that belong to it on top. On wide screens it
 // covers the whole window and the page only leaves a hole for the picture; on phones it is a box
-// that stays at the top while the text scrolls below it.
+// of its own.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import type { PictureSpec } from '../answer/types.ts'
@@ -8,7 +8,8 @@ import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
 import { INK } from '../crowd/formation.ts'
 import { ANY_CHECK } from '../data/items.ts'
 import type { Anchor, Picture, Room } from '../stage/pictures.ts'
-import { RichText } from './Rich.tsx'
+import { named } from '../text/names.ts'
+import { RichText, useSpeech } from './Rich.tsx'
 import { useApp, useStore } from './store.ts'
 
 interface Placed {
@@ -99,6 +100,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
 }) {
   const store = useStore()
   const { data, theme, moving, marked, later } = useApp()
+  const lang = useSpeech()
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const crowd = useRef<CrowdView | null>(null)
@@ -117,8 +119,8 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       const h = hole.current?.getBoundingClientRect()
       const next: Room =
         phone || !h?.width
-          ? { x: 18, y: 12, w: b.width - 36, h: b.height - 44, phone, ground: b.height - 12, width: b.width }
-          : { x: h.left - b.left, y: h.top - b.top, w: h.width, h: h.height, phone, ground: Math.min(b.height, h.bottom - b.top + 34), width: b.width }
+          ? { x: 18, y: 8, w: b.width - 36, h: b.height - 16, phone, ground: b.height + 12, width: b.width }
+          : { x: h.left - b.left, y: h.top - b.top, w: h.width, h: h.height, phone, ground: h.bottom - b.top + 60, width: b.width }
       setRoom((r) => (r && (Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(+r[k] - +next[k]) < 1) ? r : next))
     }
     measure()
@@ -184,7 +186,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
 
   // A magnifying glass for the mouse, and the name of the dot in its middle.
   const rest = useRef(0)
-  const start = useRef<{ x: number; y: number } | null>(null)
+  const start = useRef<{ x: number; y: number; busy: boolean } | null>(null)
   const at = (e: PointerEvent) => {
     const b = canvas.current!.getBoundingClientRect()
     return { x: e.clientX - b.left, y: e.clientY - b.top }
@@ -215,7 +217,8 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       box.current!.dispatchEvent(new CustomEvent('swipe', { detail: dx < 0 ? 1 : -1, bubbles: true }))
       return
     }
-    if (Math.hypot(dx, p.y - from.y) > 8) return
+    // A tap beside the question field only leaves the field.
+    if (from.busy || Math.hypot(dx, p.y - from.y) > 8) return
     const i = crowd.current?.pick(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) ?? -1
     leave()
     store.set({ marked: i === marked ? -1 : i, playing: false })
@@ -231,10 +234,10 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
         key={items ? idOf(items) : 0}
         ref={canvas}
         role="img"
-        aria-label={picture?.alt}
+        aria-label={picture ? named(picture.alt, lang) : undefined}
         onPointerMove={move}
         onPointerLeave={leave}
-        onPointerDown={(e) => (start.current = at(e))}
+        onPointerDown={(e) => (start.current = { ...at(e), busy: document.activeElement instanceof HTMLTextAreaElement })}
         onPointerUp={up}
       />
       {children}
@@ -250,6 +253,9 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
               ))}
             </p>
           )}
+          {current.picture.shapes?.map((r, k) => (
+            <i key={k} className="shape" style={{ left: r.x, top: r.y, width: r.w, height: r.h, background: inkVar(r.ink) }} />
+          ))}
           {current.picture.rules?.map((l, k) => (
             <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
           ))}
@@ -267,7 +273,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
                 )}
                 {l.small && (
                   <small>
-                    <RichText text={(short && l.tinySmall) || l.small} ask={l.ask} />
+                    <RichText text={l.small} ask={l.ask} />
                   </small>
                 )}
               </div>

@@ -179,10 +179,14 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
     })
   }
   const vendors = new Set(items.dims.vendor?.names ?? [])
-  const orders = rx('(?:(?:the |die |der )?(?:purchase order|order|po|item|position|bestellung|bestellposition) )?(\\d{10}(?:[_ ]\\d{1,5})?)')
-  text = text.replace(orders, (whole: string, id: string) => {
+  // "4508052341_00030", "order 4508052341 item 30" or "item 30 of order 4508052341".
+  const orders = rx(
+    '(?:(?:item|line|position|zeile) (\\d{1,5}) (?:of |in |from |aus |in der |der |von |zu )?)?(?:(?:the |die |der )?(?:purchase order|order|po|item|position|bestellung|bestellposition) )?(\\d{10})(?:(?:_| (?:, )?(?:item |line |position |pos |zeile )| )(\\d{1,5}))?',
+  )
+  text = text.replace(orders, (whole: string, before: string | undefined, id: string, after: string | undefined) => {
     if (vendors.has(id)) return whole
-    item = id.replace(' ', '_')
+    const no = after ?? before
+    item = no ? `${id}_${no}` : id
     return ` ${dots(whole.slice(1))}`
   })
   const WORD = '(?:vendors?|suppliers?|lieferante?n?|kreditor(?:en)?|zulieferer)'
