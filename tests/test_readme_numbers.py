@@ -27,8 +27,6 @@ def expected_strings(m: dict) -> list[str]:
         f"{o['n_invoice_before_po']:,} were invoiced before the order existed",
         f"{d['invoice_before_po_value_share'] * 100:.1f}% of the order value",
         f"{o['n_paid_before_goods_receipt']:,} were paid before the goods arrived",
-        f"takes {o['median_days_po_to_payment_rework']:.0f} days from order to payment",
-        f"any other {o['median_days_po_to_payment_no_rework']:.0f} days",
         f"{o['n_items_excluded_bad_dates']} items with impossible dates",
     ]
 

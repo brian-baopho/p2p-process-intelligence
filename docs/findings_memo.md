@@ -1,11 +1,11 @@
-# Findings memo (draft for milestone 3)
+# Findings memo
 
 **To:** Head of Procurement · **Data:** BPI Challenge 2019, 251,646 purchase order items in scope
 
 ## In one sentence
 The process is mostly healthy (82.2% of paid items go straight through), but after-the-fact
 buying is concentrated in a few vendors, segregation-of-duties conflicts are concentrated in
-a few people, and rework adds two weeks.
+a few people, and corrections pile up in one spend area, where they go with long waits.
 
 ## 1. After-the-fact buying
 3,619 items (1.5% of invoiced items, 4.2% of order value) have a vendor invoice dated before
@@ -20,7 +20,9 @@ booked and cleared invoices on 781 items.
 *Recommendation:* review those users' roles first; the rules are ready to move into ERP role design.
 
 ## 3. Rework and waiting
-17.2% of items are reworked; their median order-to-payment time is 87 days against 73.
+17.2% of items are reworked; their median order-to-payment time is 87 days against 73. Most of
+that gap is Trading & End Products (104 against 57 days, 44% of its items with a problem). In
+Packaging, Sales and Additives it is three days at most, so rework alone does not explain it.
 Among paid 3-way items with invoice before goods receipt, 28% had a payment block lifted;
 those invoices took a median 52 days from booking to payment, against 38 days without.
 *Caveat:* much of the time between invoice and payment may be agreed payment terms, which the

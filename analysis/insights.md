@@ -40,11 +40,12 @@ per rule:
 **Decision:** review the roles of the few users who hold most conflicts, then build the rules
 into role design.
 
-## 4. Rework adds 14 days
+## 4. Reworked items take 14 days longer
 
 17.2% of items are changed, cancelled or reversed after creation. Their median
 time from order to payment is 87 days against
-73 days for the rest.
+73 days for the rest. Part of the gap is the mix of
+spend areas, so compare within an area before blaming the rework.
 
 ![What gets reworked, and how long those items take](charts/04-rework.svg)
 

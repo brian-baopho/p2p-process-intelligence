@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { levers } from '../src/answer/causes.ts'
-import { groups, rate, share, shareBy } from '../src/engine/measure.ts'
+import { groups, rate, share, shareBy, span } from '../src/engine/measure.ts'
 import { select } from '../src/engine/select.ts'
 import { whatIf } from '../src/engine/whatif.ts'
 import { company } from './data.ts'
@@ -34,6 +34,19 @@ test('the longer the goods take, the more is corrected', () => {
   expect(bands.length).toBeGreaterThan(8)
   expect(readme).toContain(`${at(0, 7)} of the items delivered within a week, ${at(70, 91)} after ten to thirteen weeks`)
   expect(readme).toContain(`${german(at(0, 7))} bei Lieferung innerhalb einer Woche, ${german(at(70, 91))} nach zehn bis dreizehn Wochen`)
+})
+
+test('when corrections happen, and what they cost in time', () => {
+  const corrected = (when: 'before' | 'after') => share(items, 'changed', select(items, [{ corrected: when }])).hit
+  expect(readme).toContain(`${int(corrected('before'))} of ${int(corrected('before') + corrected('after'))}`)
+  const days = (area: string, changed: boolean) => span(items, 'order_paid', select(items, [{ by: 'area', is: [area] }, { check: 'changed', not: !changed }])).median
+  const trading = 'Trading & End Products'
+  expect(readme).toContain(`a corrected item takes ${days(trading, true).toFixed(0)} days from order to payment, any other ${days(trading, false).toFixed(0)}.`)
+  for (const area of ['Packaging', 'Sales', 'Additives']) {
+    const gap = days(area, true) - days(area, false)
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThan(3.05)
+  }
 })
 
 test('what the first measures would bring', () => {

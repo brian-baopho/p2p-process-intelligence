@@ -8,8 +8,12 @@ would bring the most purchases back.
 
 **[Open the app](https://p2p-intelligence.cloud.run/)** · **[Auf Deutsch öffnen](https://p2p-intelligence.cloud.run/?lang=de)** · [Kurzfassung auf Deutsch](#kurzfassung)
 
-Each dot is one of 251,646 items that a paint company really ordered. The app speaks English and
-German, runs on a phone as well as on a large screen, and needs no account.
+Each dot is one of 251,646 items that a paint company really ordered. An item is out of line when
+it was corrected after ordering, invoiced before the order existed, paid before the goods arrived,
+or when one person did two steps that belong in different hands. The event log is
+[public research data](#the-data-and-its-limits); the pipeline, the definitions, the analysis and
+the app are what this project adds. The app speaks English and German, works on a phone and needs
+no account.
 
 **Made by Pho Duc Gia Bao**, M.Sc. International Information Systems at FAU Erlangen-Nürnberg.
 I am looking for a working student job in data analysis, BI, purchasing and supply chain, or ERP,
@@ -25,10 +29,12 @@ available now for up to 20 hours a week:
 |---|---|
 | **What goes wrong?** | Something does with 20.5% of the items. 43,185 were corrected after ordering. With 9,473, one person did two steps that belong in different hands. 3,619 were invoiced before the order existed, which is 4.2% of the order value. 655 were paid before the goods arrived. |
 | **Where?** | In the spend area Trading & End Products it is 44.1% of the items, everywhere else 18.3%. |
-| **Why?** | The longer the goods take, the more often an order is corrected: 7.7% of the items delivered within a week, 41.9% after ten to thirteen weeks. The log does not say why somebody changed an order, so the app calls its explanation a guess. |
-| **What to do first?** | One rule, never one person alone, and better orders with seven vendors would bring 10,054 of 51,696 items back in line. |
+| **Why?** | The longer the goods take, the more often an order is corrected: 7.7% of the items delivered within a week, 41.9% after ten to thirteen weeks. Most corrections come while the goods are still on their way: 23,926 of 32,277. The log does not say why somebody changed an order, so the app calls its explanation a guess. |
+| **What to do first?** | Two pairs of eyes on every purchase, and clearer orders with seven vendors, would bring 10,053 of 51,696 items back in line, if the changes work every time. |
 
-It is worth the effort: a corrected item takes 87 days from order to payment, any other 73 days.
+Corrections cost the most time where they pile up: in Trading & End Products a corrected item takes
+104 days from order to payment, any other 57. In Packaging, Sales and Additives the gap is three
+days at most.
 
 ## Four things to try
 
@@ -51,22 +57,22 @@ flowchart LR
     C --> M["reports/metrics.json"]
     C -->|"packed"| P["251,646 items<br/>2.3 MB"]
     P --> W["Browser: counts, what-if,<br/>answers, dots"]
-    W -.->|"the SQL behind each number<br/>is run again in the tests"| C
+    W -.->|"the SQL the app shows<br/>is run here in the tests"| C
     C --> X["Power BI star schema"]
 ```
 
 | Worth a look | Where |
 |---|---|
-| **One description per number.** The app counts it, writes it as SQL and DAX, and puts it into words. A test runs the SQL in DuckDB and compares the results; the DAX is not run automatically. | [`query.ts`](web/src/engine/query.ts), [`sql.ts`](web/src/engine/sql.ts), [`test_sql_trace.py`](tests/test_sql_trace.py) |
+| **One description per number.** The app counts it, writes it as SQL and DAX, and puts it into words. A test runs the SQL in DuckDB, for every measure, every kind of filter and the what-ifs, and compares the results. The DAX is not run automatically; a test only checks that its columns exist. | [`query.ts`](web/src/engine/query.ts), [`sql.ts`](web/src/engine/sql.ts), [`test_sql_trace.py`](tests/test_sql_trace.py) |
 | **Every item in the browser.** Filters and what-ifs need no server, and the first screen needs 19 KB of data. | [`itempack.py`](src/p2p/itempack.py), [`items.ts`](web/src/data/items.ts) |
 | **What-if, item by item.** An item only counts as saved when none of its problems is left, so measures can be combined. | [`whatif.ts`](web/src/engine/whatif.ts) |
 | **Questions.** Rules understand the usual ones in both languages, on the visitor's device. If the visitor agrees, a language model (Gemma 4) reads unusual ones and decides what to count. It never supplies a number. | [`question/`](web/src/question), [`prompt.ts`](web/src/ai/prompt.ts) |
 | **A quarter of a million dots.** WebGL 2 without a library, and the same picture drawn by the processor where there is no graphics card. | [`crowd/`](web/src/crowd) |
 | **Unknown files.** The app finds out what each column means and asks only when it cannot tell. | [`file/`](web/src/file) |
 
-The dbt models are described in [`docs/architecture.md`](docs/architecture.md), every measure with
-a worked example in [`docs/METRICS.md`](docs/METRICS.md), and the reasons for larger choices in
-[`docs/decisions`](docs/decisions).
+The dbt models are described in [`docs/architecture.md`](docs/architecture.md), every measure in
+[`docs/METRICS.md`](docs/METRICS.md), with three worked examples, and the reasons for larger choices
+in [`docs/decisions`](docs/decisions).
 
 ## Run it
 
@@ -122,7 +128,8 @@ eines Farbenherstellers, wo das passiert, woran es liegt und was am meisten helf
   sonst bei 18,3 %.
 * **Warum:** Je länger die Ware braucht, desto öfter wird eine Bestellung korrigiert: 7,7 % bei
   Lieferung innerhalb einer Woche, 41,9 % nach zehn bis dreizehn Wochen.
-* **Was zuerst:** Eine Regel und sieben Lieferanten brächten 10.054 Positionen zurück in die Reihe.
+* **Was zuerst:** Das Vier-Augen-Prinzip und klarere Bestellungen bei sieben Lieferanten brächten
+  10.053 Positionen zurück in die Reihe, wenn es jedes Mal greift.
 
 Die App beantwortet Fragen auf Deutsch und Englisch, führt jede Zahl bis auf die Rohdaten zurück
 und liest auch eigene Exporte (CSV, Excel, Bestellentwicklung aus SAP), ohne sie irgendwohin zu

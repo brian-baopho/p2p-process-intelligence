@@ -1,8 +1,10 @@
 # Metric definitions
 
 Scope for every KPI: items with `in_scope = true` (no event dated before 2017-01-01 or on or
-after 2019-02-01). All definitions live in one place in code,
-[`dbt/macros/kpi_columns.sql`](../dbt/macros/kpi_columns.sql); this page says the same in words.
+after 2019-02-01). What is wrong with an item is decided once, in
+[`fct_items.sql`](../dbt/models/marts/fct_items.sql), and the rates are defined once, in
+[`kpi_columns.sql`](../dbt/macros/kpi_columns.sql). The web app counts the same columns in the
+browser, and tests compare its results with both. This page says the same in words.
 
 **Grain first.** One row of `fct_items` is one purchase order item. An item can have many goods
 receipts, invoices and payments (a rent contract has twelve). Never join `fct_events` to
@@ -27,13 +29,14 @@ its definition, its SQL and the rows behind it.
 
 | Measure | Definition | Notes |
 |---|---|---|
-| Item out of line | at least one of the four problems: corrected after ordering (rework), invoiced before the order, one person instead of two (SoD conflict), paid before the goods | 51,696 of 251,646 items, 20.5%. An item can have several problems and counts once |
+| Item out of line | at least one of the four problems: corrected after ordering (rework), invoiced before the order, one person doing two jobs (SoD conflict), paid before the goods | 51,696 of 251,646 items, 20.5%. An item can have several problems and counts once |
 | Item in line | none of the four problems, paid or not | The straight-through rate above looks at paid items only, so the two differ |
+| Corrected before the delivery | first corrected step comes before the first *Record Goods Receipt* in the item's order of steps | 23,926 of the 32,277 corrected items that were delivered |
 | Waiting time | first *Record Goods Receipt* minus *Create Purchase Order Item*, in bands of 0–7, 7–14, 14–21, 21–28, 28–42, 42–56, 56–70, 70–91 and more days | Only items with a goods receipt |
 | Everywhere else | rate of all items outside the chosen group | A group is not compared with itself |
-| Change, in full or in part | the chosen problem goes away for all, half or a quarter of the cases it reaches | Which cases go is a fixed random choice, so the same change always gives the same number |
+| Change, in full or in part | the chosen problem goes away for all, half or a quarter of the cases it reaches | Which cases go is fixed: they are taken evenly from cases with and without a second problem, so the same change always gives the same number |
 | Change, down to the average | as many cases as needed go away until the group has the rate of the whole company | Never below it |
-| Back in line | items that had a problem and have none after *all* changes | Two changes that cure one half each of the same item only count together: 5,191 + 3,430 + 1,190 one by one, 10,054 together |
+| Back in line | items that had a problem and have none after *all* changes | Two changes that cure one half each of the same item only count together: 5,191 + 3,428 + 1,190 one by one, 10,053 together |
 
 ## Measures behind the dashboard and its tools
 
