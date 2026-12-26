@@ -4,7 +4,7 @@
 import { BIT, itemName, NEVER, PAID, type Items } from '../data/items.ts'
 import { MODEL } from '../ai/model.ts'
 import { AUTHOR } from '../author.ts'
-import { groups, property } from '../engine/measure.ts'
+import { groups, openMonths, property } from '../engine/measure.ts'
 import { run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { DAY } from '../engine/spans.ts'
@@ -13,7 +13,7 @@ import { rank, splitVerb, type Piece } from './counts.ts'
 import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
 import { cannot } from './cannot.ts'
 import { period } from './period.ts'
-import { inScope } from './phrases.ts'
+import { inScope, whenPhrase } from './phrases.ts'
 import { askAbout, askAverage, askFix, askMost, asks, askWhy, type ASK } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, measureWords, RULES, say, SPAN_WORDS, stepWords, valueName, type Pair } from './words.ts'
@@ -374,6 +374,67 @@ export const TERMS: Record<string, Term> = {
       T('It should come after the order and match what was ordered and delivered.', 'Sie sollte nach der Bestellung kommen und zu dem passen, was bestellt und geliefert wurde.')(c),
     ],
   },
+  percentile: {
+    title: ['90th percentile', '90. Perzentil'],
+    text: (c) => {
+      const de = c.lang === 'de'
+      const out: Rich[] = [[de ? 'Neun von zehn Positionen waren mindestens so schnell. Nur das langsamste Zehntel brauchte länger.' : 'Nine in ten items were at least that fast. Only the slowest tenth took longer.']]
+      if (!cannot(c, { kind: 'count', measure: 'order_paid', stat: 'count', where: [] }))
+        out.push(
+          de
+            ? r`Von der Bestellung bis zur Zahlung sind das ${shown(c, 'order_paid', 'p90')}. Zum Vergleich der Median: ${shown(c, 'order_paid', 'median')}.`
+            : r`From order to payment that is ${shown(c, 'order_paid', 'p90')}, with a median of ${shown(c, 'order_paid', 'median')}.`,
+        )
+      out.push([de ? 'Fällt der Wert zwischen zwei Positionen, wird dazwischen interpoliert, genau wie bei quantile_cont in DuckDB.' : 'If the value falls between two items, it is interpolated between them, exactly like quantile_cont in DuckDB.'])
+      return out
+    },
+  },
+  event: {
+    title: ['Event and item', 'Event und Item'],
+    text: (c) => [
+      T('An event is one step with a date, such as a goods receipt. An item is one line of an order, and all of its steps belong to it.', 'Ein Event ist ein Schritt mit Datum, etwa ein Wareneingang. Ein Item ist eine Bestellposition, und zu ihr gehören alle ihre Schritte.')(c),
+      T('Whoever adds up order values over the events counts every item several times. That is why the app counts on a table with one row per item.', 'Wer Bestellwerte über die Events addiert, zählt jede Position mehrfach. Deshalb zählt die App auf einer Tabelle mit einer Zeile je Position.')(c),
+    ],
+  },
+  open: {
+    title: ['Months that are still open', 'Noch offene Monate'],
+    text: (c) => {
+      const de = c.lang === 'de'
+      const open = [...openMonths(c.items)].filter((m) => m).sort()
+      return [
+        [de ? 'Eine Bestellung, die noch nicht bezahlt ist, kann noch schiefgehen. Deshalb kennzeichnet die App die letzten Monate als offen und zieht aus ihnen keine Schlüsse.' : 'An order that is not paid yet can still go wrong. So the app marks the last months as open and draws no conclusions from them.'],
+        [
+          (de
+            ? 'Offen ist ein Monat, wenn dort deutlich weniger Positionen bezahlt sind als üblich: weniger als neun Zehntel des Anteils in einem mittleren Monat.'
+            : 'A month is open when clearly fewer of its items are paid than usual: less than nine tenths of the share in a middling month.') +
+            (open.length ? (de ? ` Hier betrifft das die Bestellungen ${whenPhrase([open[0], open[open.length - 1]], 'de')}.` : ` Here that is true for the orders ${whenPhrase([open[0], open[open.length - 1]], 'en')}.`) : ''),
+        ],
+        [
+          de
+            ? 'Die neun Zehntel sind eine Festlegung: Sie trennen die abgeschlossenen Monate von den letzten, in denen der Anteil steil abfällt. Zeiten bis zur Zahlung misst die App nur an bezahlten Positionen, Quoten wie die Nacharbeit zählen alle.'
+            : 'The nine tenths are a choice: they separate the finished months from the last ones, where the share falls away steeply. Times up to the payment are measured on paid items only; rates such as rework count all items.',
+        ],
+      ]
+    },
+  },
+  score: {
+    title: ['Score per vendor', 'Punktzahl je Lieferant'],
+    text: (c) => [
+      T('This app gives vendors no score. It shows how many of their items have a problem, and how that compares with everybody else.', 'Punkte für Lieferanten vergibt diese App nicht. Sie zeigt, wie viele ihrer Positionen ein Problem haben und wie das im Vergleich zu allen anderen aussieht.')(c),
+      ...(c.items.source === 'file'
+        ? []
+        : [
+            T('The data model on GitHub also has a watchlist with 0 to 100 points for vendors with at least 30 invoiced items: up to 50 for invoices before the order, 30 for rework, 20 for payment blocks. It says who to talk to first, not who is good or bad.', 'Im Datenmodell auf GitHub gibt es zusätzlich eine Beobachtungsliste mit 0 bis 100 Punkten für Lieferanten mit mindestens 30 berechneten Positionen: bis zu 50 für Rechnungen vor der Bestellung, 30 für Nacharbeit, 20 für Zahlsperren. Sie sagt, mit wem man zuerst sprechen sollte, nicht wer gut oder schlecht ist.')(c),
+          ]),
+    ],
+  },
+  several: {
+    title: ['Several invoices for one item', 'Mehrere Rechnungen zu einer Position'],
+    text: (c) => [
+      T('The first one counts: the first goods receipt, the first invoice and the first payment of an item set its times.', 'Es zählt jeweils die erste Buchung: Der erste Wareneingang, die erste Rechnung und die erste Zahlung einer Position bestimmen ihre Zeiten.')(c),
+      T('All further bookings stay visible as steps of the item. Rent and other running services can collect dozens of them.', 'Alle weiteren Buchungen bleiben als Schritte der Position sichtbar. Bei Mieten und anderen laufenden Leistungen können das Dutzende sein.')(c),
+    ],
+  },
   goods: { title: ['Goods receipt', 'Wareneingang'], text: (c) => [T('The booking that says: the goods are here, in this quantity. Without it, a 3-way match has nothing to compare the invoice with.', 'Die Buchung, die sagt: Die Ware ist da, und zwar in dieser Menge. Ohne sie fehlt dem 3-Wege-Abgleich der Vergleich zur Rechnung.')(c)] },
   spend: { title: ['Spend area', 'Warengruppe'], text: (c) => [T('What was bought, grouped by kind: packaging, additives, logistics and so on. The data calls it "spend area".', 'Was eingekauft wurde, nach Art sortiert: Verpackung, Additive, Logistik und so weiter. In den Daten heißt sie „spend area“.')(c)] },
 }
@@ -598,8 +659,8 @@ export const ABOUT: Record<string, About> = {
     ['source', 'own'],
   ),
   anonymous: said(
-    { h: 'Yes. Vendors and people are only numbers such as vendorID_0136, and the amounts are scaled by an unknown factor.', b: ['That was done before publication. This app goes one step further and never shows single employees, not even their numbers.'] },
-    { h: 'Ja. Lieferanten und Personen sind nur Nummern wie vendorID_0136, und die Beträge sind mit einem unbekannten Faktor skaliert.', b: ['Das ist vor der Veröffentlichung passiert. Die App geht noch einen Schritt weiter und zeigt einzelne Beschäftigte gar nicht, auch nicht als Nummer.'] },
+    { h: 'Vendors and people are anonymous: the data only has numbers such as vendorID_0136, and the amounts are scaled by an unknown factor.', b: ['That was done before publication. This app goes one step further and never shows single employees, not even their numbers.'] },
+    { h: 'Lieferanten und Personen sind anonym: In den Daten stehen nur Nummern wie vendorID_0136, und die Beträge sind mit einem unbekannten Faktor skaliert.', b: ['Das ist vor der Veröffentlichung passiert. Die App geht noch einen Schritt weiter und zeigt einzelne Beschäftigte gar nicht, auch nicht als Nummer.'] },
     ['source', 'euros'],
   ),
   download: (c) => {
@@ -643,6 +704,65 @@ export const ABOUT: Record<string, About> = {
     { h: 'The dots rest when nobody touches the page for a while, to save your battery. Move the pointer and they walk on.', b: ['They also stand still when your device is set to less motion, or when it is too slow to draw them smoothly.'] },
     { h: 'Die Punkte machen Pause, wenn eine Weile niemand die Seite berührt. Das schont den Akku. Bewegen Sie den Zeiger, und sie laufen weiter.', b: ['Sie stehen auch still, wenn Ihr Gerät auf weniger Bewegung eingestellt ist oder zu langsam ist, um sie flüssig zu zeichnen.'] },
     ['biggest', 'how_made'],
+  ),
+  noise: (c) => {
+    const de = c.lang === 'de'
+    const big = c.items.n >= 100_000
+    return {
+      headline: big
+        ? de
+          ? r`Zufall ist bei ${c.f.int(c.items.n)} Positionen kaum das Problem: Schon ein Prozentpunkt Unterschied zwischen zwei großen Warengruppen ist dafür viel zu viel.`
+          : r`With ${c.f.int(c.items.n)} items, chance is hardly the problem: even one percentage point between two big spend areas is far too much for that.`
+        : [de ? 'Das hängt davon ab, wie viele Positionen hinter einer Quote stehen. Bei weniger als 30 ist vieles Zufall.' : 'That depends on how many items stand behind a rate. Below 30, a lot of it is chance.'],
+      body: [
+        [
+          de
+            ? 'Einen Signifikanztest rechnet die App nicht. Sie zeigt, wie groß ein Unterschied ist und wie viele Positionen dahinterstehen. Bei der Suche nach Ursachen lässt sie Gruppen mit weniger als 30 Positionen weg, weil deren Quoten durch Zufall stark schwanken.'
+            : 'The app runs no significance test. It shows how big a difference is and how many items stand behind it. When it looks for causes it leaves out groups with fewer than 30 items, because their rates jump around by chance.',
+        ],
+        [de ? 'Und ein sicherer Unterschied ist noch keine Ursache: Die App vergleicht vergangene Bestellungen, ein Experiment hat niemand gemacht.' : 'And a solid difference is not yet a cause: the app compares past orders, nobody ran an experiment.'],
+      ],
+      next: asks(c.lang, 'waiting', 'numbers'),
+    }
+  },
+  faster: said(
+    { h: 'Probably, but the data cannot prove it: long waits and corrections go together, and nothing here shows that one causes the other.', b: ['A likely reading is that quantity and price are not settled yet when the order is placed, and a long wait leaves more time for changes. If so, faster delivery would help, and settling both before ordering would help more.'] },
+    { h: 'Vermutlich, beweisen können die Daten es aber nicht: Lange Wartezeiten und Korrekturen treten zusammen auf, dass das eine zum anderen führt, zeigen sie nicht.', b: ['Gut passen würde: Menge und Preis stehen bei der Bestellung noch nicht fest, und je länger die Ware braucht, desto mehr ändert sich noch. Dann würde eine schnellere Lieferung helfen, und noch mehr, beides vor der Bestellung zu klären.'] },
+    ['first', 'waiting'],
+  ),
+  proof: said(
+    { h: 'With a trial: change one thing with some vendors, leave the others as they are, and compare after a few months.', b: ['The log shows what goes together, such as long waits and corrections. It cannot show that one leads to the other.', 'What would also help: the reason for every change, the promised delivery date, and a conversation with the buyers. None of this is in the data.'] },
+    { h: 'Mit einem Versuch: bei einigen Lieferanten eine Sache ändern, bei den anderen nichts, und nach ein paar Monaten vergleichen.', b: ['Das Protokoll zeigt, was zusammen auftritt, zum Beispiel lange Wartezeiten und Korrekturen. Dass das eine zum anderen führt, kann es nicht zeigen.', 'Helfen würden außerdem der Grund jeder Änderung, der zugesagte Liefertermin und ein Gespräch mit dem Einkauf. Nichts davon steht in den Daten.'] },
+    ['waiting', 'first'],
+  ),
+  owner: (c) => ({
+    headline: [c.lang === 'de' ? 'Das entscheiden Sie: Personen und Abteilungen stehen nicht in den Daten.' : 'That is yours to decide: the data names no people and no departments.'],
+    guess: [
+      c.lang === 'de'
+        ? 'Üblich wäre: Der Einkauf der Warengruppe spricht mit den Lieferanten. Wer die Berechtigungen im ERP-System betreut, richtet die Regel ein, dass eine Person nicht beide Aufgaben übernimmt. Und die Kreditorenbuchhaltung hält Rechnungen an, zu denen es keine Bestellung gibt.'
+        : 'What usually fits: the buyers of the spend area talk to the vendors. Whoever looks after the rights in the ERP system sets up the rule that one person cannot do both jobs. And accounts payable holds back invoices that have no order.',
+    ],
+    next: asks(c.lang, 'first', 'summary'),
+  }),
+  german: said(
+    { h: 'It comes in English and in German. The switch is at the top of the page.', b: ['You can ask in either language; the answer comes in the language of the question.'] },
+    { h: 'Es gibt sie auf Deutsch und auf Englisch. Umschalten können Sie oben auf der Seite.', b: ['Fragen können Sie in beiden Sprachen, die Antwort kommt in der Sprache der Frage.'] },
+    ['biggest', 'who_made'],
+  ),
+  rebuild: said(
+    { h: 'Clone the repository, install it, and run one command: make all. It downloads the raw log, builds the tables and works out every number again.', b: ['You need Python 3.11 or newer, and the download is about 730 MB. “make pack” and “make web” then build this app from the result.', 'Without the download, “make demo” runs the whole pipeline on a tiny test log. A workflow on GitHub does the full run too and fails if a single number differs from the published ones.'] },
+    { h: 'Das Repository klonen, installieren und einen Befehl ausführen: make all. Er lädt das Rohprotokoll, baut die Tabellen und berechnet jede Zahl neu.', b: ['Nötig ist Python ab Version 3.11, der Download hat rund 730 MB. „make pack“ und „make web“ bauen aus dem Ergebnis dann diese App.', 'Ohne Download läuft mit „make demo“ die ganze Strecke auf einem winzigen Testprotokoll. Ein Workflow auf GitHub macht auch den vollen Lauf und schlägt fehl, wenn eine einzige Zahl von den veröffentlichten abweicht.'] },
+    ['numbers', 'source'], 'author',
+  ),
+  columns: said(
+    { h: 'An order number and a few dates are enough. Every further column makes one more check possible.', b: ['An event log needs one row per step: order or case number, name of the step, date. A table with one row per item needs the order number and, as far as you have them, the days of order, goods receipt, invoice and payment.', 'With the user of each step the app also checks segregation of duties; with vendor and spend area it shows where things go wrong. What the file cannot support is left out, and the app says so.'] },
+    { h: 'Eine Bestellnummer und ein paar Datumsangaben reichen. Jede weitere Spalte macht eine Prüfung mehr möglich.', b: ['Ein Ereignisprotokoll braucht eine Zeile je Schritt: Bestell- oder Fallnummer, Name des Schritts, Datum. Eine Tabelle mit einer Zeile je Position braucht die Bestellnummer und, soweit vorhanden, die Tage von Bestellung, Wareneingang, Rechnung und Zahlung.', 'Mit dem Benutzer je Schritt prüft die App auch die Funktionstrennung, mit Lieferant und Warengruppe zeigt sie, wo es hakt. Was die Datei nicht hergibt, lässt die App weg und sagt es.'] },
+    ['own', 'upload'], 'file',
+  ),
+  badfile: said(
+    { h: 'It reads what it can and tells you what it could not. Nothing is dropped silently.', b: ['Rows without an order number or with a date it cannot read are counted and listed under “How the file was read”. If a column is missing, the checks that need it are left out, and the app names them.', 'If it is unclear what a column means, or whether 03/04 is March or April, it asks you, three questions at most.'] },
+    { h: 'Sie liest, was lesbar ist, und sagt, was nicht ging. Stillschweigend fällt nichts weg.', b: ['Zeilen ohne Bestellnummer oder mit einem unlesbaren Datum werden gezählt und stehen unter „So wurde die Datei gelesen“. Fehlt eine Spalte, entfallen die Prüfungen, die sie brauchen, und die App nennt sie.', 'Ist unklar, was eine Spalte bedeutet oder ob 03/04 März oder April meint, fragt die App nach, höchstens dreimal.'] },
+    ['own', 'upload'], 'file',
   ),
   next: said({ h: 'What would you like to know next?' }, { h: 'Was möchten Sie als Nächstes wissen?' }, ['biggest', 'first', 'surprise', 'who_made']),
   model: said(
@@ -823,6 +943,19 @@ export const MISSING: Record<string, Missing> = {
     what: ['Payment terms and due dates are not in the data, so nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele und Fälligkeiten stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
     instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What can be measured is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
     next: (c) => asks(c.lang, 'slowest', 'long'),
+  },
+  contract: {
+    what: ['Contracts are not in the data, and neither is what they say: no agreed prices, no delivery dates, no payment terms.', 'Verträge stehen nicht in den Daten, und was darin vereinbart ist, auch nicht: keine Preise, keine Liefertermine, keine Zahlungsziele.'],
+    instead: (c, where) => {
+      const framework: Filter = [...where.filter((x) => !('by' in x && x.by === 'document')), { by: 'document', is: ['Framework order'] }]
+      if (!c.items.dims.document) return []
+      return [
+        c.lang === 'de'
+          ? r`Sehen lässt sich nur, was über Rahmenbestellungen lief: ${shown(c, 'items', 'count', framework)} von ${shown(c, 'items', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''}.`
+          : r`What can be seen is what was bought on framework orders: ${shown(c, 'items', 'count', framework)} of ${shown(c, 'items', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''}.`,
+      ]
+    },
+    next: (c) => asks(c.lang, 'who', 'first'),
   },
   reason: {
     uses: 'problem',

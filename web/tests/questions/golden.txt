@@ -52,7 +52,7 @@ How many items took longer than 60 days to arrive?
     {"kind":"count","measure":"items","stat":"count","where":[{"took":"order_goods","days":[60,null]}]}
 What share of items waited more than 10 weeks for the goods, and how many of those were reworked?
     {"kind":"count","measure":"items","stat":"share","where":[{"took":"order_goods","days":[70,null]}]}
-    {"kind":"count","measure":"changed","stat":"count","where":[]}
+    {"kind":"count","measure":"changed","stat":"count","where":[{"took":"order_goods","days":[70,null]}]}
 How many orders were deleted?
     {"kind":"count","measure":"step:Delete Purchase Order Item","stat":"count","where":[]}
 How many goods receipts were cancelled?
@@ -277,7 +277,7 @@ What is the rework rate in Packaging?
 Which vendor has the most early invoices?
     {"kind":"rank","by":"vendor","measure":"early","stat":"count","where":[]}
 > Why?
-    {"kind":"why","measure":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}
+    {"kind":"why","measure":"early","where":[{"by":"vendor","is":["vendorID_0550"]}],"byNumber":true}
 > And what if they stopped doing that?
     {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
 > How long does it take there?
@@ -650,7 +650,7 @@ Erstelle einen Bericht für die Geschäftsführung
 Explain the biggest problem like I'm five
     {"kind":"write","what":"simple","where":[]}
 Erklär mir Funktionstrennung, als wäre ich zehn
-    {"kind":"write","what":"simple","where":[],"measure":"duties"}
+    {"kind":"define","term":"duties"}
 What does SoD stand for?
     {"kind":"define","term":"duties"}
 What is the difference between 2-way and 3-way matching?
@@ -804,9 +804,9 @@ Do we pay on time?
 Zahlen wir zu spät?
     {"kind":"missing","topic":"terms","where":[]}
 How fast do we pay?
-    {"kind":"time","where":[]}
+    {"kind":"time","where":[],"span":"booked_paid"}
 Wie schnell zahlen wir?
-    {"kind":"time","where":[]}
+    {"kind":"time","where":[],"span":"booked_paid"}
 Wie schnell liefert vendorID_0136?
     {"kind":"time","where":[{"by":"vendor","is":["vendorID_0136"]}],"span":"order_goods"}
 Is vendorID_0136 reliable?
@@ -1147,7 +1147,7 @@ Sind die Daten echt?
 Arbeitet die Firma mit SAP?
     {"kind":"about","topic":"system"}
 Was kann man mit dieser App anfangen?
-    {"kind":"first"}
+    {"kind":"about","topic":"app"}
 Wie gut ist das Deutsch von der Person, die das gebaut hat?
     {"kind":"about","topic":"languages"}
 Was hat die Person bei dem Projekt gelernt?
@@ -1441,9 +1441,9 @@ Which vendors are unreliable?
     {"kind":"missing","topic":"late","where":[]}
     {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
 Which supplier is the fastest?
-    {"kind":"rank","by":"vendor","measure":"order_paid","stat":"median","where":[],"least":true}
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[],"least":true}
 Which supplier is the slowest?
-    {"kind":"rank","by":"vendor","measure":"order_paid","stat":"median","where":[]}
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
 What does this cost us?
     {"kind":"missing","topic":"money","where":[]}
 How much work does this cause?
@@ -1472,7 +1472,7 @@ Where is the code?
 How many variants are there?
     {"kind":"paths","where":[]}
 Does the AI hallucinate?
-    {"kind":"about","topic":"numbers"}
+    {"kind":"about","topic":"model"}
 How big is the dataset?
     {"kind":"about","topic":"source"}
 What happened in January?
@@ -1674,6 +1674,121 @@ Warum dauert die Lieferung in Packaging so lange?
 Was hilft gegen Rechnungen vor der Bestellung?
     {"kind":"why","measure":"early","where":[]}
     {"kind":"first","check":"early","where":[]}
+Which vendor has the most rework?
+    {"kind":"rank","by":"vendor","measure":"changed","stat":"count","where":[]}
+> Explain that
+    {"kind":"define","term":"rework"}
+> What does that mean?
+    {"kind":"write","what":"simple","where":[]}
+> Why there?
+    {"kind":"why","measure":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}],"byNumber":true}
+Welcher Lieferant hat die meiste Nacharbeit?
+    {"kind":"rank","by":"vendor","measure":"changed","stat":"count","where":[]}
+> Was heißt das?
+    {"kind":"define","term":"rework"}
+> Erklär mir das
+    {"kind":"write","what":"simple","where":[]}
+Which spend area has the most items with a problem?
+    {"kind":"rank","by":"area","measure":"problem","stat":"count","where":[]}
+> Why there?
+    {"kind":"why","measure":"problem","where":[{"by":"area","is":["Packaging"]}],"byNumber":true}
+In welcher Warengruppe gibt es die meisten Fälle?
+    {"kind":"rank","by":"area","measure":"problem","stat":"count","where":[]}
+> Warum gerade dort?
+    {"kind":"why","measure":"problem","where":[{"by":"area","is":["Packaging"]}],"byNumber":true}
+How is vendorID_0104 doing?
+    {"kind":"profile","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+> Compare it to vendorID_0197
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"by":"vendor","is":["vendorID_0104"]}],[{"by":"vendor","is":["vendorID_0197"]}]],"where":[]}
+> Which one should I talk to first?
+    {"kind":"profile","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+Which months were the worst?
+    {"kind":"rank","by":"month","measure":"problem","stat":"share","where":[]}
+> Is that because those are not finished yet?
+    {"kind":"define","term":"open"}
+Welche Monate waren am schlimmsten?
+    {"kind":"rank","by":"month","measure":"problem","stat":"share","where":[]}
+> Liegt das daran, dass die noch nicht abgeschlossen sind?
+    {"kind":"define","term":"open"}
+What if vendorID_0197 ran like the average?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":"usual"}],"see":"problem","where":[]}
+> And if only half of them join in?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}],"part":0.5}],"see":"problem","where":[]}
+Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?   (not sure)
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0550"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"problem","where":[]}
+> Und wenn nur die Hälfte mitmacht?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0550"]}],"part":0.5}],"see":"problem","where":[]}
+Write a summary for my boss
+    {"kind":"write","what":"summary","where":[]}
+> Make it shorter
+    {"kind":"write","what":"summary","where":[],"lines":3}
+Schreib eine Zusammenfassung für die Geschäftsführung
+    {"kind":"write","what":"summary","where":[]}
+> Mach es kürzer
+    {"kind":"write","what":"summary","where":[],"lines":3}
+How many items were paid before the goods arrived?
+    {"kind":"count","measure":"prepaid","stat":"count","where":[]}
+> Write a short email to accounting about it
+    {"kind":"write","what":"mail","where":[],"measure":"prepaid","to":"team"}
+Wie viele Positionen wurden vor dem Wareneingang bezahlt?
+    {"kind":"count","measure":"prepaid","stat":"count","where":[]}
+> Schreib der Buchhaltung eine kurze Mail dazu
+    {"kind":"write","what":"mail","where":[],"measure":"prepaid","to":"team"}
+What if deliveries were faster?
+    {"kind":"about","topic":"faster"}
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[]}
+Would rework go down if the goods arrived sooner?
+    {"kind":"about","topic":"faster"}
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[]}
+Was wäre, wenn die Lieferungen schneller kämen?
+    {"kind":"about","topic":"faster"}
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[]}
+Do items that take longer to arrive get changed more often?
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[]}
+Werden Positionen, die später ankommen, öfter korrigiert?
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[]}
+Are there vendors that always invoice before we order?
+    {"kind":"rank","by":"vendor","measure":"early","stat":"count","where":[]}
+Gibt es Lieferanten mit besonders viel Nacharbeit?
+    {"kind":"rank","by":"vendor","measure":"changed","stat":"count","where":[]}
+Top five vendors by risk score
+    {"kind":"define","term":"score"}
+    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[],"top":5}
+How is the risk score calculated?
+    {"kind":"define","term":"score"}
+Wie wird die Punktzahl der Lieferanten berechnet?
+    {"kind":"define","term":"score"}
+How fast do we pay?
+    {"kind":"time","where":[],"span":"booked_paid"}
+Wie schnell zahlen wir?
+    {"kind":"time","where":[],"span":"booked_paid"}
+Which supplier is the slowest?
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
+Welcher Lieferant ist am langsamsten?
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
+What can we do about price changes?
+    {"kind":"why","measure":"step:Change Price","where":[]}
+    {"kind":"first","check":"changed","where":[]}
+Was kann ich gegen Nacharbeit tun?
+    {"kind":"why","measure":"changed","where":[]}
+    {"kind":"first","check":"changed","where":[]}
+Was steht in den Verträgen mit vendorID_0550?
+    {"kind":"missing","topic":"contract","where":[{"by":"vendor","is":["vendorID_0550"]}]}
+Do we have a contract with vendorID_0120?
+    {"kind":"missing","topic":"contract","where":[{"by":"vendor","is":["vendorID_0120"]}]}
+Are the prices of vendorID_0246 too high?
+    {"kind":"missing","topic":"price","where":[{"by":"vendor","is":["vendorID_0246"]}]}
+Is that better than last year?
+    {"kind":"missing","topic":"period","where":[]}
+Why do you exclude consignment items?
+    {"kind":"define","term":"consignment"}
+Warum lasst ihr Konsignationspositionen weg?
+    {"kind":"define","term":"consignment"}
+How many items waited more than 10 weeks for the goods, and how many of those were reworked?
+    {"kind":"count","measure":"items","stat":"count","where":[{"took":"order_goods","days":[70,null]}]}
+    {"kind":"count","measure":"changed","stat":"count","where":[{"took":"order_goods","days":[70,null]}]}
+What is the business case in euros?
+    {"kind":"missing","topic":"money","where":[]}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?
@@ -1949,6 +2064,7 @@ Ist das viel?
 Ist das normal?
     {"kind":"missing","topic":"benchmark","where":[]}
 Ist das schlimm?
+    {"kind":"count","measure":"problem","stat":"share","where":[]}
     {"kind":"missing","topic":"benchmark","where":[]}
 Funktioniert das mit SAP?
     {"kind":"about","topic":"file"}
@@ -2021,7 +2137,7 @@ How many items had a price change?
 > Is that a lot?
     {"kind":"missing","topic":"benchmark"}
 > Explain that
-    {"kind":"write","what":"simple","where":[]}
+    {"kind":"define","term":"rework"}
 Which vendor is the worst?
     {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
 > Wer ist dafür verantwortlich?
@@ -2042,3 +2158,128 @@ How do we get better?
     {"kind":"first"}
 Warum steht alles still?
     {"kind":"about","topic":"still"}
+What is the point of this?
+    {"kind":"about","topic":"app"}
+what am i even looking at here
+    {"kind":"about","topic":"app"}
+Was genau sehe ich hier? Ich kenne mich mit Einkauf überhaupt nicht aus.
+    {"kind":"about","topic":"app"}
+Was soll ich hier tun?
+    {"kind":"about","topic":"app"}
+What should I click?
+    {"kind":"about","topic":"app"}
+Is there a German version?
+    {"kind":"about","topic":"german"}
+Gibt es davon auch eine deutsche Version?
+    {"kind":"about","topic":"german"}
+What are all these dots?
+    {"kind":"about","topic":"dots"}
+Warum bewegen sich die ganzen Punkte?
+    {"kind":"about","topic":"dots"}
+What is the main finding?
+    {"kind":"why","measure":"problem","where":[]}
+Kurz gesagt: Was ist das Hauptergebnis?
+    {"kind":"why","measure":"problem","where":[]}
+Was davon ist jetzt das Problem?
+    {"kind":"why","measure":"problem","where":[]}
+Is this company doing badly?
+    {"kind":"count","measure":"problem","stat":"share","where":[]}
+    {"kind":"missing","topic":"benchmark","where":[]}
+Steht das Unternehmen schlecht da?
+    {"kind":"count","measure":"problem","stat":"share","where":[]}
+    {"kind":"missing","topic":"benchmark","where":[]}
+Wer sind Sie?
+    {"kind":"about","topic":"author"}
+Würde sich ein Gespräch lohnen? Ich habe wenig Zeit.
+    {"kind":"about","topic":"whyhire"}
+Ich bin aus der Personalabteilung: Was zeigt dieses Projekt über seine Fähigkeiten?
+    {"kind":"about","topic":"whyhire"}
+Which tools does he know?
+    {"kind":"about","topic":"skills"}
+Has he worked anywhere?
+    {"kind":"about","topic":"experience"}
+Who should take care of that?
+    {"kind":"about","topic":"owner"}
+Wer bei uns sollte das übernehmen?
+    {"kind":"about","topic":"owner"}
+Are my questions stored?
+    {"kind":"about","topic":"asked"}
+Werden meine Fragen gespeichert?
+    {"kind":"about","topic":"asked"}
+Does the AI make up numbers?
+    {"kind":"about","topic":"model"}
+What if the AI gets my question wrong?
+    {"kind":"about","topic":"limits"}
+What are the limits of the data?
+    {"kind":"about","topic":"limits"}
+Welche Grenzen hat der Datensatz?
+    {"kind":"about","topic":"limits"}
+Is the difference between areas significant or just noise?
+    {"kind":"about","topic":"noise"}
+Ist der Unterschied zwischen den Warengruppen Zufall?
+    {"kind":"about","topic":"noise"}
+How could you prove the cause?
+    {"kind":"about","topic":"proof"}
+Correlation or causation?
+    {"kind":"about","topic":"proof"}
+Könnte die Positionsart ein Störfaktor sein?
+    {"kind":"rank","by":"wait","measure":"changed","stat":"share","where":[{"by":"type","is":["Standard"]}]}
+How can I reproduce the numbers?
+    {"kind":"about","topic":"rebuild"}
+Wie reproduziere ich die Zahlen?
+    {"kind":"about","topic":"rebuild"}
+How did you test the KPI logic?
+    {"kind":"about","topic":"tested"}
+Wie wurden die Kennzahlen geprüft?
+    {"kind":"about","topic":"tested"}
+How do you handle several invoices for one item?
+    {"kind":"define","term":"several"}
+Wie geht ihr mit mehreren Rechnungen pro Position um?
+    {"kind":"define","term":"several"}
+How do you calculate the 90th percentile?
+    {"kind":"define","term":"percentile"}
+Wie berechnet ihr das 90. Perzentil?
+    {"kind":"define","term":"percentile"}
+How do you handle open cases?
+    {"kind":"define","term":"open"}
+Wieso 0,9 als Schwelle für offene Monate?
+    {"kind":"define","term":"open"}
+Do you use the median or the mean?
+    {"kind":"define","term":"median"}
+Nehmt ihr Median oder Mittelwert?
+    {"kind":"define","term":"median"}
+What is the difference between an event and an item?
+    {"kind":"define","term":"event"}
+    {"kind":"events","where":[]}
+Was ist der Unterschied zwischen einem Event und einem Item?
+    {"kind":"define","term":"event"}
+    {"kind":"events","where":[]}
+How many events and items are there?
+    {"kind":"events","total":true,"where":[]}
+Why do you count items and not orders?
+    {"kind":"define","term":"item"}
+Which columns do I need?
+    {"kind":"about","topic":"columns"}
+Welche Spalten braucht meine Datei?
+    {"kind":"about","topic":"columns"}
+What happens if my file is broken?
+    {"kind":"about","topic":"badfile"}
+Was passiert, wenn Spalten fehlen?
+    {"kind":"about","topic":"badfile"}
+Can I try it with my own Excel file?
+    {"kind":"about","topic":"file"}
+Kann ich das mit meinen eigenen Daten testen?
+    {"kind":"about","topic":"file"}
+Why are there only numbers and no names?
+    {"kind":"about","topic":"anonymous"}
+Warum stehen da nur Nummern statt Namen?
+    {"kind":"about","topic":"anonymous"}
+Can an invoice be older than the order?
+    {"kind":"define","term":"early"}
+Wie kann eine Rechnung älter sein als die Bestellung?
+    {"kind":"define","term":"early"}
+Zahlen die wirklich für Sachen, die noch gar nicht da sind?
+    {"kind":"count","measure":"prepaid","stat":"count","where":[],"yesNo":true}
+Wo machen dieselben Leute zwei Dinge, die getrennt sein sollten?
+    {"kind":"rank","by":"area","measure":"duties","stat":"count","where":[]}
+    {"kind":"count","measure":"duties","stat":"share","where":[]}

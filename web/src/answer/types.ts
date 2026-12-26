@@ -88,7 +88,8 @@ export type Step =
   | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end'; claim?: Claim; month?: string }
   /** `stat`: asked for something else than the usual median. */
   | { kind: 'time'; where: Filter; span?: SpanId; stat?: 'mean' | 'sd' | Percentile }
-  | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean }
+  /** `byNumber`: the place was found by counting cases, so its size may be all there is to it. */
+  | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean; byNumber?: boolean }
   | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean }
   /** What to do first; with a `check`, what helps most against that one problem. */
   | { kind: 'first'; check?: Check; where?: Filter }
@@ -106,7 +107,7 @@ export type Step =
   /** The SQL behind a number. */
   | { kind: 'sql'; measure: Measure; stat: Stat; where: Filter }
   /** How many steps an item takes. */
-  | { kind: 'events'; where: Filter }
+  | { kind: 'events'; total?: true; where: Filter }
   /** Which steps are booked by batch jobs, and which by hand. */
   | { kind: 'automatic' }
   /** "Show me something interesting." */

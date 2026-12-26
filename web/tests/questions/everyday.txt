@@ -182,3 +182,63 @@ Wer ist dafür verantwortlich?
 Wie werden wir besser?
 How do we get better?
 Warum steht alles still?
+What is the point of this?
+what am i even looking at here
+Was genau sehe ich hier? Ich kenne mich mit Einkauf überhaupt nicht aus.
+Was soll ich hier tun?
+What should I click?
+Is there a German version?
+Gibt es davon auch eine deutsche Version?
+What are all these dots?
+Warum bewegen sich die ganzen Punkte?
+What is the main finding?
+Kurz gesagt: Was ist das Hauptergebnis?
+Was davon ist jetzt das Problem?
+Is this company doing badly?
+Steht das Unternehmen schlecht da?
+Wer sind Sie?
+Würde sich ein Gespräch lohnen? Ich habe wenig Zeit.
+Ich bin aus der Personalabteilung: Was zeigt dieses Projekt über seine Fähigkeiten?
+Which tools does he know?
+Has he worked anywhere?
+Who should take care of that?
+Wer bei uns sollte das übernehmen?
+Are my questions stored?
+Werden meine Fragen gespeichert?
+Does the AI make up numbers?
+What if the AI gets my question wrong?
+What are the limits of the data?
+Welche Grenzen hat der Datensatz?
+Is the difference between areas significant or just noise?
+Ist der Unterschied zwischen den Warengruppen Zufall?
+How could you prove the cause?
+Correlation or causation?
+Könnte die Positionsart ein Störfaktor sein?
+How can I reproduce the numbers?
+Wie reproduziere ich die Zahlen?
+How did you test the KPI logic?
+Wie wurden die Kennzahlen geprüft?
+How do you handle several invoices for one item?
+Wie geht ihr mit mehreren Rechnungen pro Position um?
+How do you calculate the 90th percentile?
+Wie berechnet ihr das 90. Perzentil?
+How do you handle open cases?
+Wieso 0,9 als Schwelle für offene Monate?
+Do you use the median or the mean?
+Nehmt ihr Median oder Mittelwert?
+What is the difference between an event and an item?
+Was ist der Unterschied zwischen einem Event und einem Item?
+How many events and items are there?
+Why do you count items and not orders?
+Which columns do I need?
+Welche Spalten braucht meine Datei?
+What happens if my file is broken?
+Was passiert, wenn Spalten fehlen?
+Can I try it with my own Excel file?
+Kann ich das mit meinen eigenen Daten testen?
+Why are there only numbers and no names?
+Warum stehen da nur Nummern statt Namen?
+Can an invoice be older than the order?
+Wie kann eine Rechnung älter sein als die Bestellung?
+Zahlen die wirklich für Sachen, die noch gar nicht da sind?
+Wo machen dieselben Leute zwei Dinge, die getrennt sein sollten?

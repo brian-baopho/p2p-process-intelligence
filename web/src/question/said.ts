@@ -26,7 +26,7 @@ export interface Said {
 }
 
 /** Topics that ask for something outside the data; everything else is about the app. */
-const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
+const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms', 'contract', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
 /** Only looked at when nothing else explains the clause. */
 const WEAK = new Set(['app', 'hello', 'thanks', 'built', 'code', 'tracked'])
 /** Words that point at an answer before any measure is looked for: "the most unusual vendor" is no "problem". */

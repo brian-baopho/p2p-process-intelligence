@@ -190,6 +190,30 @@ function driverPicture(c: Ctx, id: ShareId, d: Drivers, where: Filter) {
   return barsPicture(c, rows, (i) => (hit[i] && (!mask || mask[i]) ? (slot.get(g.of[i]) ?? (all.has(g.of[i]) ? -1 : few.length)) : -1), paint(items, id))
 }
 
+/** "Why there?" after a ranking by number: a big area has many cases even if its rate is low. */
+function merelyBig(c: Ctx, m: ShareId, where: Filter): Piece | null {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const inside = share(items, m, select(items, where))
+  const all = share(items, m)
+  const outside = { hit: all.hit - inside.hit, base: all.base - inside.base }
+  if (!inside.base || !outside.base || rate(inside) > rate(outside) * 1.02) return null
+  const name = scopeName(where, lang)
+  const n = shown(c, 'items', 'count', where)
+  const total = shown(c, 'items', 'count')
+  return {
+    headline: de ? r`Weil dort viel bestellt wird: Auf ${name} entfallen ${n} von ${total} Positionen.` : r`Because a lot is ordered there: ${name} has ${n} of the ${total} items.`,
+    body: [
+      de
+        ? r`Der Anteil selbst ist nicht hoch: ${shown(c, m, 'share', where)} der Positionen ${say(measureWords(m).did, lang)}, sonst sind es ${f.pct(rate(outside))}.`
+        : r`The rate itself is not high: ${shown(c, m, 'share', where)} of the items ${say(measureWords(m).did, lang)}, against ${f.pct(rate(outside))} elsewhere.`,
+      ...worstArea(c, m, where),
+    ],
+    picture: fieldPicture(c, m, where),
+    next: [askAverage(m, lang), askWhy(m, [], lang)],
+  }
+}
+
 export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   const { items, lang, f } = c
   const de = lang === 'de'
@@ -203,6 +227,8 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   }
   if (isSpan(s.measure)) return s.measure === 'order_paid' ? slow(c, { ...s, where }) : slowLeg(c, s.measure, where)
   let m = (s.measure === 'items' ? 'problem' : s.measure) as ShareId
+  const big = s.byNumber && where.length ? merelyBig(c, m, where) : null
+  if (big) return big
   if (m === 'problem' && where.length) m = striking(c, where)
   if (m === 'unpaid' || m === 'paid') return unpaidWhy(c, where)
   if (m === 'clean') m = 'problem'
@@ -725,7 +751,9 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
     headline = de
       ? r`${f.int(o.back)} Positionen kämen zurück in die Reihe: Ein Problem hätten noch ${f.int(o.after)} statt ${problemBefore}.`
       : r`${f.int(o.back)} items would be back in line: ${f.int(o.after)} would still have a problem instead of ${problemBefore}.`
-    body.push(de ? r`Der Anteil der Positionen mit Problem sänke von ${shown(c, 'problem', 'share')} auf ${f.pct(o.after / share0.base)}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${f.pct(o.after / share0.base)}.`)
+    const now = f.pct(o.after / share0.base)
+    if (now !== f.pct(rate(share0))) body.push(de ? r`Der Anteil der Positionen mit Problem sänke von ${shown(c, 'problem', 'share')} auf ${now}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${now}.`)
+    else if (o.back) body.push(de ? r`Im ganzen Unternehmen fällt das kaum auf: Der Anteil der Positionen mit Problem bliebe bei rund ${shown(c, 'problem', 'share')}.` : r`Across the whole company that hardly shows: the share of items with a problem would stay at about ${shown(c, 'problem', 'share')}.`)
     const a = share(items, 'clean')
     if (a.base && (see === 'clean' || fixes.length > 1)) {
       const b = share(o.items, 'clean')

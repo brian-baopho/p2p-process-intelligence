@@ -7,6 +7,7 @@ import { understand } from '../../src/question/understand.ts'
 import { company } from '../data.ts'
 import { readAll } from './list.ts'
 import { context } from '../../src/answer/answer.ts'
+import { OPEN } from '../../src/answer/questions.ts'
 
 const { items, sketch, facts } = company
 const known = (question: string) => {
@@ -25,6 +26,10 @@ describe('a question is familiar', () => {
 
   test('not when it only shares some words with one', () => {
     for (const q of ['Which corner of this whole zoo should keep me awake at night?', 'Is the trouble with vendors a matter of taste?', 'What would my grandmother say about rework in Packaging?', 'Would a new coffee machine help the vendors to deliver sooner?']) expect(known(q), q).toBe(false)
+  })
+
+  test('not when it is one the app suggests for the language model', () => {
+    for (const q of OPEN.flat()) expect(known(q), q).toBe(false)
   })
 
   test('when it is one of the tested ones', () => {

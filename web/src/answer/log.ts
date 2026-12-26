@@ -46,11 +46,19 @@ export function events(c: Ctx, s: Extract<Step, { kind: 'events' }>): Piece {
   const who = s.where.length ? cap(itemsPhrase(s.where, lang)) : ''
   const mean = f.dec(total / sorted.length)
   return {
-    headline: de
+    headline: s.total
+      ? de
+        ? r`Genau ${f.int(total)} Schritte, und sie gehören zu ${shown(c, 'items', 'count', s.where)} Positionen.`
+        : r`Exactly ${f.int(total)} steps, and they belong to ${shown(c, 'items', 'count', s.where)} items.`
+      : de
       ? r`${who ? `${who} brauchen` : 'Eine Position braucht'} im Schnitt ${mean} Schritte, die Hälfte kommt mit ${f.int(middle)} oder weniger aus.`
       : r`${who ? `${who} take` : 'An item takes'} ${mean} steps on average, and half of them need ${f.int(middle)} or fewer.`,
     body: [
-      de
+      s.total
+        ? de
+          ? r`Das sind im Schnitt ${mean} Schritte je Position. Neun von zehn brauchen höchstens ${f.int(quantile(sorted, 0.9))}, die längste ${f.int(longest)}.`
+          : r`That is ${mean} steps per item on average. Nine in ten need at most ${f.int(quantile(sorted, 0.9))}, the longest one ${f.int(longest)}.`
+        : de
         ? r`Zusammen sind das ${f.int(total)} Schritte für ${shown(c, 'items', 'count', s.where)} Positionen. Neun von zehn brauchen höchstens ${f.int(quantile(sorted, 0.9))}, die längste ${f.int(longest)}.`
         : r`Together that is ${f.int(total)} steps for ${shown(c, 'items', 'count', s.where)} items. Nine in ten need at most ${f.int(quantile(sorted, 0.9))}, the longest one ${f.int(longest)}.`,
       ...longOnes(c, all, mask),

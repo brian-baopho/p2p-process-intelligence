@@ -814,4 +814,58 @@ Warum werden Rechnungen so spät gebucht?
 Kannst du mir das SQL zur Nacharbeitsquote zeigen?
 Warum dauert die Lieferung in Packaging so lange?
 Was hilft gegen Rechnungen vor der Bestellung?
+Which vendor has the most rework?
+> Explain that
+> What does that mean?
+> Why there?
+Welcher Lieferant hat die meiste Nacharbeit?
+> Was heißt das?
+> Erklär mir das
+Which spend area has the most items with a problem?
+> Why there?
+In welcher Warengruppe gibt es die meisten Fälle?
+> Warum gerade dort?
+How is vendorID_0104 doing?
+> Compare it to vendorID_0197
+> Which one should I talk to first?
+Which months were the worst?
+> Is that because those are not finished yet?
+Welche Monate waren am schlimmsten?
+> Liegt das daran, dass die noch nicht abgeschlossen sind?
+What if vendorID_0197 ran like the average?
+> And if only half of them join in?
+Was wäre, wenn vendorID_0550 erst nach der Bestellung abrechnet?
+> Und wenn nur die Hälfte mitmacht?
+Write a summary for my boss
+> Make it shorter
+Schreib eine Zusammenfassung für die Geschäftsführung
+> Mach es kürzer
+How many items were paid before the goods arrived?
+> Write a short email to accounting about it
+Wie viele Positionen wurden vor dem Wareneingang bezahlt?
+> Schreib der Buchhaltung eine kurze Mail dazu
+What if deliveries were faster?
+Would rework go down if the goods arrived sooner?
+Was wäre, wenn die Lieferungen schneller kämen?
+Do items that take longer to arrive get changed more often?
+Werden Positionen, die später ankommen, öfter korrigiert?
+Are there vendors that always invoice before we order?
+Gibt es Lieferanten mit besonders viel Nacharbeit?
+Top five vendors by risk score
+How is the risk score calculated?
+Wie wird die Punktzahl der Lieferanten berechnet?
+How fast do we pay?
+Wie schnell zahlen wir?
+Which supplier is the slowest?
+Welcher Lieferant ist am langsamsten?
+What can we do about price changes?
+Was kann ich gegen Nacharbeit tun?
+Was steht in den Verträgen mit vendorID_0550?
+Do we have a contract with vendorID_0120?
+Are the prices of vendorID_0246 too high?
+Is that better than last year?
+Why do you exclude consignment items?
+Warum lasst ihr Konsignationspositionen weg?
+How many items waited more than 10 weeks for the goods, and how many of those were reworked?
+What is the business case in euros?
 `

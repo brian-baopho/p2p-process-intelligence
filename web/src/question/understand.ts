@@ -4,7 +4,7 @@
 // app asks the language model, or tells the visitor how it read the question.
 
 import type { Check, DimensionId, Items } from '../data/items.ts'
-import { groups, shareBy, type GroupId, type ShareId, type SpanId } from '../engine/measure.ts'
+import { groups, rate, share, shareBy, type GroupId, type ShareId, type SpanId } from '../engine/measure.ts'
 import { isShare, isSpan, run, type Measure, type Stat } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
 import type { Fix } from '../engine/whatif.ts'
@@ -25,7 +25,7 @@ export interface Before {
   counted?: Before
 }
 
-const counts = (plan: Plan) => plan.steps.some((s) => 'where' in s && s.kind !== 'missing')
+const counts = (plan: Plan) => plan.steps.some((s) => 'where' in s && s.kind !== 'missing' && !(s.kind === 'write' && s.what === 'simple'))
 /** An answer the way the next question can lean on it. "Who made this?" in between does not make the app forget what it was about. */
 export const leanOn = (plan: Plan, winner?: Before['winner'], from?: Before): Before => ({ plan, winner, ...(from && !counts(plan) ? { counted: counts(from.plan) ? from : from.counted } : {}) })
 
@@ -217,6 +217,9 @@ export function understand(question: string, items: Items, before?: Before, alia
   const whole = settled()
   if (whole) return { plan: { steps: whole }, sure: true, lost: [], heard: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))] }
   const write = all.find((s) => s.write)?.write
+  // "Explain segregation of duties as if I were ten": the definitions are in plain words already.
+  const wanted = all.flatMap((s) => s.measures.map((x) => termOf(x.m)).concat(s.terms))
+  if (write === 'simple' && wanted.some((x) => x !== 'problem') && !all.some((s) => s.groups.length || s.names.length || s.flags.has('why') || s.flags.has('whatif'))) return { plan: { steps: [{ kind: 'define', term: wanted.find((x) => x !== 'problem')! }] }, sure: true, lost: [] }
   if (write === 'mail' && / (?:bao|author|developer|entwickler|autor) /.test(named.text) && !named.names.length) return { plan: { steps: [{ kind: 'about', topic: 'contact' }] }, sure: true, lost: [] }
   if (write && !all.some((s) => s.topics.includes('hire') || s.topics.includes('author'))) {
     // "Draft an email to them": them = who the question before was about.
@@ -227,10 +230,10 @@ export function understand(question: string, items: Items, before?: Before, alia
     const lines = write === 'summary' ? lengthIn(named.text) : undefined
     // Somebody who decides gets a summary; a vendor is asked, colleagues are asked for a favour.
     const boss = write === 'mail' && BOSS.test(named.text)
-    const team = write === 'mail' && !boss && INSIDE.test(named.text) && !where.some((x) => 'by' in x && x.by === 'vendor')
+    const team = write === 'mail' && !boss && INSIDE.test(named.text) && !named.names.some((x) => 'by' in x && x.by === 'vendor')
     const measure = m.find((x) => x !== 'problem') ?? m[0] ?? (before && write !== 'summary' ? recall(before).measure : undefined)
     const step: Step = { kind: 'write', what: boss ? 'summary' : write, where, measure, minutes, ...(lines ? { lines: Math.min(lines, 5) } : {}), ...(boss ? { to: 'boss' as const } : team ? { to: 'team' as const } : {}) }
-    const open = all.flatMap((s) => s.lost)
+    const open = all.flatMap((s) => s.lost).filter((w) => !new RegExp(`^${TEAM}$`).test(w) && !FOR_WHOM.test(w))
     const special = SPECIAL.test(named.text)
     SPECIAL.lastIndex = 0
     return { plan: { steps: [step] }, sure: open.length === 0 && !special && !all.some((s) => s.beyond.length), lost: open }
@@ -272,6 +275,31 @@ export function understand(question: string, items: Items, before?: Before, alia
     const last = before?.plan.steps[before.plan.steps.length - 1]
     // "Why does it matter if an invoice is older than the order?" asks what is bad about it.
     if (problem && !named.names.length && MATTER.test(t) && !/ so (?:bad|high|schlimm|schlecht|hoch|viel\w*|much) /.test(t)) return [{ kind: 'define', term: termOf(problem) }]
+    // "Why are consignment items left out?" The kind of item is the reason.
+    const kinds = filterOf(named.names).flatMap((x) => ('by' in x && KIND_TERMS[x.is[0]] ? [KIND_TERMS[x.is[0]]] : []))
+    if (kinds.length === 1 && flag('why') && LEFT_OUT.test(t)) return [{ kind: 'define', term: kinds[0] }]
+    // "Top five vendors by risk score", "what is the formula for the score?": the app has none, but it can rank them.
+    if (all.some((s) => s.terms.includes('score')) && !measures.some((m) => checkOf(m) && m !== 'problem')) {
+      const ranked = all.some((s) => s.groups.some((x) => x.g === 'vendor') || s.names.length) && (flag('most') || flag('least') || flag('list') || all.some((s) => s.amounts.top) || / (?:which|welche\w*|who|wer|rank\w*|list\w*|sort\w*) /.test(t)) && !flag('sql')
+      const top = all.map((s) => s.amounts.top).find((x) => x)
+      return [{ kind: 'define', term: 'score' }, ...(ranked ? [{ kind: 'rank', by: 'vendor', measure: 'problem', stat: 'count', where: [], ...(top ? { top } : {}) } as Step] : [])]
+    }
+    // "And if only half of them join in?" after a what-if.
+    if (last?.kind === 'fix' && !measures.length && !named.names.length && / (?:half|haelfte|jede[rs]? zweite) /.test(t) && brief(t, 12)) return [{ ...last, fixes: last.fixes.map((x) => ({ ...x, part: 0.5 })) }]
+    // "Make it shorter and less scary"
+    if (last?.kind === 'write' && !measures.length && !named.names.length && /^ (?:(?:and|und|ok|please|bitte|now|jetzt|can you|kannst du) )*(?:make|mach\w*|shorter|kuerzer|less|weniger|geht das|a bit|etwas) .*(?:short\w*|kuerz\w*|kurz|less|weniger|simpl\w*|einfach\w*|knapp\w*|brief\w*) /.test(t)) return [{ ...last, what: last.what === 'simple' ? 'summary' : last.what, lines: 3 }]
+    // "Why is that one not clean?" after an example: the same item again says how it went.
+    if ((last?.kind === 'example' || last?.kind === 'item') && !measures.some((m) => m !== 'clean' && m !== 'problem') && !named.names.length && / (?:that|this|it|the) (?:one|item|case) | (?:die|diese|der|dieser|das) (?:position|fall|eine) /.test(t) && brief(t, 10)) return [last]
+    // "Is that because those are not finished yet?" about months.
+    if (last?.kind === 'rank' && last.by === 'month' && !measures.some((m) => checkOf(m)) && NOT_DONE.test(t)) return [{ kind: 'define', term: 'open' }]
+    // "Do items that arrive later get changed more often?" and "would rework fall if deliveries were faster?"
+    if (WAITS.test(t) && !measures.some((m) => m !== 'changed' && m !== 'problem' && !isSpan(m))) {
+      const together = measures.includes('changed') && MORE_OFTEN.test(t)
+      const faster = FASTER.test(t) && all.some((s) => s.flags.has('whatif') || s.measures.some((x) => x.m === 'changed'))
+      const seen: Step = { kind: 'rank', by: 'wait', measure: 'changed', stat: 'share', where: filterOf(named.names) }
+      if (faster) return [{ kind: 'about', topic: 'faster' }, seen]
+      if (together && !flag('why')) return [seen]
+    }
     // "Do the rates add up to 100 percent?", "can one item have several problems?"
     if (ADD_UP.test(t) && (measures.length || flag('share') || / (?:rates?|shares?|percentages?|quoten?|anteile|\w*quoten|problems?|probleme?n?) /.test(t))) return [{ kind: 'pairs', where: filterOf(named.names), goal: 'sum' }]
     if (SEVERAL.test(t)) return [{ kind: 'pairs', where: filterOf(named.names), goal: 'several' }]
@@ -288,6 +316,11 @@ export function understand(question: string, items: Items, before?: Before, alia
       return [again ? { ...again, lines: 3 } : { kind: 'write', what: 'summary', where: recall(before).where, measure: recall(before).measure }]
     }
     // "Which of those should I call first?" after a ranking: the one on top, and why.
+    // "Which one do I talk to first?" after a comparison: the one with more problems.
+    if (last?.kind === 'compare' && last.sides.length > 1 && TALK_FIRST.test(t) && !measures.length && !named.names.length) {
+      const bad = (x: Filter) => rate(share(items, 'problem', select(items, x)))
+      return [{ kind: 'profile', where: last.sides.reduce((x, y) => (bad(y) > bad(x) ? y : x)) }]
+    }
     if (before && last?.kind === 'rank' && / (?:which|who|whom|wem|wen|wer|welche\w*)(?: one)? (?:of|von) (?:those|them|these|denen|ihnen|diesen) /.test(t) && !measures.length) {
       const where = recall(before).where.filter((x) => 'by' in x)
       if (where.length) return [{ kind: 'profile', where }]
@@ -317,8 +350,10 @@ export function understand(question: string, items: Items, before?: Before, alia
     }
     const ok = () => HEAVY.every((f) => !flags.has(f) || used.has(f))
     let groups = p.groups
+    // "Are there vendors that invoice before we order?" wants to see them, not "yes, 3,619 items".
+    if (s.yesNo && ARE_THERE.test(p.text) && s.measures.length === 1 && isProblem(s.measures[0].m) && groups.some((g) => g === 'vendor' || g === 'area') && !flags.has('most')) flags.set('most', 0)
     const own = whereOf(s)
-    const refers = flags.has('there') || flags.has('would')
+    const refers = flags.has('there') || flags.has('would') || OF_THOSE.test(p.text)
     // "And there?", "how often is that": what is missing comes from the step before.
     const points = refers || !hasSubject(s, groups) || (!!before && !steps.length && refersBack(p.text))
     const back: Filter = own.length ? [] : memory.winner && steps.length ? [{ by: memory.winner, is: [WINNER] }] : points ? memory.where : []
@@ -356,6 +391,14 @@ export function understand(question: string, items: Items, before?: Before, alia
     const vendor = own.length === 1 && 'by' in own[0] && own[0].by === 'vendor' && !own[0].not
 
     // ---- Short questions that only make sense after an answer
+    if (before && !steps.length && !first && !own.length && !groups.length && EXPLAIN.test(p.text) && brief(p.text, 8)) {
+      s.lost = []
+      const term = memory.measure && termOf(memory.measure)
+      const told = !term || term === 'problem' || before.plan.steps.some((x) => x.kind === 'define' && x.term === term)
+      if (memory.step?.kind === 'fix') return about('method')
+      push(told ? { kind: 'write', what: 'simple', where: [] } : { kind: 'define', term })
+      return true
+    }
     if (before && !steps.length && !first && !own.length && memory.step) {
       if (memory.step.kind === 'rank' && SECOND.test(p.text) && brief(p.text, 8)) {
         s.lost = []
@@ -418,7 +461,7 @@ export function understand(question: string, items: Items, before?: Before, alia
       }
     }
     // ---- Who does the work: people or batch jobs
-    if (flags.has('automatic') && !groups.some((g) => g === 'vendor' || g === 'area')) {
+    if (flags.has('automatic') && !s.beyond.includes('money') && !groups.some((g) => g === 'vendor' || g === 'area')) {
       has('automatic', 'compare', 'most', 'more', 'least', 'first', 'whatif')
       push({ kind: 'automatic' })
       return ok()
@@ -472,7 +515,7 @@ export function understand(question: string, items: Items, before?: Before, alia
     if (s.beyond.length && !s.topics.includes('source')) {
       const topic = s.beyond[0]
       const onApp = / (?:app|site|website|page|tool|dashboard|project|projekt|seite|anwendung) /.test(p.text)
-      if (topic === 'people' && (onApp || (s.topics.includes('author') && !list.length))) return about('author')
+      if (topic === 'people' && (onApp || (s.topics.includes('author') && !list.length && (!before || parts.length > 1)))) return about('author')
       // "Wer steckt dahinter?" as the first question means the app.
       if (topic === 'people' && !before && !steps.length && !list.length && !groups.length && !own.length && / (?:wer steckt|whos? (?:is )?behind) /.test(p.text)) return about('author')
       if (topic === 'money' && onApp && / (?:costs?|kostet|kosten|free|charge|pay|fees?|gebuehr\w*|zahlen|bezahlen|abo|subscription) /.test(p.text)) return about('price')
@@ -590,7 +633,7 @@ export function understand(question: string, items: Items, before?: Before, alia
       s.lost = s.lost.filter((w) => !LESS.test(` ${w} `))
       if (list.length > 1 && flags.has('or')) return versus(list, where)
       // "What can we do about it?": about what the answer before found.
-      const same = !!before && !steps.length && !own.length && !first && (refersBack(p.text) || / (?:dagegen|daran) /.test(p.text)) && !!memory.measure && isProblem(memory.measure) && (memory.where.length > 0 || memory.measure !== 'problem')
+      const same = !!before && !steps.length && !own.length && !first && (refersBack(p.text) || / (?:dagegen|daran|what (?:would|could|can|might|will|does) help|was (?:hilft|wuerde helfen|koennte helfen|kann helfen)) /.test(p.text)) && !!memory.measure && isProblem(memory.measure) && (memory.where.length > 0 || memory.measure !== 'problem')
       if (own.length || same || (first && isProblem(first) && first !== 'problem')) {
         const m = same ? memory.measure! : first && !isSpan(first) ? first : 'problem'
         if (!(same && memory.step?.kind === 'why')) push({ kind: 'why', measure: m, where })
@@ -734,7 +777,9 @@ export function understand(question: string, items: Items, before?: Before, alia
         push({ kind: 'trend', measure: measureForWhy(about), where: [], focus: 'end' })
         return ok()
       }
-      push({ kind: 'why', measure: measureForWhy(about), where: from, ...(own.length && (flags.has('most') || flags.has('longest')) ? { worst: true } : {}) })
+      // "Packaging has the most. - Why there?" Most cases do not mean the highest rate.
+      const counted = memory.step?.kind === 'rank' && (memory.step.stat ?? 'count') === 'count' && !own.length && from.length > 0 && !isSpan(about)
+      push({ kind: 'why', measure: measureForWhy(about), where: from, ...(own.length && (flags.has('most') || flags.has('longest')) ? { worst: true } : {}), ...(counted ? { byNumber: true } : {}) })
       return ok()
     }
 
@@ -751,7 +796,12 @@ export function understand(question: string, items: Items, before?: Before, alia
     }
 
     // ---- A against B
-    const sides = sidesOf(s)
+    let sides = sidesOf(s)
+    // "Compare it to vendor X": it is the one before.
+    if (before && !steps.length && sides.length < 2 && flags.has('compare') && own.length === 1 && !flags.has('versusRest')) {
+      const mate = memory.where.find((x) => sameKind(x, own[0]) && JSON.stringify(x) !== JSON.stringify(own[0]))
+      if (mate) sides = [[mate], own]
+    }
     if (sides.length > 1) {
       has('compare', 'or', 'both', 'more', 'longest', 'shortest', 'most', 'least', 'versusRest', 'than', 'under')
       const m = measures.map((x) => x.m)
@@ -934,20 +984,22 @@ export function understand(question: string, items: Items, before?: Before, alia
       const least = flags.has('under') || (flags.has('least') && !flags.has('most')) || flags.has('shortest')
       const time = span ?? (flags.has('long') || flags.has('longest') || flags.has('shortest') || flags.has('slow10') ? ('order_paid' as const) : undefined)
       const bad = / (?:trouble|worst|bad|schlimm\w*|schlecht\w*) /.test(p.text)
+      // "Which supplier is the slowest?" A vendor can only be slow to deliver.
+      const slowVendor = by === 'vendor' && !span && time && /^ (?:and |und |so |ok )?(?:which|what|who|welche\w*|wer|show me|zeig mir)(?: \S+){0,3} (?:slow\w*|fast\w*|quick\w*|langsam\w*|schnell\w*) /.test(p.text) && !/ (?:pay\w*|paid|payment|process\w*|overall|insgesamt|zahl\w*|bezahl\w*|durchlauf\w*|prozess\w*) /.test(p.text)
       const context = !first && !time && (steps.length ? (memory.winner || (memory.step?.kind === 'count' && !wantsSize(p.text))) && !(bad && memory.measure === 'items') : before && (refersBack(p.text) || flags.has('there') || brief(p.text, 4))) ? memory.measure : undefined
       // "How many vendors ...?" asks for their number, "how many items per vendor?" for a list.
       const per = s.groups.some((x) => / (?:per|by|pro|je|nach|each|every|jede[mnrs]?|across) (?:\S+ )?$/.test(p.text.slice(0, x.at + 1)))
       const many = !per && flags.has('count') && !flags.has('most') && !amounts.top && !than && / (?:how many|wie viele?n?|wieviele?n?|number of|anzahl)(?: [a-z]+)? /.test(p.text)
       // "Vendors with more than 5,000 items": the number of items is the limit itself.
       const size = !first && !time && !bad && amounts.min !== undefined && !flags.has('most') && !flags.has('least') && by !== 'month' && by !== 'weekday'
-      const m: Measure = size ? 'items' : time ?? first ?? context ?? (many || flags.has('orders') || flags.has('value') || wantsSize(p.text) || own.some((x) => 'step' in x) ? 'items' : by === 'step' ? 'changed' : by === 'rule' ? 'duties' : 'problem')
+      const m: Measure = size ? 'items' : slowVendor ? 'order_goods' : time ?? first ?? context ?? (many || flags.has('orders') || flags.has('value') || wantsSize(p.text) || own.some((x) => 'step' in x) ? 'items' : by === 'step' ? 'changed' : by === 'rule' ? 'duties' : 'problem')
       has('most', 'least', 'longest', 'shortest', 'slow10', 'versusRest', 'orders', 'why', 'compare', 'more', 'when', 'surprise', 'automatic', 'events', 'nearly')
       const checkBeside = checks.length === 1 && time ? checkOf(checks[0]) : null
       // "Which vendors?" after a question about one spend area: still in that area.
       const inside = context && !steps.length && !where.length ? (memory.scope ?? []).filter((x) => !('by' in x && x.by === by) && !('ordered' in x && by === 'month')) : where
       const scope = checkBeside ? [...inside, { check: checkBeside }] : amounts.days ? [...inside, tookFilter(p.text, span, amounts.days)] : inside
       const limited: boolean = (over !== undefined || under !== undefined) && isShare(m)
-      const stat: Stat = size ? 'count' : limited ? 'share' : isSpan(m) ? (flags.has('average1') && !than ? 'mean' : 'median') : has('value') ? 'value' : than || flags.has('share') || / (?:rates?|quoten?|worst|schlechteste\w*) /.test(p.text) ? (by === 'vendor' && !flags.has('share') && !than && !amounts.min ? 'count' : 'share') : least && (amounts.min || / (?:cleanest|best|sauberste\w*|beste[mnrs]?) /.test(p.text)) && m !== 'items' ? 'share' : 'count'
+      const stat: Stat = size ? 'count' : limited ? 'share' : isSpan(m) ? (flags.has('average1') && !than ? 'mean' : 'median') : has('value') ? 'value' : than || flags.has('share') || / (?:rates?|quoten?|worst|schlechteste\w*|schlimmste\w*) /.test(p.text) ? (by === 'vendor' && !flags.has('share') && !than && !amounts.min ? 'count' : 'share') : least && (amounts.min || / (?:cleanest|best|sauberste\w*|beste[mnrs]?) /.test(p.text)) && m !== 'items' ? 'share' : 'count'
       const step: Step = { kind: 'rank', by, measure: m, stat, where: scope }
       // Seven days, so the rate says more than the number.
       if (by === 'weekday' && m !== 'items' && !isSpan(m)) step.stat = 'share'
@@ -1051,12 +1103,24 @@ const isHowTo = (text: string) => /^ (?:and |und )?(?:how (?:can|could|do|to|sho
 const isWhy = (text: string) => / (?:why|how come|warum|wieso|weshalb|weswegen|woran|reasons?|gruende?|ursachen?|root) /.test(text)
 /** "What about Logistics?", "and in March?", "nur Packaging" */
 const isFollowUp = (text: string) => /^ (?:and|und|what about|how about|same|only|just|nur|or|oder|now|jetzt|then|dann|wie ist es|wie siehts|wie sieht|was ist mit|but|aber|in|bei|for|fuer|ok|also|auch)\b/.test(text)
+const NOT_DONE = / (?:not|nicht|nt|havent|hasnt|arent|isnt|werent|noch nicht)(?: \S+){0,3} (?:finished|complete\w*|done|closed|paid|over|abgeschlossen|fertig|bezahlt|durch|vollstaendig) | (?:still|noch) (?:open|offen|running|laufen) /
+const TALK_FIRST = / (?:which|who|whom|wem|wen|wer|welche\w*|mit wem)(?: \S+){0,6} (?:first|zuerst|als erstes|start with|anfangen) /
+const ARE_THERE = /^ (?:and |und |so )?(?:are there|do we have|have we|is there|gibt es|haben wir|existieren) /
+const WAITS = / (?:wait\w*|arriv\w*|deliver\w*|lead time|goods|wart\w*|liefer\w*|geliefert|ware|waren|wareneingang\w*|ankomm\w*|eintreff\w*) /
+const MORE_OFTEN = / (?:(?:longer|later|laenger\w*|spaeter\w*|slow\w*|late|spaet)(?: \S+){0,9} (?:more often|more likely|more frequently|haeufiger|oefter|eher|(?:changed|corrected|reworked) more)|(?:more often|more likely|haeufiger|oefter|eher)(?: \S+){0,9} (?:longer|later|laenger\w*|spaeter\w*|slow\w*|late)|korrelation\w*|correlation\w*|korrel\w*|correlat\w*) /
+const FASTER = / (?:(?:speed|speeding|sped)(?: up)?|faster|quicker|sooner|schneller\w*|beschleunig\w*|verkuerz\w*|shorten\w*|frueher (?:kaemen|ankaemen|geliefert|da waeren)) /
+/** "Why do you exclude consignment items?" */
+const LEFT_OUT = / (?:exclud\w*|ignor\w*|skip\w*|omit\w*|(?:leave|left|leaving|take|taken) (?:\S+ ){0,4}out|not (?:count\w*|includ\w*|part)|ausgeschlossen|ausgenommen|ausschlie\w*|(?:lass\w*|nehm\w*|nimmt|nimmst) (?:\S+ ){0,4}(?:weg|raus|aus)|schliess\w* (?:\S+ ){0,4}aus|weglass\w*|weggelassen|rausgelassen|rausgenommen|nicht (?:mitgezaehlt|dabei|drin|enthalten|beruecksichtigt|gezaehlt)) /
+/** "How many of those were reworked?" */
+const OF_THOSE = / (?:how many|how much|what share|what percentage|what percent|part|share|wie viele?|wieviele?|welcher anteil|anteil)(?: \S+){0,2} (?:of|among|from|von|unter) (?:those|these|them|which|denen|diesen|ihnen) | (?:of|among|from) (?:those|these|them)(?: \S+)? (?:how many|what share) | (?:davon|darunter) /
 /** "Which vendors are that?" - a short question that points at the answer before. */
 const refersBack = (text: string) => isFollowUp(text) || (/ (?:that|this|these|those|it|das|dies\w*|es|sind) /.test(text) && text.trim().split(' ').length <= 8)
 /** "And the second worst?", "wer kommt danach?" after a ranking. */
 const SECOND = / (?:danach|second|2nd|third|3rd|runner up|next one|next ones|who(?: is| comes|s)? next|which(?: one)?(?: is| comes)? next|who else|which others?|the others?|zweit\w*|dritt\w*|wer noch|welche noch|(?:wer|welche\w*|und|was)(?: kommt)? (?:danach|als naechste\w*)|(?:die|der|den) (?:naechste\w*|andere\w*)) /
 /** "Is that normal?" asks for the opposite of "is that a lot?". */
 const FINE = / (?:normal|good|okay|ok|alright|usual|typical|common|acceptable|fine|low|little|few|gut|ueblich|akzeptabel|in ordnung|wenig|niedrig|gering) /
+/** "What does that mean?" */
+const EXPLAIN = / (?:(?:explain|clarify) (?:that|this|it)|what (?:does|do) (?:that|this|it|they) mean|what (?:is|s) (?:that|this)|(?:i )?(?:dont|do not) (?:get|understand) (?:that|this|it)|was (?:heisst|bedeutet|meint|ist|heissen|bedeuten)(?: denn| jetzt| genau)? (?:das|es|dies)|erklaer\w*(?: mir| bitte| mal)* (?:das|es|dies)|(?:das )?versteh\w*(?: ich)?(?: das)? nicht) /
 /** "Since when?" */
 const SINCE = / (?:since when|(?:for )?how long (?:has|have) (?:this|that|it|they)(?: \S+){0,3}|when did (?:this|that|it) (?:start|begin)|was (?:it|this|that) always|has (?:it|this|that) always|seit wann|wie lange (?:schon|geht das schon|ist das schon)|wann hat das (?:angefangen|begonnen)|war das (?:schon )?immer(?: schon)?) /
 /** At most so many words. */
@@ -1151,6 +1215,8 @@ function facetOf(topic: string, text: string): string | undefined {
 const TEAM = '(?:einkauf\\w*|einkaeufer\\w*|purchasing|procurement|buyers?|team\\w*|kolleg\\w*|colleagues?|mitarbeiter\\w*|staff|everyone|department|abteilung\\w*|buchhaltung\\w*|accounting)'
 const INSIDE = new RegExp(` (?:an|ans|to|for|fuer|zum) (?:(?:den|das|die|the|my|our|mein|meine|meinen|unser|unsere|unseren|alle|all) )*${TEAM} | (?:schreib\\w*|write|send|schick\\w*|email|mail)(?: (?:dem|den|der|meinem|meinen|meiner|unserem|unseren|unserer|the|my|our|bitte|please))+ ${TEAM} `)
 
+/** Who a text is for changes nothing about what it says. */
+const FOR_WHOM = /^(?:(?:fach|personal|finanz|einkaufs|it)abteilung\w*|fachbereich\w*|weiterleiten|weiterleite|weitergeben|forward|max|maximal|maximum|hoechstens|teammeeting|meeting|termin|besprechung)$/
 const BOSS = / (?:boss(?:es)?|cfo|ceo|coo|cpo|cio|managers?|management|board|directors?|head of \w+|leadership|executives?|controlling|chef\w*|vorgesetzte\w*|geschaeftsfuehr\w*|geschaeftsleitung|vorstand\w*|\w*leit(?:ung|er|erin|enden?|ende)|direktor\w*|finanzchef\w*|aufsichtsrat\w*) /
 
 type Part = { text: string; at: number; said: Said; groups: GroupWord[] }
@@ -1262,11 +1328,17 @@ function measureOf(plan: Plan): Measure | undefined {
   return undefined
 }
 
+/** What a term of the glossary counts. */
+const MEASURE_OF: Record<string, Measure> = { rework: 'changed', early: 'early', duties: 'duties', prepaid: 'prepaid', problem: 'problem', clean: 'clean', block: 'blocked', time: 'order_paid' }
+
 /** Groups that a later question can point back at by name. */
 const NAMED = new Set<GroupId>(['vendor', 'area', 'type', 'subarea', 'document', 'flow'])
 
 function recall({ plan, winner, counted }: Before): Memory {
-  const data = [...plan.steps].reverse().find((s) => 'where' in s && s.kind !== 'missing')
+  const data = counts(plan) || !counted ? [...plan.steps].reverse().find((s) => 'where' in s && s.kind !== 'missing') : undefined
+  // After "What is rework?" the next question is about rework.
+  const term = data ? undefined : plan.steps.find((s) => s.kind === 'define' && s.term in MEASURE_OF)
+  if (term?.kind === 'define') return { where: [], measure: MEASURE_OF[term.term] }
   if (!data) return counted ? recall(counted) : { where: [] }
   let where = 'where' in data && data.where ? data.where : []
   if (data.kind === 'fix' && data.fixes.length === 1) where = data.fixes[0].where
