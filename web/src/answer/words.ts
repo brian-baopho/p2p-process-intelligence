@@ -83,6 +83,7 @@ export const GROUP: Record<GroupId | 'step' | 'check' | 'rule', { one: Pair; man
   company: { one: ['company', 'Gesellschaft'], many: ['companies', 'Gesellschaften'] },
   month: { one: ['month', 'Monat'], many: ['months', 'Monate'] },
   weekday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
+  payday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
   wait: { one: ['waiting time', 'Wartezeit'], many: ['waiting times', 'Wartezeiten'] },
   path: { one: ['path', 'Prozessvariante'], many: ['paths', 'Prozessvarianten'] },
   step: { one: ['kind of change', 'Art der Änderung'], many: ['kinds of change', 'Arten der Änderung'] },

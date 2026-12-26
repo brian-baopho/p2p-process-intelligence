@@ -1,0 +1,192 @@
+// Everything the server asks the language model: the vocabulary of a plan, and the rules for
+// writing a text. The app sends only a question and, for texts, the facts it has counted; what
+// the model is told to do with them is fixed here, so nobody can use the server for anything else.
+
+import type { Lang } from '../text/format.ts'
+
+/** The model's words for what can be counted. They explain themselves, which saves instructions. */
+export const WHAT = [
+  'items',
+  'any_problem',
+  'rework',
+  'invoice_before_order',
+  'one_person_two_jobs',
+  'paid_before_goods',
+  'went_through_without_problem',
+  'paid',
+  'unpaid',
+  'payment_blocked',
+  'price_changed',
+  'quantity_changed',
+  'goods_receipt_cancelled',
+  'invoice_cancelled',
+  'item_deleted',
+  'same_person_orders_and_receives',
+  'same_person_orders_and_approves',
+  'same_person_books_and_pays_invoice',
+  'days_order_to_payment',
+  'days_order_to_goods',
+  'days_goods_to_invoice',
+  'days_invoice_to_payment',
+] as const
+export type What = (typeof WHAT)[number]
+export const PROBLEMS = ['rework', 'invoice_before_order', 'one_person_two_jobs', 'paid_before_goods', 'any_problem', 'price_changed', 'quantity_changed', 'same_person_orders_and_receives'] as const
+export type Problem = (typeof PROBLEMS)[number]
+export const BY = ['spend_area', 'vendor', 'sub_area', 'item_type', 'invoice_check', 'month', 'weekday', 'waiting_time', 'kind_of_problem', 'kind_of_change', 'duties_rule'] as const
+export type By = (typeof BY)[number]
+/** Steps that count something, so they always say what. */
+export const COUNTS = ['count', 'rank', 'compare', 'trend', 'time', 'why', 'concentration'] as const
+export const OTHERS = ['what_if', 'best_measures', 'overlap', 'profile', 'usual_paths', 'explain_term', 'about', 'cannot'] as const
+/** Keys of the texts in src/answer/facts.ts; a test compares them. */
+export const TERMS = ['rework', 'duties', 'early', 'prepaid', 'problem', 'clean', 'block', 'match', 'item', 'p2p', 'mining', 'time', 'median', 'consignment', 'subcontracting', 'framework', 'vendor', 'invoice', 'goods', 'spend'] as const
+export const TOPICS = ['author', 'hire', 'contact', 'education', 'languages', 'experience', 'skills', 'system', 'sapskill', 'source', 'age', 'anonymous', 'download', 'company', 'money', 'numbers', 'limits', 'model', 'asked', 'gdpr', 'price', 'privacy', 'file', 'built', 'method', 'app'] as const
+export const CANNOT = ['money', 'people', 'forecast', 'late', 'price', 'terms', 'reason', 'place', 'quality', 'customers', 'period', 'benchmark', 'outside'] as const
+export const REPLY = ['numbers', 'explain', 'text'] as const
+export type Reply = (typeof REPLY)[number]
+
+/** What an item must be like: "Packaging", "vendorID_0197", "2018-04..2018-06", "not rework". */
+export type WireFilter = string[]
+export interface WireStep {
+  do: (typeof COUNTS)[number] | (typeof OTHERS)[number]
+  what?: What
+  as?: 'share' | 'count' | 'median'
+  by?: By
+  least?: boolean
+  top?: number
+  at_least?: number
+  where?: WireFilter
+  against?: WireFilter
+  /** cut = percent of the problem that goes away. */
+  measures?: { stop: Problem; where?: WireFilter; cut?: number | 'average' }[]
+  solve?: boolean
+  term?: string
+  topic?: string
+}
+export interface WirePlan {
+  reading: string
+  steps: WireStep[]
+  reply: Reply
+}
+
+// ---- The plan
+
+const TYPES = ['Standard', 'Consignment', 'Service', 'Third-party', 'Subcontracting', 'Limit']
+export const AREAS = [
+  'Packaging', 'Sales', 'Trading & End Products', 'Additives', 'CAPEX & SOCS', 'Logistics', 'Latex & Monomers', 'Others', 'Solvents',
+  'Pigments & Colorants', 'Specialty Resins', 'Titanium Dioxides', 'Marketing', 'Enterprise Services', 'Real Estate', 'Commodity Resins',
+  'Workforce Services', 'Energy', 'Chemicals & Intermediates',
+]
+
+const filter = { type: 'array', items: { type: 'string', maxLength: 60 }, maxItems: 5 }
+const shape = (properties: object, required: string[]) => ({ type: 'object', properties, required, additionalProperties: false })
+/** The shape the model's reply is forced into. */
+export const SCHEMA = shape(
+  {
+    reading: { type: 'string', maxLength: 140 },
+    steps: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 4,
+      items: {
+        anyOf: [
+          shape({ do: { enum: COUNTS }, what: { enum: WHAT }, as: { enum: ['share', 'count', 'median'] }, by: { enum: BY }, least: { type: 'boolean' }, top: { type: 'integer' }, at_least: { type: 'integer' }, where: filter, against: filter }, ['do', 'what']),
+          shape(
+            {
+              do: { enum: OTHERS },
+              where: filter,
+              measures: { type: 'array', maxItems: 4, items: shape({ stop: { enum: PROBLEMS }, where: filter, cut: { anyOf: [{ type: 'integer' }, { enum: ['average'] }] } }, ['stop']) },
+              solve: { type: 'boolean' },
+              term: { enum: TERMS },
+              topic: { enum: [...TOPICS, ...CANNOT] },
+            },
+            ['do'],
+          ),
+        ],
+      },
+    },
+    reply: { enum: REPLY },
+  },
+  ['reading', 'steps', 'reply'],
+)
+
+const RULES = `You turn a visitor's question into a plan for a program. The program counts and answers; you never answer and never state numbers.
+
+The data: 251,646 purchase order items of an anonymous paint manufacturer, ordered in 2018, each followed from order to goods receipt, invoice and payment until January 2019. An item can have four problems: rework (changed or cancelled after ordering), invoice_before_order, one_person_two_jobs (segregation of duties broken), paid_before_goods.
+Spend areas: ${AREAS.join(', ')}. Vendors are codes like vendorID_0197. Item types: ${TYPES.join(', ')}. Short forms: PO/BE order, GR/WE goods receipt, IR/RE invoice, BANF/PR requisition, SoD duties, Storno cancelled.
+
+Steps, one for each thing asked. These count something and say it in "what" (items = how many were ordered, paid = the payment was made, unpaid = still open):
+count: how many or what share. as, where
+rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as, least, top, at_least (items a group must have), where
+compare: two groups. where = first group, against = second group. One step for each thing compared
+trend: over the months
+time: how long it takes. what = days_...
+why: what is behind it, where it concentrates, what goes along with it, whose doing it is
+concentration: whether a few vendors cause it or many
+These do not:
+what_if: result if problems were gone. measures [{stop, where, cut}]. cut = percent that goes away, or "average" = down to the company's average; leave it out for all. Fixed prices = price_changed, no PO no pay = invoice_before_order
+best_measures: what to do first, biggest levers, priorities
+overlap: which problems come together on one item. solve = true: which two are worth solving
+profile: how one vendor, area or month is doing. where
+usual_paths: the usual order of steps, a typical item
+explain_term: what a word means or how it is counted: ${TERMS.join(', ')}. p2p = the whole process, early = invoice before the order and which dates count, match = two-way or three-way check
+about: this app, its data or its author. topic: source (which data, what was left out), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), method, built (technology), model (which AI), asked (what happens to questions), privacy, price, file (use it with your own data or SAP extract), author, hire (looking for a job), contact, education, languages, experience, skills (what the author can do), sapskill
+cannot: the data does not contain it. topic: money (euros, savings, costs), people (names, single employees), forecast (after January 2019), late (due dates, delays against a promise), price, terms (payment terms, discount, paid too late), reason (true motives), place, quality, customers, period (before 2018), benchmark (other companies), outside (nothing to do with purchasing here)
+
+where: conditions an item must meet, all of them: names ("Packaging", "vendorID_0197", "Service"), months ("2018-04..2018-06"), what happened to it ("rework", "price_changed", "payment_blocked", "goods_receipt_cancelled", "unpaid", "no_goods_receipt", "with_requisition", "without_requisition", "waited over 60 days"), or the biggest and worst ("biggest 5 vendors", "worst 3 vendors"). Each also with not: "not Packaging". Only what the visitor says; leave it out for the whole company.
+What if a vendor was gone: count any_problem where "not vendorID_...".
+reply: "numbers" when the program's figures answer the question; "explain" when the visitor wants an explanation, opinion, judgement or story; "text" when a text is ordered (email, post, summary, speech).
+For explain and text, choose the 2 to 4 steps whose figures are needed, for example count any_problem, why, best_measures. Fraud and control: one_person_two_jobs, paid_before_goods.
+Never replace something the data does not contain by something else: use cannot, and add a step that comes closest.
+reading: at most twelve words in the visitor's language: what is counted.
+
+Examples
+"in q4, was packaging worse than sales at changing orders" {"reading":"Rework in Packaging and Sales, ordered October to December 2018","steps":[{"do":"compare","what":"rework","where":["Packaging","2018-10..2018-12"],"against":["Sales","2018-10..2018-12"]}],"reply":"numbers"}
+"do slow suppliers cause more trouble" {"reading":"Share of items with a problem by waiting time for the goods","steps":[{"do":"rank","what":"any_problem","as":"share","by":"waiting_time"}],"reply":"numbers"}
+"which team messes up most and since when" {"reading":"Spend areas by share of items with a problem, and the trend","steps":[{"do":"rank","what":"any_problem","as":"share","by":"spend_area"},{"do":"trend","what":"any_problem"}],"reply":"numbers"}
+"Lohnt es sich, bei 0550 anzusetzen?" {"reading":"Was sich ändert, wenn vendorID_0550 keine Probleme mehr macht","steps":[{"do":"profile","where":["vendorID_0550"]},{"do":"what_if","measures":[{"stop":"any_problem","where":["vendorID_0550"]}]}],"reply":"numbers"}
+"how much cash do we burn on corrections" {"reading":"Rework, because amounts of money are not in the data","steps":[{"do":"cannot","topic":"money"},{"do":"count","what":"rework","as":"share"}],"reply":"numbers"}
+"explain all this as if I were new here" {"reading":"The process, how much goes wrong and why","steps":[{"do":"explain_term","term":"p2p"},{"do":"count","what":"any_problem","as":"share"},{"do":"why","what":"any_problem"}],"reply":"explain"}
+"schreib mir was Nettes fürs Intranet über unseren Einkauf" {"reading":"Ein freundlicher Text über Stärken und Baustellen","steps":[{"do":"count","what":"went_through_without_problem","as":"share"},{"do":"count","what":"any_problem","as":"share"},{"do":"best_measures"}],"reply":"text"}`
+
+export interface Earlier {
+  question: string
+  reading: string
+}
+/** `heard`: what a plain word search found in the question, in the words of the plan. */
+export const planMessages = (question: string, lang: Lang, before?: Earlier, heard: What[] = []) => [
+  { role: 'system' as const, content: RULES },
+  {
+    role: 'user' as const,
+    content: `${before ? `Before that the visitor asked: "${before.question}" (${before.reading})\n` : ''}Question: "${question}"${heard.length ? `\nIts words point to: ${heard.join(', ')}` : ''}
+Write "reading" in ${lang === 'de' ? 'German' : 'English'}.`,
+  },
+]
+
+// ---- A text
+
+export const MAX_FACTS = 6000
+const WRITE = `You put into words what a program has counted in 251,646 real purchase order items of one company. Your readers work in purchasing or are new to it; nobody likes reading reports.
+
+- Use only the facts below. Copy each number exactly and say it about the same thing as the fact does. Never calculate. Add no numbers, amounts of money, names, dates or causes of your own.
+- What the facts call a guess stays one: "probably", "it looks as if".
+- If the question asks for something that is not in the facts, say so in your first sentence, then say what comes closest.
+- Say "purchasing" or "the company", not "we" or "our", unless the visitor orders a text in their own name.
+- Everyday words, short sentences. No headings, no bold type, no lists, no exclamation marks. Never write "the facts" or "the data show".`
+const EXPLAIN = `Answer like an experienced colleague who has one minute.
+First sentence: the direct answer. If a judgement is asked for, weigh what you see and give one.
+Then what is behind it, as one connected thought. Then what it means in practice, or where to start.
+One paragraph, 50 to 80 words, at most three numbers. Leave out everything that does not help the answer.`
+/** Shows the tone. It is about something else, so that nothing of it can slip into an answer. */
+const TONE = {
+  en: 'The tone, in an example about a library: "Mostly yes, with one weak spot. Nearly all books come back on time. The trouble sits in one corner: loans to schools are often late, probably because whole classes share them. I would start there, with a reminder a week before the date, and leave the rest alone."',
+  de: 'Der Ton, an einem Beispiel über eine Bücherei: „Im Großen und Ganzen ja, mit einer Schwachstelle. Fast alle Bücher kommen pünktlich zurück. Ärger macht nur eine Ecke: Was an Schulen geht, kommt oft zu spät, vermutlich weil ganze Klassen sich die Bücher teilen. Dort würde ich anfangen, mit einer Erinnerung eine Woche vorher, und den Rest in Ruhe lassen.“',
+}
+const ORDERED = `Write exactly the text that is ordered, in its form, tone and length, for its readers, and nothing before or after it. Pick the two or three facts that matter to these readers and say them simply. Only an email has a subject line ("Subject: ..." or "Betreff: ...") and a closing line with [name]. Separate paragraphs with an empty line. If no length is given: at most 120 words.`
+
+export const writeMessages = (question: string, lang: Lang, facts: string[], reply: Reply) => [
+  {
+    role: 'system' as const,
+    content: `${WRITE}\n\n${reply === 'text' ? ORDERED : `${EXPLAIN}\n${TONE[lang]}`}\n\nLanguage: ${lang === 'de' ? 'German, the way a native speaker in purchasing writes; "Sie" unless the visitor wants "du"' : 'English'}.`,
+  },
+  { role: 'user' as const, content: `Facts\n${facts.map((x) => `- ${x}`).join('\n')}\n\n${reply === 'text' ? 'Order' : 'Question'}: "${question}"` },
+]

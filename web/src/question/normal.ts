@@ -4,6 +4,10 @@
 /** Slips in words too short for the general correction. */
 const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for' }
 
+/** Openings that say nothing about the question, but contain words like "would". */
+const POLITE =
+  / (?:guten (?:tag|morgen|abend)|good (?:morning|afternoon|evening|day)|(?:mich|uns) (?:wuerde?|wuerd) (?:\w+ ){0,2}interessieren|(?:ich|wir) (?:wuerde?n?|wuerd|haette?n?|moechte?n?) (?:\w+ ){0,2}(?:wissen|verstehen)|(?:i|we) (?:would|d|was|were|am|are) (?:just )?(?:like|love|wondering|curious)(?: to (?:know|see|hear|understand))?|id (?:like|love) to (?:know|see|hear|understand)|(?:just )?(?:wondering|curious)|(?:mal )?ehrlich(?: gesagt)?|honestly|to be honest|be honest)(?: ,| if| ob)?(?= )/g
+
 export function normal(s: string): string {
   const out = s
     .toLowerCase()
@@ -30,7 +34,7 @@ export function normal(s: string): string {
     .replace(/[^a-z0-9_&·,.]+/g, ' ')
     .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
     .trim()
-  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `
+  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ')
 }
 
 /** Edit distance; two swapped letters count a little less than one error. Stops above `most`. */

@@ -57,6 +57,8 @@ export interface Answer {
   guess?: Rich
   /** What a reader has to know to read the numbers right. */
   note?: Rich
+  /** The same once more in full sentences, for the language model, where headline and body are written for the eye. */
+  facts?: Rich[]
   /** A text to copy: summary, email, agenda. */
   letter?: Rich[]
   picture?: PictureSpec
@@ -91,7 +93,9 @@ export type Step =
   | { kind: 'item'; name: string }
   | { kind: 'define'; term: string }
   | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
-  | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure }
+  /** Which problems come together, or which two are worth solving. */
+  | { kind: 'pairs'; where: Filter; goal?: 'solve' }
+  | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure; /** A vendor that does not exist. */ name?: string }
   | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** An email to colleagues instead of a vendor. */ to?: 'team' }
 
 export interface Plan {

@@ -225,7 +225,7 @@ export const TERMS: Record<string, Term> = {
       ]
     },
   },
-  early: { title: ['Invoice before the order', 'Rechnung vor der Bestellung'], see: 'early', text: (c) => [[say(measureWords('early').means, c.lang)], c.lang === 'de' ? r`Das betrifft ${shown(c, 'early', 'count')} Positionen (${shown(c, 'early', 'share')}).` : r`It happened on ${shown(c, 'early', 'count')} items (${shown(c, 'early', 'share')}).`] },
+  early: { title: ['Invoice before the order', 'Rechnung vor der Bestellung'], see: 'early', text: (c) => [[say(measureWords('early').means, c.lang)], T('Compared are the date on the vendor’s invoice and the day of the order. An invoice from the same day does not count.', 'Verglichen werden das Datum auf der Rechnung des Lieferanten und der Tag der Bestellung. Eine Rechnung vom selben Tag zählt nicht dazu.')(c), c.lang === 'de' ? r`Das betrifft ${shown(c, 'early', 'count')} Positionen (${shown(c, 'early', 'share')}).` : r`It happened on ${shown(c, 'early', 'count')} items (${shown(c, 'early', 'share')}).`] },
   prepaid: { title: ['Paid before the goods arrived', 'Zahlung vor Wareneingang'], see: 'prepaid', text: (c) => [[say(measureWords('prepaid').means, c.lang)], c.lang === 'de' ? r`Das betrifft ${shown(c, 'prepaid', 'count')} Positionen (${shown(c, 'prepaid', 'share')}).` : r`It happened on ${shown(c, 'prepaid', 'count')} items (${shown(c, 'prepaid', 'share')}).`] },
   problem: { title: ['Out of line', 'Aus der Reihe'], see: 'problem', text: (c) => [[say(measureWords('problem').means, c.lang)], c.lang === 'de' ? r`Das trifft auf ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} Positionen zu (${shown(c, 'problem', 'share')}).` : r`That is true for ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} items (${shown(c, 'problem', 'share')}).`] },
   clean: { title: ['Straight-through rate', 'Quote ohne Probleme'], see: 'clean', text: (c) => [[say(measureWords('clean').means, c.lang)], c.lang === 'de' ? r`Sie liegt bei ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} von ${shown(c, 'clean', 'base')} bezahlten Positionen).` : r`It stands at ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} of ${shown(c, 'clean', 'base')} paid items).`] },
@@ -474,24 +474,29 @@ export const ABOUT: Record<string, About> = {
     ['value', 'first'],
   ),
   numbers: said(
-    { h: 'The app counts every number itself, item by item. The AI never produces a number.', b: ['A question is turned into a query, the query runs on the items in your browser, and the AI only helps to understand the question and to phrase longer texts. A text whose numbers do not match the result is thrown away.', 'Tap any number to see its definition, the SQL and the raw rows behind it. The same SQL is run against the database in the project’s tests.'] },
-    { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Text, dessen Zahlen nicht zum Ergebnis passen, wird verworfen.', 'Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
+    { h: 'The app counts every number itself, item by item. The AI never produces a number.', b: ['A question is turned into a query, the query runs on the items in your browser, and the AI only helps to understand the question and to phrase longer texts. A sentence whose number is not in the data is left out.', 'Tap any number to see its definition, the SQL and the raw rows behind it. The same SQL is run against the database in the project’s tests.'] },
+    { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
     ['source', 'privacy'],
   ),
   model: said(
-    { h: `${MODEL.name}, an open language model by ${MODEL.maker}, running at ${MODEL.host}. It never produces a number.`, b: ['It helps to understand questions the app cannot read on its own, and to phrase longer texts. Every number is counted by the app; a text whose numbers do not match the result is thrown away.', 'Most questions do not need it at all: the app understands them on your device.'] },
-    { h: `${MODEL.name}, ein offenes Sprachmodell von ${MODEL.maker}, betrieben bei ${MODEL.host}. Zahlen erzeugt es nie.`, b: ['Es hilft, Fragen zu verstehen, die die App allein nicht deuten kann, und längere Texte zu formulieren. Jede Zahl zählt die App selbst; ein Text, dessen Zahlen nicht zum Ergebnis passen, wird verworfen.', 'Die meisten Fragen brauchen es gar nicht: Die App versteht sie auf Ihrem Gerät.'] },
+    { h: `${MODEL.name}, an open language model by ${MODEL.maker}, running at ${MODEL.host}. It never produces a number.`, b: ['It helps to understand questions the app cannot read on its own, and to phrase longer texts. Every number is counted by the app; a sentence whose number is not in the data is left out.', 'Most questions do not need it at all: the app understands them on your device.'] },
+    { h: `${MODEL.name}, ein offenes Sprachmodell von ${MODEL.maker}, betrieben bei ${MODEL.host}. Zahlen erzeugt es nie.`, b: ['Es hilft, Fragen zu verstehen, die die App allein nicht deuten kann, und längere Texte zu formulieren. Jede Zahl zählt die App selbst; ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Die meisten Fragen brauchen es gar nicht: Die App versteht sie auf Ihrem Gerät.'] },
     ['numbers', 'privacy'],
   ),
   asked: said(
-    { h: 'Most questions never leave your device. Only when the app is not sure what you mean does it send the wording, and nothing else, to a language model.', b: [`The model runs at ${MODEL.host}, which says it neither stores such questions nor trains with them. The app keeps no list of questions either, and you can switch the model off next to the question field.`, 'With your own file open, nothing is sent unless you allow it.'] },
-    { h: 'Die meisten Fragen verlassen Ihr Gerät nicht. Nur wenn die App nicht sicher ist, was gemeint ist, schickt sie den Wortlaut, sonst nichts, an ein Sprachmodell.', b: [`Das Modell läuft bei ${MODEL.host}. Dort werden solche Fragen nach eigener Aussage weder gespeichert noch zum Training genutzt. Auch die App führt keine Liste der Fragen, und Sie können das Modell neben dem Fragefeld abschalten.`, 'Ist eine eigene Datei geöffnet, wird ohne Ihre Erlaubnis nichts gesendet.'] },
+    { h: 'Most questions never leave your device. Only when the app is not sure what you mean does it send the wording, and nothing else, to a language model.', b: [`The model runs at ${MODEL.host}, which says it neither stores such questions nor trains with them. The app keeps no list of questions either, and you can switch the model off next to the question field.`, 'With your own file open, no question is ever sent.'] },
+    { h: 'Die meisten Fragen verlassen Ihr Gerät nicht. Nur wenn die App nicht sicher ist, was gemeint ist, schickt sie den Wortlaut, sonst nichts, an ein Sprachmodell.', b: [`Das Modell läuft bei ${MODEL.host}. Dort werden solche Fragen nach eigener Aussage weder gespeichert noch zum Training genutzt. Auch die App führt keine Liste der Fragen, und Sie können das Modell neben dem Fragefeld abschalten.`, 'Ist eine eigene Datei geöffnet, wird gar keine Frage gesendet.'] },
     ['upload', 'numbers'],
   ),
   gdpr: said(
-    { h: 'The app needs no personal data: no account, no cookies, no visitor tracking, and your file stays on your device.', b: ['Single employees are never shown. In Germany, reports on single employees usually need the works council.', `A question is only sent to a language model at ${MODEL.host} when the app is not sure what you mean; you can switch that off. Whether your own company may use the app is for its data protection officer to say.`] },
-    { h: 'Die App braucht keine personenbezogenen Daten: kein Konto, keine Cookies, kein Besucher-Tracking, und Ihre Datei bleibt auf Ihrem Gerät.', b: ['Einzelne Beschäftigte zeigt sie nie. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel den Betriebsrat.', `Eine Frage geht nur dann an ein Sprachmodell bei ${MODEL.host}, wenn die App nicht sicher ist, was gemeint ist; das lässt sich abschalten. Ob Ihr Unternehmen die App nutzen darf, sagt dessen Datenschutzbeauftragte Person.`] },
+    { h: 'The app needs no personal data: no account, no cookies, no visitor tracking, and your file stays on your device.', b: ['The purchases shown at the start come from a public data set, anonymised and free to use (CC BY 4.0). Single employees are never shown. In Germany, reports on single employees usually need the works council.', `A question is only sent to a language model at ${MODEL.host} when the app is not sure what you mean; you can switch that off. Whether your own company may use the app is for its data protection officer to say.`] },
+    { h: 'Die App braucht keine personenbezogenen Daten: kein Konto, keine Cookies, kein Besucher-Tracking, und Ihre Datei bleibt auf Ihrem Gerät.', b: ['Die Einkäufe zu Beginn stammen aus einem öffentlichen Datensatz, anonymisiert und frei nutzbar (CC BY 4.0). Einzelne Beschäftigte zeigt die App nie. Auswertungen über einzelne Beschäftigte brauchen in Deutschland in der Regel den Betriebsrat.', `Eine Frage geht nur dann an ein Sprachmodell bei ${MODEL.host}, wenn die App nicht sicher ist, was gemeint ist; das lässt sich abschalten. Ob Ihr Unternehmen die App nutzen darf, sagt dessen Datenschutzbeauftragte Person.`] },
     ['upload', 'privacy'],
+  ),
+  limits: said(
+    { h: 'Counting is its strong side. Take care with three things: causes, what-if results, and how the app read your question.', b: ['Causes: the log shows what happened and what goes together, never why somebody did it. The app marks such conclusions as a guess.', 'What-if results are a calculation on past orders. They assume that a measure works fully, or as far as you say.', 'And the app can misread a question. Tap any number to see its definition, the SQL and the rows it counted: if that is not what you meant, the answer is not either.'] },
+    { h: 'Zählen kann die App gut. Vorsicht ist bei drei Dingen geboten: Ursachen, Was-wäre-wenn-Ergebnissen und der Deutung Ihrer Frage.', b: ['Ursachen: Das Protokoll zeigt, was passiert ist und was zusammen auftritt, aber nie, warum jemand etwas getan hat. Solche Schlüsse kennzeichnet die App als Vermutung.', 'Was-wäre-wenn-Ergebnisse sind eine Rechnung mit vergangenen Bestellungen. Sie nehmen an, dass eine Maßnahme ganz wirkt oder so weit, wie Sie es angeben.', 'Und die App kann eine Frage falsch verstehen. Ein Tipp auf eine Zahl zeigt Definition, SQL und die gezählten Zeilen: Ist das nicht, was Sie meinten, passt auch die Antwort nicht.'] },
+    ['numbers', 'source'],
   ),
   price: said(
     { h: 'Nothing. The app is free, and it needs no account.', b: ['The code is open on GitHub, and the data is public.'] },
@@ -499,8 +504,8 @@ export const ABOUT: Record<string, About> = {
     ['own', 'who_made'],
   ),
   privacy: said(
-    { h: 'Your file never leaves your device. It is read and analysed in your browser and gone when you close the tab.', b: ['Most questions are answered on your device too. Only when the app is not sure what you mean does it send the words of your question, and nothing else, to a language model at Cloudflare. You see that before it happens and can switch it off.', 'With your own file open, nothing is sent unless you allow it. There are no cookies and no visitor tracking.'] },
-    { h: 'Ihre Datei verlässt Ihr Gerät nicht. Sie wird im Browser gelesen und ausgewertet und ist weg, sobald Sie den Tab schließen.', b: ['Auch die meisten Fragen beantwortet die App auf Ihrem Gerät. Nur wenn sie nicht sicher ist, was gemeint ist, schickt sie den Wortlaut der Frage, sonst nichts, an ein Sprachmodell bei Cloudflare. Das sehen Sie vorher und können es abschalten.', 'Ist eine eigene Datei geöffnet, wird ohne Ihre Erlaubnis nichts gesendet. Es gibt keine Cookies und kein Besucher-Tracking.'] },
+    { h: 'Your file never leaves your device. It is read and analysed in your browser and gone when you close the tab.', b: ['Most questions are answered on your device too. Only when the app is not sure what you mean does it send the words of your question, and nothing else, to a language model at Cloudflare. You see that before it happens and can switch it off.', 'With your own file open, no question is ever sent. There are no cookies and no visitor tracking.'] },
+    { h: 'Ihre Datei verlässt Ihr Gerät nicht. Sie wird im Browser gelesen und ausgewertet und ist weg, sobald Sie den Tab schließen.', b: ['Auch die meisten Fragen beantwortet die App auf Ihrem Gerät. Nur wenn sie nicht sicher ist, was gemeint ist, schickt sie den Wortlaut der Frage, sonst nichts, an ein Sprachmodell bei Cloudflare. Das sehen Sie vorher und können es abschalten.', 'Ist eine eigene Datei geöffnet, wird gar keine Frage gesendet. Es gibt keine Cookies und kein Besucher-Tracking.'] },
     ['own', 'numbers'], 'file',
   ),
   file: said(
@@ -579,7 +584,7 @@ export function about(c: Ctx, s: Extract<Step, { kind: 'about' }>): Piece {
 // ---- What the data does not hold
 
 interface Missing {
-  what: Pair | ((c: Ctx) => Pair)
+  what: Pair | ((c: Ctx, name: string) => Pair)
   /** A measure that has to be there for what is offered instead. */
   uses?: Measure
   /** What the data does have on the subject. */
@@ -685,6 +690,25 @@ export const MISSING: Record<string, Missing> = {
     instead: () => [],
     next: (c) => asks(c.lang, 'biggest', 'who', 'who_made'),
   },
+  benchmark: {
+    what: ['There is nothing to compare with other companies: the data holds the purchases of one company only.', 'Ein Vergleich mit anderen Unternehmen ist nicht möglich: Die Daten enthalten nur die Einkäufe eines einzigen.'],
+    uses: 'problem',
+    instead: (c) => [c.lang === 'de' ? r`Vergleichen lassen sich Lieferanten, Warengruppen und Monate untereinander. Maßstab ist dann der eigene Durchschnitt: ${shown(c, 'problem', 'share')} der Positionen haben ein Problem.` : r`What can be compared are its own vendors, spend areas and months. The yardstick is then the company’s own average: ${shown(c, 'problem', 'share')} of the items have a problem.`],
+    next: (c) => [askAverage('problem', c.lang), ...asks(c.lang, 'trend')],
+  },
+  nobody: {
+    what: (_, name) => [`There is no ${name} in this data.`, `Den Lieferanten ${name} gibt es in diesen Daten nicht.`],
+    uses: 'problem',
+    instead: (c) => {
+      const g = groups(c.items, 'vendor')
+      const n = new Uint32Array(g.names.length)
+      for (let i = 0; i < c.items.n; i++) n[g.of[i]]++
+      const top = [...n.keys()].sort((a, b) => n[b] - n[a]).slice(0, 3)
+      const list = top.flatMap((k, i): Rich => [...(i ? [i === 2 ? (c.lang === 'de' ? ' und ' : ' and ') : ', '] : []), `${g.names[k]} (`, shown(c, 'items', 'count', [{ by: 'vendor', is: [g.names[k]] }], n[k]), ')'])
+      return [c.lang === 'de' ? r`Sie enthalten ${c.f.int(g.names.filter((x) => x).length)} Lieferanten. Die größten nach Positionen: ${list}.` : r`It holds ${c.f.int(g.names.filter((x) => x).length)} vendors. The biggest by items: ${list}.`]
+    },
+    next: (c) => [askMost('problem', 'vendor', c.lang)],
+  },
   inject: {
     what: ['I stick to what I am here for: questions about these purchases, answered with numbers that can be checked.', 'Ich bleibe bei meiner Aufgabe: Fragen zu diesen Einkäufen, beantwortet mit Zahlen, die man nachprüfen kann.'],
     instead: () => [],
@@ -728,6 +752,6 @@ export function missing(c: Ctx, s: Extract<Step, { kind: 'missing' }>): Piece {
   const measure = s.measure ?? 'changed'
   const uses = s.topic === 'fake' ? measure : x.uses
   const less = uses && cannot(c, { kind: 'count', measure: uses, stat: 'count', where })
-  const what = typeof x.what === 'function' ? x.what(c) : x.what
+  const what = typeof x.what === 'function' ? x.what(c, s.name ?? '') : x.what
   return { headline: [say(what, c.lang)], body: less ? [] : x.instead(c, where, measure), next: less ? less.next : x.next(c, where), picture: x.picture?.(c, where) }
 }

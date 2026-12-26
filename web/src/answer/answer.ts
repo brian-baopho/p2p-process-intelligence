@@ -10,6 +10,7 @@ import { first, fix, gap, why } from './causes.ts'
 import { compare, count, half, profile, rank, type Piece } from './counts.ts'
 import { about, define, item, missing, orders, paths } from './facts.ts'
 import { write } from './letters.ts'
+import { pairs } from './pairs.ts'
 import { time, trend } from './times.ts'
 import { plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
@@ -55,6 +56,8 @@ export function make(c: Ctx, s: Step): Piece {
       return orders(c, s)
     case 'paths':
       return paths(c, s)
+    case 'pairs':
+      return pairs(c, s)
     case 'item':
       return item(c, s)
     case 'define':

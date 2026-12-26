@@ -254,11 +254,11 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
     const without = shown(c, m, 'share', not, by.without)
     const headline = de
       ? n === 1
-        ? r`Es liegt an einem einzigen Lieferanten: Ohne ${by.few[0].name} ${wouldBe(by, 'de')} ${without}, ${by.explains ? `so niedrig wie überall sonst` : `statt ${inRate}`}.`
-        : r`Es liegt an ${f.word(n)} Lieferanten: Ohne sie ${wouldBe(by, 'de')} ${without}, ${by.explains ? 'so niedrig wie überall sonst' : `statt ${inRate}`}.`
+        ? r`Es liegt an einem einzigen Lieferanten: Ohne ${by.few[0].name} ${wouldBe(by, 'de')} ${without}, ${by.explains ? ['so niedrig wie überall sonst'] : r`statt ${inRate}`}.`
+        : r`Es liegt an ${f.word(n)} Lieferanten: Ohne sie ${wouldBe(by, 'de')} ${without}, ${by.explains ? ['so niedrig wie überall sonst'] : r`statt ${inRate}`}.`
       : n === 1
-        ? r`It comes down to a single vendor: without ${by.few[0].name} it would be ${without}, ${by.explains ? 'as low as everywhere else' : `not ${inRate}`}.`
-        : r`It comes down to ${f.word(n)} vendors: without them it would be ${without}, ${by.explains ? 'as low as everywhere else' : `not ${inRate}`}.`
+        ? r`It comes down to a single vendor: without ${by.few[0].name} it would be ${without}, ${by.explains ? ['as low as everywhere else'] : r`not ${inRate}`}.`
+        : r`It comes down to ${f.word(n)} vendors: without them it would be ${without}, ${by.explains ? ['as low as everywhere else'] : r`not ${inRate}`}.`
     const lead = by.few.slice(0, 3)
     if (n > 1)
       body.push(
@@ -408,10 +408,10 @@ function worstLine(c: Ctx, id: ShareId, name: string, d: Drivers | null): Rich {
   const de = c.lang === 'de'
   const p = shown(c, id, 'share', [{ by: 'area', is: [name] }])
   const n = d?.explains ? d.few.length : 0
-  if (!n) return de ? r`Am weitesten über dem Durchschnitt liegt ${name} mit ${p}.` : r`Furthest above average is ${name} with ${p}.`
+  if (!n) return de ? r`Unter den Warengruppen liegt ${name} mit ${p} am weitesten über dem Durchschnitt.` : r`Of the spend areas, ${name} is furthest above average, with ${p}.`
   return de
-    ? r`Am weitesten über dem Durchschnitt liegt ${name} mit ${p}, und zwar wegen ${n === 1 ? r`eines Lieferanten: ${d!.few[0].name}` : `${c.f.word(n)} Lieferanten`}.`
-    : r`Furthest above average is ${name} with ${p}, because of ${n === 1 ? r`one vendor: ${d!.few[0].name}` : `${c.f.word(n)} vendors`}.`
+    ? r`Unter den Warengruppen liegt ${name} mit ${p} am weitesten über dem Durchschnitt, und zwar wegen ${n === 1 ? r`eines Lieferanten: ${d!.few[0].name}` : `${c.f.word(n)} Lieferanten`}.`
+    : r`Of the spend areas, ${name} is furthest above average with ${p}, because of ${n === 1 ? r`one vendor: ${d!.few[0].name}` : `${c.f.word(n)} vendors`}.`
 }
 
 /** For a wrong premise about an area: the one that really stands out. */
@@ -759,6 +759,12 @@ export function first(c: Ctx): Piece {
     return de ? r`Bei ${who} erst zahlen, wenn der Wareneingang gebucht ist: ${f.int(n)} Positionen.` : r`Pay ${who} only once the goods receipt is booked: ${f.int(n)} items.`
   })
   return {
+    facts: [
+      ...lines.map((x, k): Rich => [de ? `Maßnahme ${k + 1} von ${lines.length}: ` : `Measure ${k + 1} of ${lines.length}: `, ...x]),
+      de
+        ? r`Alle ${f.word(lines.length)} Maßnahmen zusammen bringen ${f.int(o.back)} Positionen in Ordnung, ${f.pct(o.back / o.before, 0)} aller Positionen mit Problem. Ein Problem hätten dann noch ${f.int(o.after)} statt ${f.int(o.before)} Positionen.`
+        : r`All ${f.word(lines.length)} measures together put ${f.int(o.back)} items right, ${f.pct(o.back / o.before, 0)} of all items with a problem. ${f.int(o.after)} instead of ${f.int(o.before)} items would then still have a problem.`,
+    ],
     headline: de
       ? r`${cap(leverSummary(c, fixes))}: Damit kämen ${f.int(o.back)} Positionen zurück in die Reihe, ${f.pct(o.back / o.before, 0)} aller Problemfälle.`
       : r`${cap(leverSummary(c, fixes))}: that would bring ${f.int(o.back)} items back in line, ${f.pct(o.back / o.before, 0)} of all problem items.`,

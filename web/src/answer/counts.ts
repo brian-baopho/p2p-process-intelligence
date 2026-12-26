@@ -155,10 +155,10 @@ function ranked(c: Ctx, s: Extract<Step, { kind: 'rank' }>): { rows: Ranked[]; o
   const mask = maskOf(c, where)
   if (by === 'check' || by === 'rule' || by === 'step') return special(c, s, mask)
   const g = groups(items, by)
-  const label = (name: string) => (by === 'month' ? c.f.month(name) : by === 'wait' ? waitName(name, lang) : by === 'path' ? `${lang === 'de' ? 'Variante' : 'Path'} ${name}` : valueName(by === 'weekday' ? 'weekday' : by, name, lang))
+  const label = (name: string) => (by === 'month' ? c.f.month(name) : by === 'wait' ? waitName(name, lang) : by === 'path' ? `${lang === 'de' ? 'Variante' : 'Path'} ${name}` : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : by, name, lang))
   const phrase = (name: string) => (name === '' && (by === 'area' || by === 'subarea') ? itemsPhrase([{ by, is: [''] }], lang) : undefined)
   const filterFor = (name: string): Filter => [...where, by === 'month' ? { ordered: [name, name] } : { by: by as 'vendor', is: [name] }]
-  const traceable = by !== 'wait' && by !== 'weekday' && by !== 'path'
+  const traceable = by !== 'wait' && by !== 'weekday' && by !== 'payday' && by !== 'path'
   if (isSpan(m)) {
     const rows = spanBy(items, m, g, mask)
       .filter((x) => x.n > 0)
@@ -249,6 +249,8 @@ function floorFor(c: Ctx, by: RankBy, stat: Stat, m: Measure, min?: number): num
   if (stat === 'count' || stat === 'base' || m === 'items') return 0
   // The log ends in the middle of a month, and that month says little.
   if (by === 'month') return Math.max(30, Math.round((0.05 * c.items.n) / groups(c.items, 'month').names.length))
+  // Hardly anybody orders on a Sunday.
+  if (by === 'weekday' || by === 'payday') return Math.round(0.01 * c.items.n)
   return by === 'vendor' || by === 'area' || by === 'subarea' ? 100 : 30
 }
 
@@ -268,7 +270,8 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   // Groups without a single case do not belong into "who has the most".
   if (!s.least && rows[0]?.value > 0) rows = rows.filter((x) => x.value > 0)
   const found = rows.length
-  const most = s.than ? 12 : (s.top ?? 5)
+  const day = by === 'weekday' || by === 'payday'
+  const most = s.than ? 12 : (s.top ?? (day ? 7 : 5))
   const list = rows.slice(0, most)
   const group = GROUP[by]
   const w = measureWords(m)
@@ -329,18 +332,19 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   }
   body.push(...otherView(c, s, first, usual))
   if (by === 'month' && (stat === 'count' || stat === 'share')) body.push([de ? 'Gezählt nach dem Monat der Bestellung.' : 'Counted by the month of the order.'])
+  if (day) body.push([by === 'payday' ? (de ? 'Gezählt nach dem Tag der Zahlung.' : 'Counted by the day of the payment.') : de ? 'Gezählt nach dem Tag der Bestellung.' : 'Counted by the day of the order.'])
   const note = min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? 'eine kleinere bleibt' : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
   const ask = (x: Ranked) => (by === 'vendor' || by === 'area' ? askAbout(x.name, by, lang) : undefined)
-  const drawn = by === 'month' ? [...list].sort((a, b) => a.key - b.key) : list
+  const drawn = by === 'month' || day ? [...list].sort((a, b) => a.key - b.key) : list
   const bars: Row[] = drawn.map((x) => ({ id: x.id, name: by === 'month' ? f.monthShort(monthOf(c, x.key)) : x.name, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
   const slot = new Map(drawn.map((x, k) => [x.key, k]))
   const groupOf = (i: number) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1)
-  const winner = by === 'step' || by === 'rule' || by === 'wait' || by === 'weekday' || by === 'path' ? undefined : { by, name: groups(items, by).names[first.key] }
+  const winner = by === 'step' || by === 'rule' || by === 'wait' || by === 'weekday' || by === 'payday' || by === 'path' ? undefined : { by, name: groups(items, by).names[first.key] }
   return {
     headline: headline.length && typeof headline[0] === 'string' ? [cap(headline[0]), ...headline.slice(1)] : headline,
     body,
     note,
-    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' ? (i) => items.bits[i] & ANY_CHECK : paint(items, m), { upright: by === 'month' || by === 'wait' }),
+    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' ? (i) => items.bits[i] & ANY_CHECK : paint(items, m), { upright: by === 'month' || by === 'wait' || day }),
     table: { head: [cap(one), cap(isSpan(m) ? (de ? 'Tage' : 'Days') : stat === 'share' ? (de ? 'Quote' : 'Rate') : title), stat === 'share' || isSpan(m) ? (de ? 'Positionen' : 'Items') : de ? 'Anteil' : 'Share'], rows: list.map((x) => [[x.name], x.text, x.small]) },
     winner,
     next: nextAfterRank(c, s, winner?.name),
@@ -486,7 +490,8 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
       de
         ? r`Auf sie entfallen ${f.int(k.sum)} von ${n} Positionen${scope}: ${cases}. Ganz vorn: ${top.flatMap((x, i): Rich => [...(i ? [', '] : []), x.name, ' (', shown(c, id, 'count', [...s.where, { by: s.by as 'vendor', is: [x.name] }], x.hit), ')'])}.`
         : r`They hold ${f.int(k.sum)} of the ${n} ${cases}${scope}. The biggest: ${top.flatMap((x, i): Rich => [...(i ? [', '] : []), x.name, ' (', shown(c, id, 'count', [...s.where, { by: s.by as 'vendor', is: [x.name] }], x.hit), ')'])}.`,
-    ],
+      volume(c, few.map((x) => x.key), g.of, select(items, s.where), k.sum / Math.max(1, k.total)),
+    ].filter((x) => x.length > 0),
     picture: {
       build: (room) => halvesScene(items, sketch, room, mask, g.of, [
         { id: 'few', groups: few.map((x) => x.key) },
@@ -502,6 +507,21 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
     },
     next: [s.by === 'vendor' || s.by === 'area' ? askMost(id, s.by, lang) : askWhy(id, s.where, lang), askWhy(id, s.where, lang)],
   }
+}
+
+/** Big vendors have many cases because they have many items. What is left is worth a look. */
+function volume(c: Ctx, few: number[], of: ArrayLike<number>, mask: Uint8Array, cases: number): Rich {
+  const { items, f } = c
+  const set = new Set(few)
+  let all = 0
+  let own = 0
+  for (let i = 0; i < items.n; i++) if (mask[i]) (all++, set.has(of[i]) && own++)
+  const share = own / Math.max(1, all)
+  if (!all || share < 0.05) return []
+  const usual = cases / share < 1.25
+  return c.lang === 'de'
+    ? r`Auf dieselben entfallen aber auch ${f.pct(share, 0)} aller Positionen. ${usual ? 'Es liegt also vor allem an ihrer Größe, nicht daran, dass sie schlechter arbeiten.' : 'Ihre Größe allein erklärt es also nicht.'}`
+    : r`But the same ones also have ${f.pct(share, 0)} of all items. ${usual ? 'So it is mostly their size, not that they work worse.' : 'So their size alone does not explain it.'}`
 }
 
 // ---- A against B

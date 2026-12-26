@@ -10,7 +10,7 @@ import { select, type Condition, type Filter } from '../engine/select.ts'
 import type { Fix } from '../engine/whatif.ts'
 import { WINNER } from '../answer/answer.ts'
 import type { Claim, Plan, RankBy, Step } from '../answer/types.ts'
-import { CLAIM, PRAISE, STEMS, STOP, VOCABULARY, WISHES, type GroupWord } from './lexicon.ts'
+import { CLAIM, PRAISE, SPECIAL, STEMS, STOP, VOCABULARY, WISHES, type GroupWord } from './lexicon.ts'
 import { findNames, type Name } from './names.ts'
 import { normal, spell } from './normal.ts'
 import { read, type Said } from './said.ts'
@@ -23,6 +23,8 @@ export interface Before {
 }
 
 export interface Understood {
+  /** What the words of the question name, whatever became of them. */
+  heard?: Measure[]
   plan: Plan
   /** True when every word is accounted for and nothing had to be guessed. */
   sure: boolean
@@ -100,7 +102,7 @@ function join(parts: Part[]) {
 
 // ---- What a clause is about
 
-const sameKind = (a: Condition, b: Condition) => ('by' in a && 'by' in b && a.by === b.by) || ('ordered' in a && 'ordered' in b)
+const sameKind = (a: Condition, b: Condition) => ('by' in a && 'by' in b && a.by === b.by) || ('ordered' in a && 'ordered' in b) || ('step' in a && 'step' in b && a.step === b.step)
 
 /** The names as one filter: two areas side by side mean either of them. */
 function filterOf(names: Name[]): Filter {
@@ -157,7 +159,10 @@ const PLAIN = new RegExp(`^ (?:what is|what are|whats|define|explain|was ist|was
 
 const GROUP_ID: Partial<Record<GroupWord, RankBy>> = { vendor: 'vendor', area: 'area', subarea: 'subarea', type: 'type', flow: 'flow', document: 'document', company: 'company', month: 'month', weekday: 'weekday', step: 'step', check: 'check', rule: 'rule', wait: 'wait' }
 /** Flags that change the meaning of an answer; one that no rule used makes the reading unsure. */
-const HEAVY = ['why', 'first', 'half', 'trend', 'summer', 'end', 'compare', 'both', 'without', 'than', 'under', 'usual', 'half1', 'whatif', 'value', 'again', 'more', 'slow10', 'longest', 'shortest', 'most', 'least', 'versusRest', 'paths', 'orders']
+const HEAVY = ['why', 'first', 'pairs', 'half', 'trend', 'summer', 'end', 'compare', 'both', 'without', 'than', 'under', 'usual', 'half1', 'whatif', 'value', 'again', 'more', 'slow10', 'longest', 'shortest', 'most', 'least', 'versusRest', 'paths', 'orders']
+
+/** Answers made of numbers; what is said about the app or its limits does no harm. */
+const COUNTED = new Set<Step['kind']>(['count', 'rank', 'compare', 'trend', 'time', 'why', 'half', 'profile', 'gap', 'paths', 'orders'])
 
 // ---- The plan
 
@@ -171,6 +176,7 @@ export function understand(question: string, items: Items, before?: Before, alia
   let reading: string | undefined
 
   if (named.item) return { plan: { steps: [{ kind: 'item', name: named.item }] }, sure: true, lost: [] }
+  if (named.nobody) return { plan: { steps: [{ kind: 'missing', topic: 'nobody', name: named.nobody }] }, sure: true, lost: [] }
 
   const parts = clauses(named.text).map((x) => {
     const names = named.names.filter((n) => n.at >= x.at && n.at < x.at + x.text.length - 1).map((n) => ({ ...n, at: n.at - x.at }))
@@ -202,7 +208,9 @@ export function understand(question: string, items: Items, before?: Before, alia
     const minutes = all.map((s) => s.amounts.minutes).find((x) => x)
     const step: Step = { kind: 'write', what: write, where, measure: m.find((x) => x !== 'problem') ?? m[0] ?? (before && write !== 'summary' ? measureOf(before.plan) : undefined), minutes, ...(write === 'mail' && INSIDE.test(named.text) && !where.some((x) => 'by' in x && x.by === 'vendor') ? { to: 'team' as const } : {}) }
     const open = all.flatMap((s) => s.lost)
-    return { plan: { steps: [step] }, sure: open.length === 0 && !all.some((s) => s.beyond.length), lost: open }
+    const special = SPECIAL.test(named.text)
+    SPECIAL.lastIndex = 0
+    return { plan: { steps: [step] }, sure: open.length === 0 && !special && !all.some((s) => s.beyond.length), lost: open }
   }
 
   let memory: Memory = before ? recall(before) : { where: [] }
@@ -234,8 +242,12 @@ export function understand(question: string, items: Items, before?: Before, alia
 
   function finish(): Understood {
     for (const s of all) lost.push(...s.lost)
-    if (!steps.length) return { plan: { steps: [{ kind: 'missing', topic: 'unknown' }] }, sure: false, lost }
-    return { plan: { steps, reading }, sure: sure && lost.length === 0, lost }
+    const heard = [...new Set(all.flatMap((x) => x.measures.map((y) => y.m)))]
+    // Somebody who used mostly unknown words asked something else than what is left over.
+    const words = text.split(' ').filter((w) => /[a-z0-9]/.test(w) && !STOP.has(w))
+    const guessed = lost.length > 2 && lost.length >= 0.6 * words.length && steps.every((s) => COUNTED.has(s.kind))
+    if (!steps.length || guessed) return { plan: { steps: [{ kind: 'missing', topic: 'unknown' }] }, sure: false, lost, heard }
+    return { plan: { steps, reading }, sure: sure && lost.length === 0, lost, heard }
   }
 
   /** Adds the steps one clause asks for; false when something had to be guessed. */
@@ -260,7 +272,8 @@ export function understand(question: string, items: Items, before?: Before, alia
     let measures = s.measures
     // A general word like "problems" adds nothing next to a precise one.
     if (measures.length > 1) measures = measures.filter((x) => x.m !== 'problem' || !measures.some((y) => y !== x && isProblem(y.m)))
-    // "Paid" next to another measure only says which items count.
+    // "Paid" next to another measure only says which items count, unless it is the surprise.
+    const paidStill = measures.length > 1 && measures.some((x) => x.m === 'paid') && / (?:trotzdem|dennoch|obwohl|anyway|still|nevertheless|nonetheless|although|though|yet) /.test(p.text)
     if (measures.length > 1) measures = measures.filter((x) => x.m !== 'paid')
     const list = measures.map((x) => x.m)
     const first = list[0]
@@ -283,7 +296,8 @@ export function understand(question: string, items: Items, before?: Before, alia
       }
       if (topic === 'blame') {
         push({ kind: 'missing', topic: 'reason', where })
-        push({ kind: 'half', measure: first && !isSpan(first) ? first : 'problem', by: 'vendor', part: 0.5, where })
+        if (where.length) push({ kind: 'why', measure: first && !isSpan(first) ? measureForWhy(first) : 'problem', where })
+        else push({ kind: 'half', measure: first && !isSpan(first) ? first : 'problem', by: 'vendor', part: 0.5, where })
         return true
       }
       if (topic === 'people' && first && checkOf(first) === 'duties') {
@@ -301,7 +315,7 @@ export function understand(question: string, items: Items, before?: Before, alia
 
     // ---- About the app and its author
     if (s.topics.length && (!list.length || s.topics.includes('method') || / bao /.test(p.text))) {
-      const order = ['sapskill', 'hire', 'author', 'method', 'privacy', 'file', 'numbers', 'source', 'built', 'app', 'thanks', 'hello']
+      const order = ['sapskill', 'hire', 'author', 'method', 'privacy', 'file', 'limits', 'numbers', 'source', 'built', 'app', 'thanks', 'hello']
       const counts = flags.has('orders') || groups.length > 0 || (flags.has('count') && !p.text.includes(' data'))
       const topics = order.filter((t) => s.topics.includes(t) && !(t === 'source' && counts))
       // "Hello, what is the biggest problem?"
@@ -419,6 +433,14 @@ export function understand(question: string, items: Items, before?: Before, alia
       }
     }
 
+    // ---- Which problems come together
+    if (flags.has('pairs') && checks.length < 2) {
+      const solve = / (?:solve|solved|fix|fixed|fixing|stop|remove|loesen|geloest|abstellen|beheben|beseitigen|angehen|clean|sauber) /.test(named.text)
+      has('pairs', 'most', 'both', 'more', 'why', 'whatif', 'first')
+      push({ kind: 'pairs', where, ...(solve ? { goal: 'solve' as const } : {}) })
+      return ok()
+    }
+
     // ---- Several problems next to each other
     if (flags.has('again') || (flags.has('value') && !list.length && steps.length)) {
       has('again', 'value')
@@ -442,7 +464,9 @@ export function understand(question: string, items: Items, before?: Before, alia
       }
       if (has('both') || /(?: and | und )/.test(p.text)) {
         const pair = [...new Set(checks.map((m) => checkOf(m)!))]
-        if (pair.length > 1) return countOrRank(`all:${pair.join('+')}`)
+        // "A cancelled goods receipt and an early invoice": more exact than "rework and an early invoice".
+        const exact = checks.find((m) => !isCheck(m))
+        if (pair.length > 1) return countOrRank(exact ?? `all:${pair.join('+')}`)
       }
     }
 
@@ -496,6 +520,9 @@ export function understand(question: string, items: Items, before?: Before, alia
       const by = (groups.find((g) => g === 'vendor' || g === 'area') ?? 'vendor') as GroupId
       const about = first && !isSpan(first) ? first : before && memory.measure && !isSpan(memory.measure) && memory.measure !== 'items' ? memory.measure : 'problem'
       has('most', 'both', 'half1', 'why')
+      // "Pareto on rework: how many vendors make up 80%?" is one question.
+      const same = steps.findIndex((x) => x.kind === 'half' && x.measure === about && x.part === 0.5)
+      if (amounts.percent && same >= 0) steps.splice(same, 1)
       push({ kind: 'half', measure: about, by, part: amounts.percent ?? 0.5, where })
       return ok()
     }
@@ -512,6 +539,12 @@ export function understand(question: string, items: Items, before?: Before, alia
       has('longest', 'compare', 'more', 'versusRest')
       const check = checkOf(checks[0])!
       push({ kind: 'compare', measures: [span], sides: [[{ check }], [{ check, not: true }]], where })
+      return ok()
+    }
+    // "Are there orders where nothing ever arrived?" asks how many, not how they are doing.
+    if (own.length && !first && !groups.length && own.some((x) => 'step' in x) && !flags.has('whatif')) {
+      has('most', 'least', 'more')
+      push({ kind: 'count', measure: 'items', stat: flags.has('share') ? 'share' : 'count', where })
       return ok()
     }
     // "Is vendor X worse than the rest?"
@@ -539,7 +572,7 @@ export function understand(question: string, items: Items, before?: Before, alia
     if (groups.length || s.who || flags.has('rank')) {
       const listed = first || ['most', 'least', 'longest', 'shortest', 'than', 'under', 'orders', 'more'].some((f) => flags.has(f))
       const by = groups.find((g) => g !== 'check') ?? (s.who && listed ? 'vendor' : undefined)
-      if (by && !(first && !flags.has('count') && !wantsList(s, p.text, groups))) return rankBy(by)
+      if (by && !(first && by !== 'weekday' && !flags.has('count') && !wantsList(s, p.text, groups))) return rankBy(by)
     }
 
     // ---- Times
@@ -628,8 +661,14 @@ export function understand(question: string, items: Items, before?: Before, alia
       let filter: Filter = where
       if (other && !m.startsWith('all:') && isCheck(other.m)) filter = [...where, { check: other.m, ...(other.not ? { not: true } : {}) }]
       if (step) filter = [...where, { check: 'changed' }]
-      if ((m === 'unpaid' || m === 'blocked') && checks.length === 1) filter = [...where, { check: checkOf(checks[0])! }]
+      if ((m === 'unpaid' || m === 'blocked') && checks.length === 1 && isCheck(checks[0])) filter = [...where, { check: checks[0] }]
       if (amounts.days && !isSpan(m)) filter = [...filter, tookFilter(p.text, span, amounts.days)]
+      if (paidStill && !isSpan(m) && m !== 'unpaid') filter = [...filter, { paid: true }]
+      // "Items with a price change and a quantity change" has to be true for both; "how many price
+      // changes and quantity changes" asks for two numbers.
+      const more = m.startsWith('all:') || isSpan(m) ? [] : measures.filter((x) => x.m !== m && !isSpan(x.m) && !isCheck(x.m) && !(x.m === 'unpaid' && m === 'paid') && conditionFor(x.m, x.not))
+      const one = has('both') || list.some((x) => x === 'unpaid' || x === 'blocked') || / (?:items?|orders?|lines?|purchases?|position(?:en)?|bestellposition(?:en)?|bestellung(?:en)?|faelle|cases|mit|with|also|auch) /.test(p.text)
+      if (one) filter = [...filter, ...more.map((x) => conditionFor(x.m, x.not)!).filter((x) => !filter.some((y) => JSON.stringify(y) === JSON.stringify(x)))]
       const stat: Stat = has('value') ? 'value' : flags.has('share') && !flags.has('count') ? 'share' : flags.has('count') ? 'count' : m === 'items' || s.yesNo ? 'count' : 'share'
       const versus = s.yesNo && isShare(m) && (flags.has('versusRest') || flags.has('than') || flags.has('under')) && filter.some((x) => 'by' in x && !x.not) ? claimOf(p.text) : undefined
       has('versusRest', 'average', 'than', 'under', 'orders', 'both', 'most', 'least', 'more')
@@ -639,11 +678,12 @@ export function understand(question: string, items: Items, before?: Before, alia
       }
       if (not && isCheck(m)) push({ kind: 'count', measure: 'items', stat: 'count', where: [...filter, { check: m, not: true }] })
       else push({ kind: 'count', measure: m, stat, where: filter, ...(s.yesNo && !flags.has('share') && !flags.has('count') ? { yesNo: true } : {}) })
+      if (!one) for (const x of more) push({ kind: 'count', measure: x.m, stat, where: filter })
       return ok()
     }
 
     function rankBy(g: GroupWord): boolean {
-      const by = GROUP_ID[g]!
+      const by = g === 'weekday' && / (?:pay\w*|paid|bezahl\w*|zahl\w*|gezahlt|ueberwies\w*|clear\w*) /.test(p.text) ? 'payday' : GROUP_ID[g]!
       // The definition of segregation of duties already lists its four rules with their numbers.
       if (g === 'rule' && steps.some((x) => x.kind === 'define' && x.term === 'duties')) return true
       // "Orders per month" is a line through the year, not a ranking.
@@ -658,12 +698,16 @@ export function understand(question: string, items: Items, before?: Before, alia
       const bad = / (?:trouble|worst|bad|schlimm\w*|schlecht\w*) /.test(p.text)
       const context = !first && !time && (steps.length ? memory.winner && !(bad && memory.measure === 'items') : before && (refersBack(p.text) || flags.has('there'))) ? memory.measure : undefined
       const many = flags.has('count') && !flags.has('most') && !amounts.top && !than && / (?:how many|wie viele?n?|wieviele?n?|number of|anzahl)(?: [a-z]+)? /.test(p.text)
-      const m: Measure = time ?? first ?? context ?? (many || flags.has('orders') || flags.has('value') || wantsSize(p.text) ? 'items' : by === 'step' ? 'changed' : by === 'rule' ? 'duties' : 'problem')
+      const m: Measure = time ?? first ?? context ?? (many || flags.has('orders') || flags.has('value') || wantsSize(p.text) || own.some((x) => 'step' in x) ? 'items' : by === 'step' ? 'changed' : by === 'rule' ? 'duties' : 'problem')
       has('most', 'least', 'longest', 'shortest', 'slow10', 'versusRest', 'orders', 'why', 'compare', 'more')
       const checkBeside = checks.length === 1 && time ? checkOf(checks[0]) : null
       const scope = checkBeside ? [...where, { check: checkBeside }] : amounts.days ? [...where, tookFilter(p.text, span, amounts.days)] : where
       const stat: Stat = isSpan(m) ? (flags.has('average1') && !than ? 'mean' : 'median') : has('value') ? 'value' : than || flags.has('share') || / (?:rates?|quoten?|worst|schlechteste\w*) /.test(p.text) ? (by === 'vendor' && !flags.has('share') && !than && !amounts.min ? 'count' : 'share') : least && (amounts.min || / (?:cleanest|best|sauberste\w*|beste\w*) /.test(p.text)) && m !== 'items' ? 'share' : 'count'
       const step: Step = { kind: 'rank', by, measure: m, stat, where: scope }
+      // Seven days, so the rate says more than the number.
+      if (by === 'weekday' && m !== 'items' && !isSpan(m)) step.stat = 'share'
+      // "Who are the good ones?" The biggest vendors would always win by number.
+      if (m === 'clean' && !flags.has('count')) step.stat = 'share'
       if (amounts.top) step.top = amounts.top
       if (least) step.least = true
       if (amounts.min) step.min = amounts.min
@@ -675,13 +719,26 @@ export function understand(question: string, items: Items, before?: Before, alia
   }
 }
 
+/** A measure as something that is true of an item. */
+function conditionFor(m: Measure, not = false): Condition | null {
+  const no = not ? { not: true as const } : {}
+  if (m === 'paid' || m === 'unpaid') return { paid: (m === 'paid') !== not }
+  if (m === 'clean' || m === 'problem') return { check: 'any', ...((m === 'clean') !== not ? { not: true as const } : {}) }
+  if (m === 'blocked') return { step: 'Remove Payment Block', ...no }
+  if (m.startsWith('step:')) return { step: m.slice(5).split('|')[0], ...no }
+  if (m.startsWith('rule:') && !not) return { rule: +m.slice(5) }
+  return isCheck(m) ? { check: m, ...no } : null
+}
+
 // ---- What if
 
 function isCondition(s: Said, text: string): boolean {
   if (isHowTo(text)) return false
   if (!s.flags.has('whatif')) return false
+  // "If they could only fix one thing, what should it be?"
+  if (s.flags.has('first') && !s.measures.length && !s.names.length) return false
   // "if you leave vendor X out" only narrows down what is counted.
-  if (s.flags.has('without') && !s.measures.length) return false
+  if (s.flags.has('without') && !s.measures.length) return s.groups.some((x) => x.g === 'vendor' || x.g === 'area') && !s.names.length && GONE.test(text)
   if ((s.flags.has('more') || s.flags.has('first')) && s.measures.length > 1 && s.flags.has('or')) return false
   return /(?: if | wenn | falls | suppose | imagine | assum| angenommen | rid of | waere | waeren | gaebe | haette| wuerde| stell| say )/.test(text) || s.measures.length > 0 || s.flags.has('would')
 }
@@ -695,7 +752,7 @@ const isFollowUp = (text: string) => /^ (?:and|und|what about|how about|same|onl
 const refersBack = (text: string) => isFollowUp(text) || (/ (?:that|this|these|those|it|das|dies\w*|es|sind) /.test(text) && text.trim().split(' ').length <= 8)
 const isCurrency = (text: string) => / (?:amounts?|currency|currencies|values?|numbers?|figures?|betraege?|waehrung\w*|werte?|zahlen|angaben) /.test(text) && !/(?:save|spar|cost|kost|lose|verlier)/.test(text)
 /** "Who buys the most?", "the biggest vendor" ask for size, not for problems. */
-const wantsSize = (text: string) => !/ (?:cleanest|best|sauberste\w*|beste\w*) /.test(text) && / (?:biggest|largest|smallest|big|size|volume|items|orders|buy|supplies|supply|deliver|groesste\w*|kleinste\w*|umsatz\w*|volumen|positionen|bestellungen|kaufen|liefert|liefern|einkaufen) /.test(text) && !/ (?:trouble|worst|bad|schlimm\w*|schlecht\w*) /.test(text)
+const wantsSize = (text: string) => !/ (?:cleanest|best|sauberste\w*|beste\w*) /.test(text) && / (?:biggest|largest|smallest|big|size|volume|items|orders?|ordered|buys?|bought|supplies|supply|deliver|bestellt|bestellen|kauft|gekauft|einkauft|bezieh\w*|groesste\w*|kleinste\w*|umsatz\w*|volumen|positionen|bestellungen|kaufen|liefert|liefern|einkaufen) /.test(text) && !/ (?:trouble|worst|bad|schlimm\w*|schlecht\w*) /.test(text)
 
 function hasSubject(s: Said, groups: GroupWord[]): boolean {
   return s.measures.length > 0 || groups.length > 0 || s.names.length > 0 || s.flags.has('overall') || s.flags.has('orders') || s.flags.has('paths')
@@ -778,6 +835,9 @@ const INSIDE = new RegExp(` (?:an|to|for|fuer) (?:(?:den|das|die|the|my|our|mein
 
 type Part = { text: string; at: number; said: Said; groups: GroupWord[] }
 
+/** The vendor itself is gone, not only its problems. */
+const GONE = / (?:without|ohne|drop|dropped|gone|removed|stopped buying|(?:threw|throw|thrown|kick|kicked|drop|dropped) (?:\S+ ){0,6}out|rausschmeis\w*|rausgeschmissen|rauswerf\w*|rausgeworfen|rausfliegen|nicht (?:mehr )?gaebe|gaebe es (?:\S+ )?nicht(?: mehr)?|wegfiele|weg waere|nicht mehr) /
+
 function whatIf(parts: Part[], conds: Part[], memory: Memory, items: Items): { step: Step; asked: Part[]; sure: boolean } | null {
   const cond = conds.flatMap((p) => p.said.measures.map((x) => x.m)).filter((m) => isProblem(m) || m === 'clean')
   if (conds.some((p) => p.groups.includes('check'))) cond.push('problem')
@@ -803,10 +863,15 @@ function whatIf(parts: Part[], conds: Part[], memory: Memory, items: Items): { s
     const by = p.groups.find((g) => g === 'vendor' || g === 'area')
     const n = p.said.amounts.top ?? (p.said.flags.has('most') ? 1 : undefined)
     if (by && n && !own.some((x) => 'by' in x && x.by === by)) {
-      const m = measures[0] && !isSpan(measures[0]) && measures[0] !== 'items' ? measures[0] : 'problem'
+      const m = measures[0] && !isSpan(measures[0]) && measures[0] !== 'items' ? measures[0] : / (?:biggest|largest|groesst\w*) /.test(p.text) ? 'items' : 'problem'
       where = [...own, { by, is: worst(items, m, by, n, own) }]
       if (!measures.length) measures = ['problem']
     }
+  }
+  // "What if we threw out the three worst vendors?"
+  const wording = conds.map((p) => p.text).join(' ')
+  if (!cond.length && where !== own && GONE.test(wording)) {
+    return { step: { kind: 'count', measure: 'problem', stat: 'share', where: where.map((x) => ('by' in x ? { ...x, not: true } : x)) }, asked: [...later], sure: true }
   }
   // "... and what would happen if we fixed it?": it = what the clause before was about.
   if (!measures.length) {
@@ -816,7 +881,7 @@ function whatIf(parts: Part[], conds: Part[], memory: Memory, items: Items): { s
       // "What if vendor X was gone?"
       const see = [...later, ...earlier].flatMap((p) => p.said.measures.map((x) => x.m)).find(isProblem) ?? memory.measure ?? 'problem'
       const gone = own.map((x) => ('by' in x ? { ...x, not: true } : x))
-      if (/ (?:without|ohne|drop|dropped|gone|removed|stopped buying|nicht (?:mehr )?gaebe|gaebe es (?:\S+ )?nicht(?: mehr)?|wegfiele|weg waere|nicht mehr) /.test(conds.map((p) => p.text).join(' '))) return { step: { kind: 'count', measure: isProblem(see) ? see : 'problem', stat: 'share', where: gone }, asked: [...later], sure: true }
+      if (GONE.test(wording)) return { step: { kind: 'count', measure: isProblem(see) ? see : 'problem', stat: 'share', where: gone }, asked: [...later], sure: true }
     }
     if (said.length && !asksCount) {
       measures = said
@@ -826,10 +891,8 @@ function whatIf(parts: Part[], conds: Part[], memory: Memory, items: Items): { s
       where = own.length ? own : memory.where
       if (memory.winner && !own.length) where = [{ by: memory.winner, is: [WINNER] }]
     } else if (said.length) measures = said
-    else if (earlier.length || later.length || own.length) {
-      measures = ['problem']
-      sure = own.length > 0
-    } else return null
+    else if (own.length) measures = ['problem']
+    else return null
   }
   const rate = amounts.map((a) => a.part).find((x) => x !== undefined)
   const target = amounts.map((a) => a.target).find((x) => x !== undefined)
@@ -858,11 +921,11 @@ function whatIf(parts: Part[], conds: Part[], memory: Memory, items: Items): { s
 }
 
 /** The groups with the most cases, as names. */
-function worst(items: Items, m: Measure, by: 'vendor' | 'area', n: number, where: Filter): string[] {
+export function worst(items: Items, m: Measure, by: 'vendor' | 'area', n: number, where: Filter): string[] {
   const g = groups(items, by)
-  return shareBy(items, m as ShareId, g, where.length ? select(items, where) : undefined)
+  return shareBy(items, m === 'items' ? 'problem' : (m as ShareId), g, where.length ? select(items, where) : undefined)
     .filter((x) => x.name)
-    .sort((a, b) => b.hit - a.hit)
+    .sort((a, b) => (m === 'items' ? b.items - a.items : b.hit - a.hit))
     .slice(0, n)
     .map((x) => x.name)
 }

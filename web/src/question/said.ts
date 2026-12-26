@@ -4,7 +4,7 @@
 import type { Measure } from '../engine/query.ts'
 import type { Name } from './names.ts'
 import { findNumbers, type Amounts } from './names.ts'
-import { DEFINE, FLAGS, GROUPS, MEASURES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
+import { DEFINE, FLAGS, GROUPS, MEASURES, PHRASES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
 
 export interface Said {
   measures: { m: Measure; at: number; /** "not reworked" */ not?: boolean }[]
@@ -26,7 +26,7 @@ export interface Said {
 }
 
 /** Topics that ask for something outside the data; everything else is about the app. */
-const BEYOND = new Set(['inject', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
+const BEYOND = new Set(['inject', 'benchmark', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
 /** Only looked at when nothing else explains the clause. */
 const WEAK = new Set(['app', 'hello', 'thanks', 'built'])
 const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|stimmt|zahlen|kommt|kommen) /
@@ -53,6 +53,7 @@ export function read(clause: string, names: Name[]): Said {
     for (const [name, re] of list) take(re, () => void (BEYOND.has(name) ? out.beyond : out.topics).push(name))
   }
   topic(TOPICS.filter(([t]) => t === 'inject'))
+  for (const [m, re] of PHRASES) take(re, (at) => void out.measures.push({ m, at }))
   // "The same person ordered and received" is one of the four duties rules.
   if (SELF.test(text)) {
     for (const [m, re] of RULE_WORDS) {
@@ -66,7 +67,12 @@ export function read(clause: string, names: Name[]): Said {
   for (const [what, re] of WRITE) if (take(re, () => void (out.write ??= what))) take(WRITE_VERB, () => {})
   // What lies beyond the data is noted, but the words stay: "the rework rate next year".
   for (const [name, re] of TOPICS) if (BEYOND.has(name) && name !== 'inject') take(re, () => void out.beyond.push(name), true)
+  // "A message to my colleagues" asks for a text, not for single people.
+  if (out.write) out.beyond = out.beyond.filter((x) => x !== 'people')
   const group = ([g, re]: (typeof GROUPS)[number]) => void take(re, (at) => void out.groups.push({ g, at }))
+  // "Which pair of problems" is neither a pair of duties nor a list of the four problems.
+  const [together] = FLAGS.filter(([name]) => name === 'pairs')
+  if (!/ (?:sod|dut(?:y|ies)|segregation|separation|funktionstrennung|vier augen|four eyes|rules?|regeln?) /.test(clause)) take(together[1], (at) => void out.flags.set('pairs', at))
   // "The four problems" is a group; the word "problems" alone is a measure.
   GROUPS.filter(([g]) => g === 'check' || g === 'rule').forEach(group)
   for (const [m, re] of MEASURES) {
@@ -79,6 +85,8 @@ export function read(clause: string, names: Name[]): Said {
   }
   // "Should we fix rework or early invoices first?" has the measures in the middle.
   if (/ (?:should|shall) (?:we|i|you|they) .* first /.test(clause)) out.flags.set('first', 0)
+  // "If you could only fix one thing"
+  if (/ (?:only|just) (?:\S+ )?(?:fix|change|do|solve|pick|choose|tackle|have) (?:only |just )?one | nur (?:eine|ein|eins|einen) (?:einzige\w* )?(?:sache|ding|problem|massnahme|punkt|baustelle|hebel) /.test(clause) && !out.names.length) out.flags.set('first', 0)
   // "How many vendors make up 80 percent" needs its vendors and its number to be read as well.
   const [half] = FLAGS.filter(([name]) => name === 'half')
   take(half[1], (at) => void out.flags.set('half', at), true)

@@ -103,7 +103,18 @@ export function itemsPhrase(where: Filter, lang: Lang, o: { dative?: boolean; no
   // Names first, then time, then what happened, whatever the order of the filter.
   const rank = (c: Condition) => ('by' in c ? (c.by === 'vendor' ? 1 : 0) : 'ordered' in c ? 2 : 3)
   for (const c of [...where].sort((a, b) => rank(a) - rank(b))) part(c, lang, !!o.dative, p)
-  return [...p.before, o.noun ?? (lang === 'de' ? 'Positionen' : 'items'), ...p.after].join(' ')
+  return [...p.before, o.noun ?? (lang === 'de' ? 'Positionen' : 'items'), ...joined(p.after, lang)].join(' ')
+}
+/** "with a price change", "with a quantity change" become "with a price change and a quantity change". */
+function joined(after: string[], lang: Lang): string[] {
+  const out: string[] = []
+  for (const x of after) {
+    const last = out[out.length - 1]
+    const word = /^(?:with|without|mit|ohne) /.exec(x)?.[0]
+    if (word && last?.startsWith(word)) out[out.length - 1] = `${last} ${lang === 'de' ? 'und' : 'and'} ${x.slice(word.length)}`
+    else out.push(x)
+  }
+  return out
 }
 
 /** What the filter is about, as a name: "Packaging", "vendorID_0550", or the whole company. */

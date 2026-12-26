@@ -107,7 +107,8 @@ export interface Groups {
   of: ArrayLike<number>
 }
 
-export type GroupId = DimensionId | 'month' | 'wait' | 'weekday' | 'path'
+/** `weekday` = the day of the order, `payday` = the day of the payment. */
+export type GroupId = DimensionId | 'month' | 'wait' | 'weekday' | 'payday' | 'path'
 
 /** Waiting time from order to goods, in days: where one bar ends and the next begins. */
 export const WAIT_EDGES = [0, 7, 14, 21, 28, 42, 56, 70, 91, Infinity]
@@ -145,12 +146,12 @@ export function groups(items: Items, by: GroupId): Groups {
       return { names: Array.from({ length: high - low + 1 }, (_, k) => monthName(low + k)), of: raw }
     })
   }
-  if (by === 'weekday') {
-    return remember(items, 'weekdays', () => {
-      const paid = times(items).paid
+  if (by === 'weekday' || by === 'payday') {
+    return remember(items, by, () => {
+      const at = by === 'payday' ? times(items).paid : times(items).po
       const start = new Date(items.epoch).getUTCDay()
       const of = new Int8Array(items.n)
-      for (let i = 0; i < items.n; i++) of[i] = paid[i] === NEVER ? -1 : (Math.floor(paid[i] / DAY) + start + 6) % 7
+      for (let i = 0; i < items.n; i++) of[i] = at[i] === NEVER ? -1 : (Math.floor(at[i] / DAY) + start + 6) % 7
       return { names: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], of }
     })
   }

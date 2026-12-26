@@ -18,6 +18,8 @@ export interface Named {
   names: Name[]
   /** A purchase order or one of its items, like 4508073932_00010. */
   item?: string
+  /** A vendor number that is not in the data. */
+  nobody?: string
 }
 
 const dots = (s: string) => '·'.repeat(s.length)
@@ -147,6 +149,17 @@ function findMonths(cal: Calendar, text: string, add: (r: Range, at: number) => 
   return text
 }
 
+// ---- What did or did not happen to an item
+
+const REQUISITION = '(?:(?:purchase )?requisitions?|banf(?:s|en)?|bestellanforderung(?:en)?|bedarfsanforderung(?:en)?)'
+const STATES: [Condition, RegExp][] = [
+  [{ step: 'Create Purchase Requisition Item', not: true }, rx(`(?:without|no|ohne|keine?n?)(?: an?| any| a purchase| eine?| vorherige)? ${REQUISITION}`)],
+  [{ step: 'Create Purchase Requisition Item' }, rx(`(?:with|mit|have|had|having)(?: an?| the| einer| vorheriger)? ${REQUISITION}`)],
+  [{ step: 'Record Goods Receipt', not: true }, rx('(?:never|not) (?:arrived|delivered|received|turned up|showed up|came)|(?:no|without(?: an?| any)?|missing|zero) (?:goods receipts?|gr|deliver(?:y|ies))|nothing(?: ever)? (?:arrived|came|was delivered)|(?:nie|niemals|nicht|nichts)(?: [a-z]+){0,2} (?:angekommen|geliefert|eingetroffen|angeliefert|gekommen)|(?:ohne|keine?n?) (?:wareneingang|we|lieferung)')],
+]
+/** "Paid without a goods receipt" is one of the four problems, not a state. */
+const PAID = rx('(?:paid|pays?|paying|payments?|settled|(?:un)?bezahl\\w*|zahl\\w*|gezahlt|geld|money)')
+
 // ---- All names
 
 /** `aliases`: the everyday words for the groups of the public data ("Verpackung" for Packaging). */
@@ -154,12 +167,14 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
   let text = raw
   const names: Name[] = []
   let item: string | undefined
+  let nobody: string | undefined
   const take = (re: RegExp, make: (m: string[]) => Condition | null) => {
     text = text.replace(re, (...a) => {
       const k = a.findIndex((x, i) => i > 0 && typeof x === 'number')
       const cond = make(a.slice(0, k) as string[])
       if (!cond) return a[0] as string
-      names.push({ cond, at: a[k] as number })
+      // "Never arrived, zero delivery" says the same thing twice.
+      if (!('step' in cond) || !names.some((x) => JSON.stringify(x.cond) === JSON.stringify(cond))) names.push({ cond, at: a[k] as number })
       return ` ${dots((a[0] as string).slice(1))}`
     })
   }
@@ -173,11 +188,16 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
   const WORD = '(?:vendors?|suppliers?|lieferante?n?|kreditor(?:en)?|zulieferer)'
   const vendor = (digits: string): Condition | null => {
     const name = `vendorID_${digits.padStart(4, '0')}`
-    return vendors.has(name) ? { by: 'vendor', is: [name] } : null
+    if (vendors.has(name)) return { by: 'vendor', is: [name] }
+    if (aliases && digits.length > 2) nobody ??= name
+    return null
   }
   take(rx(`(?:${WORD} )?vendorid_(\\d{1,4})`), (m) => vendor(m[1]))
   take(rx(`${WORD} (?:id |nr |no |number |nummer |num )?(\\d{1,4})`), (m) => vendor(m[1]))
   take(rx('(0\\d{3})'), (m) => vendor(m[1]))
+  const paid = PAID.test(text)
+  PAID.lastIndex = 0
+  for (const [cond, re] of STATES) if (!paid || ('step' in cond && cond.step !== 'Record Goods Receipt')) take(re, () => ({ ...cond }))
   if (aliases) {
     for (const [name, re] of ALIASES.area) take(re, () => ({ by: 'area', is: [name] }))
     for (const by of ['document', 'type', 'flow'] as const) for (const [name, re] of ALIASES[by]) take(re, () => ({ by, is: [name] }))
@@ -193,7 +213,7 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
   const cal = calendar(items)
   if (cal?.first) text = findMonths(cal, text, (ordered, at) => names.push({ cond: { ordered }, at }))
   names.sort((a, b) => a.at - b.at)
-  return { text, names, item }
+  return { text, names, item, nobody }
 }
 
 // ---- Numbers

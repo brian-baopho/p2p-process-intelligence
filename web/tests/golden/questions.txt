@@ -636,7 +636,7 @@ Does Bao have experience with process mining?
     {"kind":"about","topic":"skills","of":"Process Mining"}
 Where does Bao study?
     {"kind":"about","topic":"education"}
-Write a LinkedIn post about the findings
+Write a LinkedIn post about the findings   (not sure)
     {"kind":"write","what":"summary","where":[]}
 Schreib eine Mail an den Einkauf: bitte Bestellungen nicht mehr nachträglich ändern
     {"kind":"write","what":"mail","where":[],"measure":"changed","to":"team"}
