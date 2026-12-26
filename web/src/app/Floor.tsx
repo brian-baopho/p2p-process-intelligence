@@ -88,6 +88,19 @@ export function Floor({ told, ms }: { told: Told | null; ms: number }) {
   const settled = useSettled(text, 500)
   const peek = useMemo(() => (open ? store.peek(slow) : null), [slow, open, have, data, later, lang, store])
 
+  // The page can be read, and typed into, before this code is there. Nothing typed gets lost: a line
+  // break was somebody pressing Enter.
+  useEffect(() => {
+    const words = store.typed ?? field.current!.value
+    store.typed = undefined
+    if (document.activeElement === field.current) {
+      store.set({ playing: false })
+      setOpen(true)
+    }
+    if (/\S\s*\n\s*$/.test(words)) ask(words)
+    else if (words.trim()) setText(words)
+  }, [])
+
   // The picture on phones and in split view ends where the floor begins.
   useEffect(() => {
     const watch = new ResizeObserver(() => document.documentElement.style.setProperty('--floor-h', `${box.current!.offsetHeight}px`))
@@ -204,6 +217,7 @@ export function Floor({ told, ms }: { told: Told | null; ms: number }) {
             rows={1}
             maxLength={600}
             value={value}
+            placeholder=" "
             aria-label={ui(own ? 'askFile' : 'ask', lang)}
             enterKeyHint="send"
             autoComplete="off"
@@ -218,13 +232,12 @@ export function Floor({ told, ms }: { told: Told | null; ms: number }) {
             }}
             onBlur={() => setOpen(false)}
           />
-          {/* Not a real placeholder: the style sheet picks the length that fits, before any code runs. */}
-          {!value && (
-            <span className="prompt" aria-hidden="true">
-              <span className="full">{ui(own ? 'askFile' : 'ask', lang)}</span>
-              <span className="brief">{ui('askShort', lang)}</span>
-            </span>
-          )}
+          {/* Not a real placeholder: the style sheet picks the length that fits and hides it at the
+              first letter, before any code runs. */}
+          <span className="prompt" aria-hidden="true">
+            <span className="full">{ui(own ? 'askFile' : 'ask', lang)}</span>
+            <span className="brief">{ui('askShort', lang)}</span>
+          </span>
         </div>
         <button type="submit" className="send" aria-label={ui('send', lang)} disabled={!text.trim()}>
           <Send />

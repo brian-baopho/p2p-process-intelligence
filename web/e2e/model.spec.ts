@@ -121,6 +121,16 @@ test('nobody has to wait for a slow model', async ({ page }) => {
   await expect(page.locator('.busy')).toHaveCount(0)
 })
 
+test('another language while the model reads: it reads again', async ({ page }) => {
+  const list = sent(page)
+  await open(page, '/')
+  await ask(page, 'Has the zoo patience with me today?')
+  await agree(page)
+  await page.getByRole('button', { name: 'DE, Deutsch' }).click()
+  await expect.poll(() => list.length).toBe(2)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
+})
+
 test('the switch in the privacy sheet turns the model off', async ({ page }) => {
   const list = sent(page)
   await open(page, '/#author')

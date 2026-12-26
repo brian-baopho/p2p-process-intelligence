@@ -17,6 +17,25 @@ test.describe('with motion', () => {
       expect(await page.locator('h1').evaluate((h) => 'mine' in h)).toBe(true)
     })
 
+  // On a slow line the page stands long before its code: words typed meanwhile must not get lost.
+  for (const [how, address] of [['takes over', '/'], ['replaces', '/#where']])
+    test(`a question typed before the code arrived is answered (React ${how} the page)`, async ({ page }) => {
+      let go = () => {}
+      const wait = new Promise<void>((done) => (go = done))
+      await page.route(/assets\/index-.*\.js/, async (route) => {
+        await wait
+        await route.continue()
+      })
+      await page.goto(address, { waitUntil: 'commit' })
+      await field(page).pressSequentially('What should we fix first?')
+      await expect(page.locator('.prompt')).toBeHidden()
+      await field(page).press('Enter')
+      go()
+      await expect(page.locator('.asked')).toHaveText('What should we fix first?')
+      await expect(headline(page)).toContainText(/\d/)
+      await expect(field(page)).toHaveValue('')
+    })
+
   test('it goes on by itself, and a key stops it', async ({ page }) => {
     test.slow()
     await page.goto('/')

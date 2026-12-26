@@ -18,7 +18,7 @@ const INKS: Record<Theme, { calm: Rgb; checks: [Rgb, Rgb, Rgb, Rgb]; strong: Rgb
     faint: [222, 226, 232],
     mark: [18, 20, 26],
     back: [0, 122, 51],
-    pale: [245, 160, 204],
+    pale: [242, 145, 195],
     paper: [255, 255, 255],
   },
   dark: {

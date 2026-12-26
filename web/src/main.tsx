@@ -40,4 +40,7 @@ const app = (
 )
 // The build puts the first screen into the page. If that is the one to show, React keeps it.
 if (root.firstElementChild && html.lang === lang && first && !calm) hydrateRoot(root, app)
-else createRoot(root).render(app)
+else {
+  store.typed = (document.getElementById('ask') as HTMLTextAreaElement | null)?.value
+  createRoot(root).render(app)
+}

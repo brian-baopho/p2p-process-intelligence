@@ -31,7 +31,7 @@
   --ink-2: #0098de;
   --ink-3: #12141a;
   --ink-back: #007a33;
-  --ink-pale: #f5a0cc;
+  --ink-pale: #f291c3;
   /* Not quite opaque: Chrome cuts what an opaque layer hides off the wrong end of a WebGL canvas. */
   --floor: #12141afe;
   --floor-ink: #f4f6fa;
@@ -994,6 +994,9 @@ thead th {
   color: var(--field-soft);
   white-space: nowrap;
   pointer-events: none;
+}
+.ask textarea:not(:placeholder-shown) + .prompt {
+  display: none;
 }
 .ask textarea {
   display: block;

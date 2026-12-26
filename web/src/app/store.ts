@@ -134,6 +134,8 @@ export class Store {
   private waking?: Promise<Later>
   /** A question asked before the app could answer. */
   private early?: () => void
+  /** What was typed into a page that React replaces instead of taking it over. */
+  typed?: string
 
   constructor(first: Pick<State, 'lang'> & Partial<State>) {
     this.state = { theme: 'light', data: null, have: new Set(), later: null, show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
@@ -491,7 +493,7 @@ export class Store {
 
   /** The choice wins over an old ?lang= in the address, so that goes. */
   setLang(lang: Lang) {
-    const { show } = this.state
+    const { show, thought } = this.state
     // What the model wrote is in the other language; the counted answer is there in both.
     this.thinking?.abort()
     this.set({ lang, show: show.kind === 'asked' ? { ...show, lang, plan: { ...show.plan, ...(show.by ? { reading: undefined } : {}) } } : show, thought: null, pending: null })
@@ -501,6 +503,8 @@ export class Store {
     history.replaceState(history.state, '', url)
     const page = this.page()
     if (page) Object.assign(page, { show: this.state.show, thought: null })
+    // It had not finished reading, so it reads again.
+    if (thought?.now === 'reading') this.askModel()
   }
 
   setTheme(theme: Theme) {
