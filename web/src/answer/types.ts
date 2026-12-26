@@ -65,12 +65,15 @@ export interface Answer {
 }
 
 export type RankBy = GroupId | 'check' | 'rule' | 'step'
+/** What a yes-or-no question claims. */
+export type Claim = 'more' | 'less'
 
 /** A question, taken apart. One question can need several steps. */
 export type Step =
-  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean }
-  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average' }
-  | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat }
+  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean }
+  | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
+  | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
   | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
   | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end' }
   | { kind: 'time'; where: Filter; span?: SpanId }
@@ -82,9 +85,9 @@ export type Step =
   | { kind: 'paths'; where: Filter }
   | { kind: 'item'; name: string }
   | { kind: 'define'; term: string }
-  | { kind: 'about'; topic: string }
-  | { kind: 'missing'; topic: string; where?: Filter }
-  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number }
+  | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
+  | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure }
+  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** An email to colleagues instead of a vendor. */ to?: 'team' }
 
 export interface Plan {
   steps: Step[]

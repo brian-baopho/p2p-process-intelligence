@@ -1,6 +1,7 @@
 // Filters. A filter is a list of conditions that must all hold; the result is one byte per item.
 
-import { ANY_CHECK, BIT, NEVER, PAID, RULE_SHIFT, type Check, type DimensionId, type Items } from '../data/items.ts'
+import { ANY_CHECK, BIT, PAID, RULE_SHIFT, type Check, type DimensionId, type Items } from '../data/items.ts'
+import { days, times, type SpanId } from './spans.ts'
 
 export type Condition =
   /** The item's vendor, spend area, item type ... is one of these names (or none of them). */
@@ -15,18 +16,10 @@ export type Condition =
   | { step: string; not?: boolean }
   /** Ordered from this month to that month, as 'YYYY-MM', both included. */
   | { ordered: [string, string] }
-  /** Whole days from order to goods, lower bound included, upper bound not. */
-  | { wait: [number, number] }
+  /** So many days between two dates, lower bound included, upper bound not. */
+  | { took: SpanId; days: [number, number] }
 
 export type Filter = Condition[]
-
-export const DAY = 1440
-
-/** Three flows need a goods receipt before payment: everything but framework orders and consignment. */
-export const flowNeeds = (flow: string) => ({
-  goods: flow.startsWith('3-way'),
-  invoice: flow !== 'Consignment',
-})
 
 export function monthIndex(items: Items, minutes: number): number {
   const d = new Date(items.epoch + minutes * 60_000)
@@ -58,7 +51,7 @@ export function pathsWith(items: Items, activity: string): Uint8Array {
 export function needs(filter: Filter): Set<'times' | 'paths'> {
   const out = new Set<'times' | 'paths'>()
   for (const c of filter) {
-    if ('ordered' in c || 'wait' in c) out.add('times')
+    if ('ordered' in c || 'took' in c) out.add('times')
     if ('step' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
   }
   return out
@@ -101,19 +94,10 @@ export function select(items: Items, filter: Filter, from?: Uint8Array): Uint8Ar
         if (m < a || m > b) out[i] = 0
       }
     } else {
-      const { po, goods } = times(items)
-      const [a, b] = c.wait
-      for (let i = 0; i < n; i++) {
-        if (!out[i]) continue
-        const d = goods[i] === NEVER ? -1 : (goods[i] - po[i]) / DAY
-        if (d < a || d >= b) out[i] = 0
-      }
+      const d = days(items, c.took)
+      const [a, b] = c.days
+      for (let i = 0; i < n; i++) if (!(d[i] >= a && d[i] < b)) out[i] = 0
     }
   }
   return out
-}
-
-export function times(items: Items) {
-  if (!items.times) throw new Error('Times are not loaded')
-  return items.times
 }

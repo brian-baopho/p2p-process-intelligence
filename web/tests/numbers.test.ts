@@ -158,7 +158,7 @@ describe('what if', () => {
 
 test('one item can be followed step by step', () => {
   const { steps, paths, times } = items
-  const i = items.bits.findIndex((b) => b & 2)
+  const i = items.bits.findIndex((b) => (b & 2) > 0)
   expect(itemName(items, i)).toMatch(/^\d{10}_\d{5}$/)
   const n = steps!.from[i + 1] - steps!.from[i]
   expect(n).toBe(paths!.from[paths!.of[i] + 1] - paths!.from[paths!.of[i]])

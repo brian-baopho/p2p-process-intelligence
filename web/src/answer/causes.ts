@@ -7,12 +7,12 @@ import { groups, openMonths, property, rate, share, WAIT_EDGES, type ShareId } f
 import { isSpan, run, type Measure } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
 import { whatIf, type Fix } from '../engine/whatif.ts'
-import { concentration, drivers, legs, outliers, type Drivers } from '../engine/why.ts'
+import { concentration, drivers, LEGS, legs, outliers, type Drivers } from '../engine/why.ts'
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
 import { half, splitVerb, waitName } from './counts.ts'
-import { barsPicture, fieldPicture, isCheck, isVendor, linePicture, maskOf, paint, shown, type Row } from './kit.ts'
-import { askAbout, askAverage, askFix, askMail, asks, askWhy } from './questions.ts'
+import { barsPicture, dative, fieldPicture, isCheck, isVendor, linePicture, maskOf, paint, shown, tagen, type Row } from './kit.ts'
+import { askAbout, askAverage, askFix, askMail, asks, askSlow, askWhy } from './questions.ts'
 import { inScope, scopeName } from './phrases.ts'
 import { legWhere, time } from './times.ts'
 import type { Ctx, Step } from './types.ts'
@@ -142,7 +142,7 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
   const de = lang === 'de'
   const p = waitPattern(c, id)
   if (!p) return null
-  const span = (k: number): Filter => [{ wait: [WAIT_EDGES[k], WAIT_EDGES[k + 1]] }]
+  const span = (k: number): Filter => [{ took: 'order_goods', days: [WAIT_EDGES[k], WAIT_EDGES[k + 1]] }]
   const val = (x: (typeof p.rows)[number]) => shown(c, id, 'share', span(x.key), rate(x))
   const g = groups(items, 'wait')
   const { hit } = property(items, id)
@@ -339,6 +339,64 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   }
 }
 
+/** "... and why?" after a comparison: what makes the difference between the two sides. */
+export function gap(c: Ctx, s: Extract<Step, { kind: 'gap' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { high, low } = s
+  const a = scopeName(high, lang)
+  const b = scopeName(low, lang)
+  const body: Rich[] = []
+  if (isSpan(s.measure)) {
+    const at = LEGS.map((id) => ({ id, a: run(items, { measure: id, stat: 'median', where: high }), b: run(items, { measure: id, stat: 'median', where: low }) }))
+    const most = at.reduce((x, y) => (y.a - y.b > x.a - x.b ? y : x))
+    const pair = (x: (typeof at)[number]) => r`${shown(c, x.id, 'median', high, x.a)} ${de ? 'statt' : 'instead of'} ${de ? dative(shown(c, x.id, 'median', low, x.b)) : shown(c, x.id, 'median', low, x.b)}`
+    return {
+      headline: de ? r`Der Unterschied entsteht vor allem ${legWhere(most.id, 'de')}: ${pair(most)}.` : r`Most of the difference arises ${legWhere(most.id, 'en')}: ${pair(most)}.`,
+      body: at.filter((x) => x !== most).map((x): Rich => (de ? r`${cap(legWhere(x.id, 'de'))}: ${pair(x)}.` : r`${cap(legWhere(x.id, 'en'))}: ${pair(x)}.`)),
+      guess: [de ? 'Ob die Zeit so vereinbart war, steht nicht in den Daten.' : 'Whether this time was agreed is not in the data.'],
+      next: [askSlow(high, lang)],
+    }
+  }
+  let m = (s.measure === 'items' ? 'problem' : s.measure) as ShareId
+  let headline: Rich | undefined
+  if (m === 'problem') {
+    const at = items.checks.map((k) => ({ k, a: rate(share(items, k, select(items, high))), b: rate(share(items, k, select(items, low))) }))
+    const most = at.reduce((x, y) => (y.a - y.b > x.a - x.b ? y : x))
+    const other = at.filter((x) => x.b - x.a > 0.2 * (most.a - most.b)).sort((x, y) => y.b - y.a - (x.b - x.a))[0]
+    m = most.k
+    const both = (k: Check, x: Filter, y: Filter) => r`${shown(c, k, 'share', x)} ${de ? 'gegenüber' : 'against'} ${shown(c, k, 'share', y)}`
+    const topic = say(measureWords(m).topic, lang)
+    headline = de ? r`Den Unterschied macht ${topic}: ${both(most.k, high, low)}.` : r`The difference is ${topic}: ${both(most.k, high, low)}.`
+    if (other) body.push(de ? r`Umgekehrt ist es bei einem anderen Problem, ${say(measureWords(other.k).topic, lang)}: ${a} ${shown(c, other.k, 'share', high)}, ${b} ${shown(c, other.k, 'share', low)}.` : r`It is the other way round for ${say(measureWords(other.k).topic, lang)}: ${a} ${shown(c, other.k, 'share', high)}, ${b} ${shown(c, other.k, 'share', low)}.`)
+  }
+  const goal = rate(share(items, m, select(items, low)))
+  const d = drivers(items, m, 'vendor', high, goal)
+  if (d && d.explains && d.few.length < 12) {
+    const shownNames = d.few.slice(0, 4).map((x) => x.name)
+    const names = d.few.length > 4 ? shownNames.join(', ') : f.list(shownNames)
+    const rest = d.few.length > 4 ? (de ? ` und ${f.word(d.few.length - 4)} weitere` : ` and ${f.word(d.few.length - 4)} more`) : ''
+    const without = shown(c, m, 'share', [...high, { by: 'vendor', is: d.few.map((x) => x.name), not: true }], d.without)
+    const text = de
+      ? r`Ohne ${d.few.length === 1 ? 'einen einzigen Lieferanten' : `${f.word(d.few.length)} Lieferanten`} (${names}${rest}) wäre der Unterschied weg: Dann läge ${a} bei ${without}.`
+      : r`Without ${d.few.length === 1 ? 'a single vendor' : `${f.word(d.few.length)} vendors`} (${names}${rest}) the difference would be gone: ${a} would be at ${without}.`
+    if (headline) body.unshift(text)
+    else headline = text
+  }
+  if (m === 'changed' && items.times) {
+    const x = waitIn(c, high)
+    const y = waitIn(c, low)
+    if (x > 1.25 * y)
+      body.push(
+        de
+          ? r`Die Ware braucht dort auch länger: im Median ${shown(c, 'order_goods', 'median', high, x)} statt ${dative(shown(c, 'order_goods', 'median', low, y))}. Je länger eine Bestellung offen ist, desto öfter wird sie geändert.`
+          : r`The goods also take longer there: ${shown(c, 'order_goods', 'median', high, x)} instead of ${shown(c, 'order_goods', 'median', low, y)} (median). The longer an order is open, the more often it is changed.`,
+      )
+  }
+  headline ??= de ? r`Es liegt nicht an einzelnen Lieferanten: In ${a} ist das Problem breit verteilt.` : r`It is not down to a few vendors: in ${a} the problem is spread widely.`
+  return { headline, body, guess: guessFor(m, c), picture: fieldPicture(c, m, high), next: [askWhy(m, high, lang), askFix(m, high, lang)] }
+}
+
 const wouldBe = (_: Drivers, lang: 'de') => (lang === 'de' ? 'wären es nur' : '')
 
 /** "Trading & End Products stands out most (32.7%), because of six vendors." */
@@ -436,7 +494,7 @@ function slow(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
     return {
       ...base,
       headline: de
-        ? r`Die meiste Zeit vergeht ${legWhere(long.id, 'de')}: ${shown(c, long.id, 'median')} von insgesamt ${shown(c, 'order_paid', 'median')} (Median).`
+        ? r`Die meiste Zeit vergeht ${legWhere(long.id, 'de')}: ${shown(c, long.id, 'median')} von insgesamt ${dative(shown(c, 'order_paid', 'median'))} (Median).`
         : r`Most of the time passes ${legWhere(long.id, 'en')}: ${shown(c, long.id, 'median')} out of ${shown(c, 'order_paid', 'median')} in total (median).`,
     }
   }
@@ -453,7 +511,7 @@ function slow(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
         ? r`Insgesamt dauert es ${inScope(where, lang)} im Median ${shown(c, 'order_paid', 'median', where)} von der Bestellung bis zur Zahlung, sonst ${f.days(total.outside)}.`
         : r`In total it takes ${shown(c, 'order_paid', 'median', where)} from order to payment ${inScope(where, lang)}, ${f.days(total.outside)} elsewhere (median).`,
       ...(second.inside > second.outside * 1.15
-        ? [de ? r`Auch länger ist die Zeit ${legWhere(second.id, 'de')}: ${f.days(second.inside)} statt ${f.days(second.outside)}.` : r`Also longer is the time ${legWhere(second.id, 'en')}: ${f.days(second.inside)} instead of ${f.days(second.outside)}.`]
+        ? [de ? r`Auch länger ist die Zeit ${legWhere(second.id, 'de')}: ${f.days(second.inside)} statt ${tagen(f.days(second.outside))}.` : r`Also longer is the time ${legWhere(second.id, 'en')}: ${f.days(second.inside)} instead of ${f.days(second.outside)}.`]
         : [de ? r`Die anderen Etappen sind nicht länger als sonst.` : r`The other legs are no longer than elsewhere.`]),
     ],
     guess: late

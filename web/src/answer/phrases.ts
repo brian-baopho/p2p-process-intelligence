@@ -4,7 +4,7 @@
 import type { DimensionId } from '../data/items.ts'
 import type { Condition, Filter } from '../engine/select.ts'
 import { format, type Lang } from '../text/format.ts'
-import { measureWords, RULES, say, stepWords, valueName, type Pair } from './words.ts'
+import { measureWords, RULES, say, SPAN_WORDS, stepWords, valueName, type Pair } from './words.ts'
 
 const TYPE_ITEMS: Record<string, Pair> = {
   Standard: ['standard', 'vom Typ Normal'],
@@ -47,11 +47,13 @@ export function whenPhrase([a, b]: [string, string], lang: Lang): string {
   return de ? `von ${f.month(a)} bis ${f.month(b)}` : `from ${f.month(a)} to ${f.month(b)}`
 }
 
-const waitPhrase = ([a, b]: [number, number], lang: Lang) => {
+/** "that waited 60 days or more for the goods" */
+function tookPhrase(c: Extract<Condition, { took: unknown }>, lang: Lang): string {
   const de = lang === 'de'
-  if (!Number.isFinite(b)) return de ? `mit ${a} Tagen Lieferzeit oder mehr` : `that waited ${a} days or more for the goods`
-  if (a === 0) return de ? `mit weniger als ${b} Tagen Lieferzeit` : `that waited less than ${b} days for the goods`
-  return de ? `mit ${a} bis ${b} Tagen Lieferzeit` : `that waited ${a} to ${b} days for the goods`
+  const [a, b] = c.days
+  const long = !Number.isFinite(b) ? (de ? `${a} Tage oder länger` : `${a} days or more`) : a === 0 ? (de ? `weniger als ${b} Tage` : `less than ${b} days`) : de ? `${a} bis ${b} Tage` : `${a} to ${b} days`
+  if (c.took === 'order_goods') return de ? `mit Lieferzeit: ${long}` : `that waited ${long} for the goods`
+  return de ? `mit Dauer ${say(SPAN_WORDS[c.took].from, lang)}: ${long}` : `that took ${long} ${say(SPAN_WORDS[c.took].from, lang)}`
 }
 
 const listOf = (by: DimensionId, names: string[], lang: Lang) => format[lang].list(names.map((n) => valueName(by, n, lang)))
@@ -92,7 +94,7 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
   else if ('ordered' in c) {
     if (de) out.before.push(`${whenPhrase(c.ordered, lang)} bestellte${dative ? 'n' : ''}`)
     else out.after.push(`ordered ${whenPhrase(c.ordered, lang)}`)
-  } else out.after.push(waitPhrase(c.wait, lang))
+  } else out.after.push(tookPhrase(c, lang))
 }
 
 /** The items of a filter as a noun phrase in the plural. German needs to know the case. */

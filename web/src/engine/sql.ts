@@ -58,8 +58,10 @@ function condition(c: Condition): string {
   if ('paid' in c) return `first_cleared_at is ${c.paid ? 'not ' : ''}null`
   if ('step' in c) return `${c.not ? 'not ' : ''}${withStep([c.step])}`
   if ('ordered' in c) return `po_created_at >= date '${c.ordered[0]}-01' and po_created_at < date '${nextMonth(c.ordered[1])}-01'`
-  const days = `date_diff('minute', po_created_at, first_goods_receipt_at) / 1440`
-  return Number.isFinite(c.wait[1]) ? `${days} >= ${c.wait[0]} and ${days} < ${c.wait[1]}` : `${days} >= ${c.wait[0]}`
+  const [a, b] = SPAN_TIMES[c.took].map((t) => TIME[t])
+  const days = `date_diff('minute', ${a}, ${b}) / 1440.0`
+  const [low, high] = c.days
+  return `${c.took === 'order_paid' ? 'is_completed and ' : ''}${days} >= ${low}${Number.isFinite(high) ? ` and ${days} < ${high}` : ''}`
 }
 
 /** Which rows count, and which rows could count. */
@@ -121,8 +123,10 @@ function daxCondition(c: Condition): string {
     const date = (ym: string) => `DATE(${+ym.slice(0, 4)}, ${+ym.slice(5, 7)}, 1)`
     return `${D('po_created_at')} >= ${date(c.ordered[0])} && ${D('po_created_at')} < ${date(nextMonth(c.ordered[1]))}`
   }
-  const days = `DATEDIFF(${D('po_created_at')}, ${D('first_goods_receipt_at')}, MINUTE) / 1440`
-  return Number.isFinite(c.wait[1]) ? `${days} >= ${c.wait[0]} && ${days} < ${c.wait[1]}` : `${days} >= ${c.wait[0]}`
+  const [a, b] = SPAN_TIMES[c.took].map((t) => D(TIME[t]))
+  const days = `DATEDIFF(${a}, ${b}, MINUTE) / 1440`
+  const [low, high] = c.days
+  return `${c.took === 'order_paid' ? `${D('is_completed')} = TRUE() && ` : ''}${days} >= ${low}${Number.isFinite(high) ? ` && ${days} < ${high}` : ''}`
 }
 
 function daxFlag(m: Measure): { hit: string; base?: string } {

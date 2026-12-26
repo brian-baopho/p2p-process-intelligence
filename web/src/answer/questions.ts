@@ -5,7 +5,7 @@ import type { Measure } from '../engine/query.ts'
 import type { Filter } from '../engine/select.ts'
 import type { Lang } from '../text/format.ts'
 import { inScope } from './phrases.ts'
-import { cap, GROUP, measureWords, say, type Pair } from './words.ts'
+import { cap, GROUP, say, theCases, type Pair } from './words.ts'
 
 type Lead = 'problem' | 'changed' | 'early' | 'duties' | 'prepaid'
 /** The check a measure belongs to, for questions about reasons and remedies. */
@@ -46,12 +46,10 @@ export const askAverage = (m: Measure, lang: Lang) => say(AVERAGE[leadOf(m)], la
 
 /** "Which vendors have the most reworked items?" */
 export const askMost = (m: Measure, by: 'vendor' | 'area', lang: Lang) => {
-  const w = measureWords(m)
-  return say([`Which ${GROUP[by].many[0]} have the most ${w.cases[0]}?`, `Welche ${GROUP[by].many[1]} haben die meisten ${w.cases[1]}?`], lang)
+  return say([`Which ${GROUP[by].many[0]} have the most ${theCases(m, 'en')}?`, `Welche ${GROUP[by].many[1]} haben die meisten ${theCases(m, 'de')}?`], lang)
 }
 export const askHalf = (m: Measure, by: 'vendor' | 'area', lang: Lang) => {
-  const w = measureWords(m)
-  return say([`How many ${GROUP[by].many[0]} make up half of the ${w.cases[0]}?`, `Wie viele ${GROUP[by].many[1]} machen die Hälfte der ${w.cases[1].replace(/^(\S+)e Positionen$/, '$1en Positionen')} aus?`], lang)
+  return say([`How many ${GROUP[by].many[0]} make up half of the ${theCases(m, 'en')}?`, `Auf wie viele ${GROUP[by].many[1]} entfällt die Hälfte der ${theCases(m, 'de')}?`], lang)
 }
 
 export const ASK = {

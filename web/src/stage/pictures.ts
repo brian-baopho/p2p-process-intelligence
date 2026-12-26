@@ -4,7 +4,7 @@
 import { ANY_CHECK, NEVER, RULE_SHIFT, type Items, type Sketch } from '../data/items.ts'
 import { hash, INK, makeFormation, type Formation } from '../crowd/formation.ts'
 import { kindOf, WALKS, type Line } from '../crowd/walk.ts'
-import { DAY } from '../engine/select.ts'
+import { DAY } from '../engine/spans.ts'
 
 export interface Rect {
   x: number

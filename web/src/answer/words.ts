@@ -245,30 +245,34 @@ const M: Record<string, MeasureWords> = {
     cases: ['items with a payment block', 'Positionen mit Zahlsperre'],
     topic: ['payment blocks', 'Zahlsperren'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
-    means: ['The invoice was blocked for payment and somebody had to lift the block. That is a check at work, so it does not count as rework.', 'Die Rechnung war zur Zahlung gesperrt und jemand musste die Sperre aufheben. Das ist eine Kontrolle, die funktioniert, und zählt deshalb nicht als Nacharbeit.'],
+    means: ['Not rework, but a check at work: the invoice was blocked for payment, and somebody had to look at it and lift the block.', 'Keine Nacharbeit, sondern eine Kontrolle, die funktioniert: Die Rechnung war zur Zahlung gesperrt, und jemand musste sie prüfen und die Sperre aufheben.'],
   },
 }
 
 /** The four pairs of duties. `did` follows the items, `name` stands alone. */
-export const RULES: { name: Pair; did: Pair; risk: Pair }[] = [
+export const RULES: { name: Pair; did: Pair; cases: Pair; risk: Pair }[] = [
   {
     name: ['Order and receive', 'Bestellen und Ware annehmen'],
     did: ['were ordered and received by the same person', 'wurden von derselben Person bestellt und angenommen'],
+    cases: ['items ordered and received by the same person', 'Positionen, die dieselbe Person bestellt und angenommen hat'],
     risk: ['One person could order goods and confirm a delivery that never came.', 'Eine Person könnte Ware bestellen und eine Lieferung bestätigen, die nie ankam.'],
   },
   {
     name: ['Order and approve', 'Bestellen und freigeben'],
     did: ['were ordered and approved by the same person', 'wurden von derselben Person bestellt und freigegeben'],
+    cases: ['items ordered and approved by the same person', 'Positionen, die dieselbe Person bestellt und freigegeben hat'],
     risk: ['One person could approve their own purchase.', 'Eine Person könnte den eigenen Einkauf freigeben.'],
   },
   {
     name: ['Book the invoice and lift its payment block', 'Rechnung buchen und Zahlsperre aufheben'],
     did: ['had their invoice booked and its payment block lifted by the same person', 'hatten eine Person, die die Rechnung buchte und ihre Zahlsperre aufhob'],
+    cases: ['items with the invoice booked and unblocked by the same person', 'Positionen, deren Rechnung dieselbe Person gebucht und freigegeben hat'],
     risk: ['One person could book an invoice and lift the block that stops it.', 'Eine Person könnte eine Rechnung buchen und die Sperre aufheben, die sie stoppt.'],
   },
   {
     name: ['Book the invoice and clear it', 'Rechnung buchen und ausgleichen'],
     did: ['had their invoice booked and cleared by the same person', 'hatten eine Person, die die Rechnung buchte und ausglich'],
+    cases: ['items with the invoice booked and cleared by the same person', 'Positionen, deren Rechnung dieselbe Person gebucht und ausgeglichen hat'],
     risk: ['One person could book an invoice and settle it without a second check.', 'Eine Person könnte eine Rechnung buchen und ohne zweite Prüfung ausgleichen.'],
   },
 ]
@@ -317,7 +321,7 @@ export function measureWords(m: Measure): MeasureWords {
   if (Object.hasOwn(M, m)) return M[m]
   if (m.startsWith('rule:')) {
     const rule = RULES[Number(m.slice(5)) - 1]
-    return { title: rule.name, did: rule.did, cases: ['items with this conflict', 'Positionen mit diesem Konflikt'], topic: rule.name, of: M.duties.of, means: rule.risk }
+    return { title: rule.name, did: rule.did, cases: rule.cases, topic: rule.name, of: M.duties.of, means: rule.risk }
   }
   if (m.startsWith('all:')) {
     const parts = m.slice(4).split('+').map((c) => M[c])
@@ -347,4 +351,8 @@ export function measureWords(m: Measure): MeasureWords {
   return { title: s.title, did: s.from, cases: M.items.cases, topic: s.from, of: M.items.of, means: s.means }
 }
 
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** "die meisten nachgearbeiteten Positionen": the cases after an article, which bends the adjective in German. */
+export const theCases = (m: Measure, lang: Lang) => say(measureWords(m).cases, lang).replace(/^(\S+e) Positionen$/, '$1n Positionen')
+
+/** Capital first letter for the start of a sentence; ids such as vendorID_0550 stay as they are. */
+export const cap = (s: string) => (s.startsWith('vendorID') ? s : s.charAt(0).toUpperCase() + s.slice(1))

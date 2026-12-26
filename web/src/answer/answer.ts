@@ -5,11 +5,12 @@ import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import { isSpan, partsFor, type Part } from '../engine/query.ts'
 import type { Condition, Filter } from '../engine/select.ts'
 import { format, type Lang } from '../text/format.ts'
-import { first, fix, why } from './causes.ts'
+import { first, fix, gap, why } from './causes.ts'
 import { compare, count, half, profile, rank, type Piece } from './counts.ts'
 import { about, define, item, missing, orders, paths } from './facts.ts'
 import { write } from './letters.ts'
 import { time, trend } from './times.ts'
+import { plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
 
 export interface Told {
@@ -17,6 +18,8 @@ export interface Told {
   /** Said when the question could be read in more than one way. */
   reading?: string
   parts: Answer[]
+  /** What came out on top in the last ranking, for questions like "and why there?". */
+  winner?: Piece['winner']
 }
 
 export const context = (items: Items, sketch: Sketch, facts: CompanyFacts | undefined, lang: Lang): Ctx => ({ items, sketch, facts, lang, f: format[lang] })
@@ -29,6 +32,8 @@ export function make(c: Ctx, s: Step): Piece {
       return rank(c, s)
     case 'compare':
       return compare(c, s)
+    case 'gap':
+      return gap(c, s)
     case 'half':
       return half(c, s)
     case 'trend':
@@ -75,9 +80,10 @@ export function tell(c: Ctx, question: string, plan: Plan): Told {
     if (step.kind === 'compare') step.sides = step.sides.map((x) => fill(x, winner))
     const piece = make(c, step)
     if (piece.winner) winner = piece.winner
-    parts.push(piece)
+    // Two halves of a question can lead to the same answer; it is told once.
+    if (!parts.some((x) => plain(x.headline) === plain(piece.headline))) parts.push(piece)
   }
-  return { question, reading: plan.reading, parts }
+  return { question, reading: plan.reading, parts, winner }
 }
 
 /** Which data files must have arrived before a plan can be answered. */

@@ -15,8 +15,10 @@ const WHERE: Filter[] = [
   [{ by: 'vendor', is: ['vendorID_0550'], not: true }],
   [{ ordered: ['2018-03', '2018-04'] }, { check: 'any' }],
   [{ by: 'document', is: ['Framework order'] }],
-  [{ wait: [7, 14] }],
-  [{ wait: [91, Infinity] }, { paid: true }],
+  [{ took: 'order_goods', days: [7, 14] }],
+  [{ took: 'order_goods', days: [91, Infinity] }, { paid: true }],
+  [{ took: 'order_paid', days: [120, Infinity] }],
+  [{ took: 'booked_paid', days: [0, 30] }],
   [{ step: 'Delete Purchase Order Item', not: true }, { check: 'any', not: true }],
   [{ rule: 2 }],
 ]

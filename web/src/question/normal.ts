@@ -1,0 +1,80 @@
+// Turns what people type into plain lower-case words: umlauts spelled out, punctuation reduced to
+// commas and full stops, and small typing errors corrected against the words the app knows.
+
+/** Slips in words too short for the general correction. */
+const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for' }
+
+export function normal(s: string): string {
+  const out = s
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .replace(/\be\.?g\.?(?=\s)|\bz\.\s?b\.|\bi\.e\./g, ' ')
+    .replace(/\bt\s?&\s?ep?\b/g, 'trading & end products')
+    .replace(/\be-?mail/g, 'email')
+    .replace(/\btop(?=\d)/g, 'top ')
+    .replace(/%|\bprozent\b|\bpct\b|\bper cent\b/g, ' percent ')
+    .replace(/€/g, ' euro ')
+    .replace(/\$/g, ' dollar ')
+    .replace(/['’`´]/g, '')
+    .replace(/vendor\s?id[_\s-]?(?=\d)/g, 'vendorid_')
+    .replace(/(\d)\.(\d)/g, '$1·$2')
+    .replace(/[?!.;:\n]+/g, ' . ')
+    .replace(/,|\s[–-]\s/g, ' , ')
+    .replace(/[^a-z0-9_&·,.]+/g, ' ')
+    .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
+    .trim()
+  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `
+}
+
+/** Edit distance; two swapped letters count a little less than one error. Stops above `most`. */
+export function distance(a: string, b: string, most: number): number {
+  if (Math.abs(a.length - b.length) > most) return most + 1
+  let before: number[] = []
+  let last = Array.from({ length: b.length + 1 }, (_, k) => k)
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i]
+    let low = i
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1] ? 0 : 1
+      let v = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + same)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, before[j - 2] + 0.9)
+      row.push(v)
+      if (v < low) low = v
+    }
+    if (low > most) return most + 1
+    before = last
+    last = row
+  }
+  return last[b.length]
+}
+
+/** Corrects words the app does not know, if exactly one known word is close enough. */
+export function spell(text: string, known: (w: string) => boolean, words: readonly string[]): string {
+  return text.replace(/ [a-z]{3,}(?= )/g, (match) => {
+    const w = match.slice(1)
+    if (known(w)) return match
+    const most = w.length < 9 ? 1 : 2
+    let best = ''
+    let low = most + 1
+    let tie = false
+    for (const x of words) {
+      if (x.length < 3 || Math.abs(x.length - w.length) > most) continue
+      // Typing errors rarely touch the first letter; for short words anything else would be guessing.
+      if (x[0] !== w[0] && !(w.length > 5 && x[1] === w[0])) continue
+      const d = distance(w, x, most)
+      if (d < low) {
+        low = d
+        best = x
+        tie = false
+      } else if (d === low && x !== best) tie = true
+    }
+    return best && (!tie || w.length > 6) ? ` ${best}` : match
+  })
+}

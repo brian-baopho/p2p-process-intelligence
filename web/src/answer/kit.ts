@@ -19,6 +19,10 @@ export function shown(c: Ctx, measure: Measure, stat: Stat, where: Filter = [], 
   return num(text, q)
 }
 
+/** German says "von 79 Tagen" and "nach 51 Tagen": some words ask for the dative. */
+export const tagen = (days: string) => days.replace(/Tage$/, 'Tagen')
+export const dative = (x: Num): Num => ({ ...x, text: tagen(x.text) })
+
 export const maskOf = (c: Ctx, where: Filter) => (where.length ? select(c.items, where) : undefined)
 
 /** How a rate compares with another one, in words that fit after "that is". */

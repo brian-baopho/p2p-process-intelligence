@@ -6,15 +6,15 @@ import type { Check } from '../data/items.ts'
 import { groups, property, rate, share, type ShareId } from '../engine/measure.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
-import { concentration, outliers } from '../engine/why.ts'
+import { concentration, drivers, outliers } from '../engine/why.ts'
 import { plain, r, type Rich } from '../text/rich.ts'
-import type { Piece } from './counts.ts'
+import { splitVerb, type Piece } from './counts.ts'
 import { kindsOf, levers, leverSummary, ordersIn, rulesOf, striking, waitPattern } from './causes.ts'
 import { fieldPicture, isCheck, isVendor, linePicture, maskOf, shown } from './kit.ts'
 import { inScope, scopeName } from './phrases.ts'
-import { askAbout, askFix, askMail, asks } from './questions.ts'
+import { askAbout, askFix, askMail, asks, askWhy } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
-import { cap, measureWords, RULES, say, stepWords } from './words.ts'
+import { cap, measureWords, RULES, say, stepWords, type Pair } from './words.ts'
 
 type Write = Extract<Step, { kind: 'write' }>
 
@@ -58,7 +58,54 @@ export function write(c: Ctx, s: Write): Piece {
 
 type Text = Omit<Piece, 'body' | 'next'> & { body?: Rich[]; next?: string[] }
 
+/** One problem in three or four sentences: how often, compared with what, where it sits, what is unknown. */
+function short(c: Ctx, where: Filter, m: Check): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const w = measureWords(m)
+  const did = say(w.did, lang)
+  const mask = maskOf(c, where)
+  const inside = share(items, m, mask)
+  const all = share(items, m)
+  const outside = { hit: all.hit - inside.hit, base: all.base - inside.base }
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const d = drivers(items, m, 'vendor', where)
+  const letter: Rich[] = [
+    de
+      ? r`2018 ${splitVerb(did)[0]}${scope} ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen ${splitVerb(did)[1]}. Das sind ${shown(c, m, 'share', where)}${where.length ? r`, sonst sind es ${f.pct(rate(outside))}` : ''}.`
+      : r`In 2018, ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did}. That is ${shown(c, m, 'share', where)}${where.length ? r`, against ${f.pct(rate(outside))} elsewhere` : ''}.`,
+  ]
+  if (where.length && d && d.explains && d.few.length <= 8) {
+    const names = f.list(d.few.map((x) => x.name))
+    const without = shown(c, m, 'share', [...where, { by: 'vendor', is: d.few.map((x) => x.name), not: true }], d.without)
+    letter.push(
+      de
+        ? r`Es liegt an ${d.few.length === 1 ? 'einem einzigen Lieferanten' : `${f.word(d.few.length)} Lieferanten`} (${names}): Ohne ${d.few.length === 1 ? 'ihn' : 'sie'} wären es ${without}.`
+        : r`It comes down to ${d.few.length === 1 ? 'a single vendor' : `${f.word(d.few.length)} vendors`} (${names}): without ${d.few.length === 1 ? 'it' : 'them'} it would be ${without}.`,
+    )
+  } else {
+    const half = concentration(items, m, 'vendor', 0.5, where)
+    letter.push(
+      de
+        ? r`Die Hälfte der Fälle kommt von ${f.int(half.count)} von ${f.int(half.of)} Lieferanten, allen voran ${half.groups[0].name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [half.groups[0].name] }], half.groups[0].hit)}).`
+        : r`Half of the cases come from ${f.int(half.count)} of ${f.int(half.of)} vendors, first of all ${half.groups[0].name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [half.groups[0].name] }], half.groups[0].hit)}).`,
+    )
+  }
+  letter.push([
+    de
+      ? 'Warum es so ist, steht nicht in den Daten; das müssen Gespräche mit den Beteiligten klären.'
+      : 'Why it happens is not in the data; that takes a talk with the people involved.',
+  ])
+  return {
+    headline: de ? ['Kurz gefasst, zum Weitergeben:'] : ['In short, to pass on:'],
+    letter,
+    picture: where.length ? fieldPicture(c, m, where) : linePicture(c, { only: m }),
+    next: [askWhy(m, where, lang), askFix(m, where, lang)],
+  }
+}
+
 function summary(c: Ctx, s: Write): Text {
+  if (s.measure && isCheck(s.measure)) return short(c, s.where, s.measure)
   const { items, lang, f } = c
   const de = lang === 'de'
   const { where } = s
@@ -71,14 +118,14 @@ function summary(c: Ctx, s: Write): Text {
         r`Einkauf 2018${where.length ? `, ${scopeName(where, lang)}` : ''}: die ${list1.length === 1 ? 'größte Schwachstelle' : `${f.word(list1.length)} größten Risiken`}`,
         r`Von ${shown(c, 'items', 'count', where)} Bestellpositionen${scope} hatten ${shown(c, 'problem', 'count', where)} mindestens ein Problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
-        ...(o ? [r`Empfehlung: ${leverSummary(c, fixes)} zuerst. Eine Person darf nicht mehr zwei unvereinbare Schritte buchen, und mit wenigen auffälligen Lieferanten werden Menge, Preis und Bestellweg geklärt. Damit kämen rechnerisch ${f.int(o.back)} Positionen wieder in Ordnung.`] : []),
+        ...(o ? [r`Empfehlung: ${leverSummary(c, fixes)} zuerst. Niemand bucht mehr zwei Schritte, die in verschiedene Hände gehören, und mit den wenigen auffälligen Lieferanten werden Menge, Preis und Bestellweg geklärt. Damit kämen rechnerisch ${f.int(o.back)} Positionen wieder in Ordnung.`] : []),
         r`Nicht in den Daten: Beträge in Euro und die Gründe hinter den Änderungen. Ein Betrag für die mögliche Ersparnis wäre deshalb geraten.`,
       ]
     : [
         r`Purchasing in 2018${where.length ? `, ${scopeName(where, lang)}` : ''}: the ${list1.length === 1 ? 'main risk' : `${f.word(list1.length)} biggest risks`}`,
         r`Of ${shown(c, 'items', 'count', where)} order items${scope}, ${shown(c, 'problem', 'count', where)} had at least one problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
-        ...(o ? [r`Recommendation: start with ${leverSummary(c, fixes)}. One person may no longer book two steps that do not belong together, and quantity, price and ordering are settled with the few vendors that stand out. By count, that would put ${f.int(o.back)} items right.`] : []),
+        ...(o ? [r`Recommendation: start with ${leverSummary(c, fixes)}. Nobody books two steps that belong in different hands any more, and quantity, price and ordering are settled with the few vendors that stand out. By count, that would put ${f.int(o.back)} items right.`] : []),
         r`Not in the data: amounts in euros and the reasons behind the changes. Any figure for possible savings would be a guess.`,
       ]
   return {
@@ -89,7 +136,79 @@ function summary(c: Ctx, s: Write): Text {
   }
 }
 
+/** To colleagues: what happens too often, and the one habit that would change it. */
+function note(c: Ctx, s: Write): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const m: Check = s.measure && isCheck(s.measure) ? s.measure : where.length ? striking(c, where) : 'changed'
+  const did = say(measureWords(m).did, lang)
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const half = concentration(items, m, 'vendor', 0.5, where)
+  const top = half.groups.slice(0, 3).map((x) => r`${x.name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [x.name] }], x.hit)})`)
+  const kinds = m === 'changed' ? kindsOf(c, where).slice(0, 2) : []
+  const words: Record<Check, { subject: Pair; please: Pair }> = {
+    changed: {
+      subject: ['Please settle orders before they go out', 'Bitte Bestellungen vor dem Absenden klären'],
+      please: [
+        'My request: agree quantity and price with the vendor before the order goes out, and do not enter estimates. If something is still open, please wait with the order or use a framework order.',
+        'Meine Bitte: Menge und Preis mit dem Lieferanten klären, bevor die Bestellung rausgeht, und keine geschätzten Werte eintragen. Ist noch etwas offen, bitte mit der Bestellung warten oder eine Rahmenbestellung nutzen.',
+      ],
+    },
+    early: {
+      subject: ['Please order first, buy second', 'Bitte erst bestellen, dann kaufen'],
+      please: [
+        'My request: enter the order before anything is bought, and give the vendor the order number. For regular services a framework order saves work.',
+        'Meine Bitte: Die Bestellung anlegen, bevor etwas gekauft wird, und dem Lieferanten die Bestellnummer nennen. Für regelmäßige Leistungen spart eine Rahmenbestellung Arbeit.',
+      ],
+    },
+    duties: {
+      subject: ['Please keep two steps in two hands', 'Bitte zwei Schritte in zwei Hände geben'],
+      please: [
+        'My request: whoever places an order does not book its goods receipt, and whoever books an invoice does not release it. If nobody else is there, please leave a short note.',
+        'Meine Bitte: Wer bestellt, bucht nicht den Wareneingang, und wer eine Rechnung bucht, gibt sie nicht frei. Ist niemand sonst da, bitte kurz vermerken.',
+      ],
+    },
+    prepaid: {
+      subject: ['Please book the goods receipt before we pay', 'Bitte Wareneingang buchen, bevor wir zahlen'],
+      please: [
+        'My request: book the goods receipt on the day the goods arrive, and release an invoice only after that, unless a prepayment was agreed.',
+        'Meine Bitte: Den Wareneingang am Tag der Lieferung buchen und Rechnungen erst danach freigeben, außer es wurde eine Anzahlung vereinbart.',
+      ],
+    },
+  }
+  const letter: Rich[] = de
+    ? [
+        r`Betreff: ${words[m].subject[1]}`,
+        ['Liebes Team,'],
+        r`ich habe mir unsere Bestellungen aus 2018 angesehen. ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Meist ging es um ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
+        r`Die Hälfte davon kommt von nur ${f.int(half.count)} Lieferanten, allen voran ${list(top, c)}. Dort lohnt es sich am meisten, genauer hinzusehen.`,
+        [words[m].please[1]],
+        ['Wo hakt es dabei im Alltag? Ich freue mich über Beispiele, gern auch kurz im nächsten Termin.'],
+        ['Viele Grüße'],
+        ['[Ihr Name]'],
+      ]
+    : [
+        r`Subject: ${words[m].subject[0]}`,
+        ['Hello everyone,'],
+        r`I have looked at our orders from 2018. ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Mostly it was ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
+        r`Half of them come from only ${f.int(half.count)} vendors, first of all ${list(top, c)}. That is where a closer look pays off most.`,
+        [words[m].please[0]],
+        ['What gets in the way in daily work? I would be glad about examples, also briefly in our next meeting.'],
+        ['Best regards'],
+        ['[Your name]'],
+      ]
+  return {
+    headline: de ? ['Ein Entwurf an das Team, mit den Zahlen aus den Daten.'] : ['A draft to the team, with the numbers from the data.'],
+    letter,
+    note: de ? ['Warum es so läuft, steht nicht in den Daten. Deshalb fragt die E-Mail auch danach und gibt niemandem die Schuld.'] : ['Why it happens is not in the data. So the email also asks, and blames nobody.'],
+    picture: where.length ? fieldPicture(c, m, where) : linePicture(c, { only: m }),
+    next: [askWhy(m, where, lang), askMail(half.groups[0].name, lang)],
+  }
+}
+
 function mail(c: Ctx, s: Write): Text {
+  if (s.to === 'team') return note(c, s)
   const { items, lang, f } = c
   const de = lang === 'de'
   let where = s.where
@@ -208,7 +327,7 @@ function agenda(c: Ctx, s: Write): Text {
     id === 'duties'
       ? rules.map((x) => r`${RULES[x.k].name[de ? 1 : 0]} (${shown(c, x.m, 'count', where, x.n)})`)
       : kinds.map((k) => r`${say(stepWords(k.name).event, lang)} (${shown(c, k.m, 'count', where, k.n)})`)
-  const slot = (a: number, b: number) => (de ? `${Math.round(a * minutes)}.–${Math.round(b * minutes)}. Minute` : `Minutes ${Math.round(a * minutes)} to ${Math.round(b * minutes)}`)
+  const slot = (a: number, b: number) => (de ? `Minute ${Math.round(a * minutes)} bis ${Math.round(b * minutes)}` : `Minutes ${Math.round(a * minutes)} to ${Math.round(b * minutes)}`)
   const half = whatIf(items, [{ check: isCheck(id) ? id : 'changed', where, part: 0.5 }])
   const title = say(w.title, lang)
   const scope = where.length ? ` ${inScope(where, lang)}` : ''

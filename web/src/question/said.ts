@@ -1,0 +1,110 @@
+// One clause of a question, sorted into what it says: the measure, the groups, the names, and
+// words that steer the answer such as "why", "most" or "what if".
+
+import type { Measure } from '../engine/query.ts'
+import type { Name } from './names.ts'
+import { findNumbers, type Amounts } from './names.ts'
+import { DEFINE, FLAGS, GROUPS, MEASURES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
+
+export interface Said {
+  measures: { m: Measure; at: number; /** "not reworked" */ not?: boolean }[]
+  groups: { g: GroupWord; at: number }[]
+  flags: Map<string, number>
+  names: Name[]
+  amounts: Amounts
+  /** Things the data does not contain (money, next year ...). */
+  beyond: string[]
+  /** The app, its author, the data. */
+  topics: string[]
+  terms: string[]
+  write?: 'mail' | 'agenda' | 'summary' | 'simple'
+  define: boolean
+  who: boolean
+  yesNo: boolean
+  /** Words nobody could explain. */
+  lost: string[]
+}
+
+/** Topics that ask for something outside the data; everything else is about the app. */
+const BEYOND = new Set(['inject', 'money', 'late', 'terms', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
+/** Only looked at when nothing else explains the clause. */
+const WEAK = new Set(['app', 'hello', 'thanks', 'built'])
+const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|stimmt|zahlen|kommt|kommen) /
+/** Words of the trade that only repeat what a measure already says. */
+const NOUNS = /^(?:goods|waren?|invoices?|bills?|rechnung(?:en)?|payments?|zahlung(?:en)?|deliver(?:y|ies|s|ed|ing)?|lieferung(?:en)?|lieferzeit|liefern?|liefert|geliefert|receipts?|wareneingang|arriv(?:e|es|ed|al|ing)|wait(?:s|ed|ing)?|warten|wartet|gewartet|pay|pays|paid|bezahlt|zahlen|until|bis)$/
+const NOT = rx('(?:not|never|no|nicht|nie|kein|keine|keinen|keiner|keinerlei|without|ohne)')
+
+export function read(clause: string, names: Name[]): Said {
+  let text = clause
+  const out: Said = { measures: [], groups: [], flags: new Map(), names, amounts: { text: '' }, beyond: [], topics: [], terms: [], define: false, who: false, yesNo: YESNO.test(clause), lost: [] }
+  const hide = (s: string) => ` ${'#'.repeat(s.length - 1)}`
+  /** Runs a rule; every hit is reported and its words are used up. */
+  const take = (re: RegExp, hit: (at: number, words: string) => void, keep = false) => {
+    let any = false
+    text = text.replace(re, (...a) => {
+      const k = a.findIndex((x, i) => i > 0 && typeof x === 'number')
+      any = true
+      hit(a[k] as number, a[0] as string)
+      return keep ? (a[0] as string) : hide(a[0] as string)
+    })
+    return any
+  }
+  const topic = (list: typeof TOPICS) => {
+    for (const [name, re] of list) take(re, () => void (BEYOND.has(name) ? out.beyond : out.topics).push(name))
+  }
+  topic(TOPICS.filter(([t]) => t === 'inject'))
+  // "The same person ordered and received" is one of the four duties rules.
+  if (SELF.test(text)) {
+    for (const [m, re] of RULE_WORDS) {
+      if (take(re, (at) => void out.measures.push({ m, at }))) {
+        take(SELF, () => {})
+        break
+      }
+    }
+  }
+  SELF.lastIndex = 0
+  for (const [what, re] of WRITE) if (take(re, () => void (out.write ??= what))) take(WRITE_VERB, () => {})
+  // What lies beyond the data is noted, but the words stay: "the rework rate next year".
+  for (const [name, re] of TOPICS) if (BEYOND.has(name) && name !== 'inject') take(re, () => void out.beyond.push(name), true)
+  const group = ([g, re]: (typeof GROUPS)[number]) => void take(re, (at) => void out.groups.push({ g, at }))
+  // "The four problems" is a group; the word "problems" alone is a measure.
+  GROUPS.filter(([g]) => g === 'check' || g === 'rule').forEach(group)
+  for (const [m, re] of MEASURES) {
+    take(re, (at, words) => {
+      if (/(?:rate|quote|quota)/.test(words)) out.flags.set('share', at)
+      const before = text.slice(Math.max(0, at - 24), at + 1)
+      const not = m !== 'clean' && m !== 'unpaid' && [...before.matchAll(NOT)].length > 0 && !/ (?:not|no|nicht|kein\w*) (?:only|just|nur) /.test(before)
+      if (!out.measures.some((x) => x.m === m)) out.measures.push({ m, at, not: not || / (?:not|nicht|never|nie) /.test(` ${words} `) })
+    })
+  }
+  // "Should we fix rework or early invoices first?" has the measures in the middle.
+  if (/ (?:should|shall) (?:we|i|you|they) .* first /.test(clause)) out.flags.set('first', 0)
+  // "How many vendors make up 80 percent" needs its vendors and its number to be read as well.
+  const [half] = FLAGS.filter(([name]) => name === 'half')
+  take(half[1], (at) => void out.flags.set('half', at), true)
+  out.amounts = findNumbers(text)
+  text = out.amounts.text
+  topic(TOPICS.filter(([t]) => !BEYOND.has(t) && !WEAK.has(t)))
+  const flag = ([name, re]: [string, RegExp]) =>
+    void take(re, (at, words) => {
+      if (!out.flags.has(name)) out.flags.set(name, at)
+      if (name === 'orders' && / (?:how many|number|count|wie ?viele|anzahl|zahl) /.test(words)) out.flags.set('count', at)
+    })
+  GROUPS.filter(([g]) => g !== 'check' && g !== 'rule').forEach(group)
+  FLAGS.forEach(flag)
+  take(WHO, () => void (out.who = true))
+  topic(TOPICS.filter(([t]) => WEAK.has(t)))
+  for (const [t, re] of TERM_WORDS) if (re.test(clause)) out.terms.push(t)
+  for (const [, re] of TERM_WORDS) re.lastIndex = 0
+  out.define = DEFINE.test(clause)
+  DEFINE.lastIndex = 0
+  for (const [, re] of TERM_WORDS) take(re, () => {})
+  take(DEFINE, () => {})
+  take(WRITE_VERB, () => {})
+  out.measures.sort((a, b) => a.at - b.at)
+  out.groups.sort((a, b) => a.at - b.at)
+  const subject = out.measures.length > 0 || out.groups.length > 0 || out.topics.length > 0 || out.flags.size > 0
+  // When the answer is "not in the data", the other words do not matter.
+  out.lost = out.beyond.length ? [] : text.split(' ').filter((w) => /[a-z0-9]/.test(w) && !w.includes('·') && !STOP.has(w) && !(subject && NOUNS.test(w)))
+  return out
+}
