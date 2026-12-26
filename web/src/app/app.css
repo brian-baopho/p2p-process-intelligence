@@ -681,6 +681,7 @@ thead th {
 .label small {
   display: block;
   font-size: 15px;
+  text-wrap: balance;
   color: var(--soft);
 }
 .label a,
@@ -1590,7 +1591,7 @@ thead th {
   *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
   .ghost i {
     animation: none;

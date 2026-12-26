@@ -78,7 +78,7 @@ export type Claim = 'more' | 'less'
 /** A question, taken apart. One question can need several steps. */
 export type Step =
   | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
-  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
   | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
   | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
@@ -91,6 +91,8 @@ export type Step =
   | { kind: 'orders'; where: Filter }
   | { kind: 'paths'; where: Filter }
   | { kind: 'item'; name: string }
+  /** "Show me an example": the app looks for one item that is typical, or for the slowest. */
+  | { kind: 'example'; where: Filter; pick?: 'longest' | 'shortest' }
   | { kind: 'define'; term: string }
   | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
   /** Which problems come together, or which two are worth solving. */

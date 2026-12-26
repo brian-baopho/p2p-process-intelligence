@@ -143,22 +143,24 @@ export interface Row {
   text: Rich
   small?: Rich
   ask?: string
-  /** A shorter name for narrow screens. */
+  /** Name and value for narrow screens. */
   tiny?: string
+  tinyText?: string
 }
 
 /** Bars built from the items they count. */
-export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string; axis?: string } = {}): PictureSpec {
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string } } = {}): PictureSpec {
   const top = Math.max(1e-9, ...rows.map((x) => x.value))
   const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
   const labels: Record<string, Label> = {}
   for (const x of rows) {
     labels[x.id] = { text: [x.name], ask: x.ask, tiny: x.tiny ? [x.tiny] : undefined }
-    labels[`${x.id}:value`] = { text: x.text, small: x.small, tiny: x.tiny ? [c.f.pct(x.value, 0)] : undefined }
+    labels[`${x.id}:value`] = { text: x.text, small: x.small, tiny: x.tinyText ? [x.tinyText] : undefined }
   }
   if (o.axis) labels.axis = { text: [], small: [o.axis] }
+  if (o.over) labels.over = { text: [], small: [o.over.text] }
   return {
-    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, { upright: o.upright, axis: !!o.axis }),
+    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to] }),
     labels,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
   }

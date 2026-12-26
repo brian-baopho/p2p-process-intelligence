@@ -6,7 +6,7 @@ import type { Condition, Filter } from '../engine/select.ts'
 import { cannot } from './cannot.ts'
 import { first, fix, gap, why } from './causes.ts'
 import { compare, count, half, profile, rank, type Piece } from './counts.ts'
-import { about, define, item, missing, orders, paths } from './facts.ts'
+import { about, define, example, item, missing, orders, paths } from './facts.ts'
 import { write } from './letters.ts'
 import { pairs } from './pairs.ts'
 import { time, trend } from './times.ts'
@@ -58,6 +58,8 @@ export function make(c: Ctx, s: Step): Piece {
       return pairs(c, s)
     case 'item':
       return item(c, s)
+    case 'example':
+      return example(c, s)
     case 'define':
       return define(c, s)
     case 'about':
@@ -98,7 +100,7 @@ export function needsOf(plan: Plan): Set<Part> {
     if (s.kind === 'about' || s.kind === 'define') all('paths', 'times')
     else if (s.kind === 'missing') all('paths', 'times', ...(s.topic === 'money' ? (['values'] as const) : []))
     else all('paths', 'times')
-    if (s.kind === 'orders' || s.kind === 'item' || (s.kind === 'define' && s.term === 'item')) all('steps')
+    if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || (s.kind === 'define' && s.term === 'item')) all('steps')
     if (s.kind === 'write' && s.what === 'mail') all('steps')
     if (s.kind === 'why' && !isSpan(s.measure)) all('steps')
     if (s.kind === 'rank' && s.by === 'check') all('values')

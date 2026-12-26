@@ -58,7 +58,7 @@ function make(lang: Lang): Format {
       return lang === 'de' ? `${int(r)} ${r === 1 ? 'Tag' : 'Tage'}` : `${int(r)} ${r === 1 ? 'day' : 'days'}`
     },
     month: (ym) => long.format(at(ym)),
-    monthShort: (ym) => short.format(at(ym)).replace('.', ''),
+    monthShort: (ym) => short.format(at(ym)).slice(0, 3),
     date: (t) => full.format(t),
     dateShort: (t) => brief.format(t),
     list: (parts) => list.format(parts),

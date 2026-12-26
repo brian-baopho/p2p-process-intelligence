@@ -201,11 +201,12 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
           ? r`Die Monate danach (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) lassen sich noch nicht vergleichen: Viele dieser Bestellungen sind nicht fertig, aus dem ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
           : r`The months after that (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) cannot be compared yet: many of these orders are not finished, only ${paidShare(lateOnes[lateOnes.length - 1].name)} of ${month(lateOnes[lateOnes.length - 1])} is paid.`,
       )
-    guess = [de ? 'Warum sich die Werte ändern, steht nicht in den Daten.' : 'Why the values change is not in the data.']
+    body.push([de ? 'Warum sich die Werte ändern, steht nicht in den Daten.' : 'Why the values change is not in the data.'])
   }
   const prop = !isSpan(m) && m !== 'items' ? property(items, m as ShareId) : null
   const slot = new Map(rows.map((x, k) => [x.key, k]))
-  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: f.monthShort(x.name), value: x.value, text: [val(x)], small: open.has(x.name) && m !== 'items' ? [de ? 'noch offen' : 'still open'] : undefined }))
+  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0) : undefined }))
+  const unripe = m === 'items' ? [] : rows.flatMap((x, k) => (open.has(x.name) ? [k] : []))
   const ink = isSpan(m) || m === 'items' ? (i: number) => items.bits[i] & ANY_CHECK : paint(items, m)
   const faint = new Set(rows.filter((x) => open.has(x.name) && m !== 'items').map((x) => x.key))
   return {
@@ -213,7 +214,10 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     body,
     guess,
     note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen${atEnd ? ', weil die Daten dort enden' : ''}. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items${atEnd ? ' because the data ends there' : ''}. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
-    picture: barsPicture(c, bars, (i) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1), (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), { upright: true }),
+    picture: barsPicture(c, bars, (i) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1), (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), {
+      upright: true,
+      over: unripe.length ? { from: unripe[0], to: unripe[unripe.length - 1], text: de ? 'noch offen' : 'still open' } : undefined,
+    }),
     table: { head: [de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[f.month(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },
     next: asks(lang, 'waiting', 'first'),
   }

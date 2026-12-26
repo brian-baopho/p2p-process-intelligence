@@ -178,7 +178,7 @@ const Ghost = ({ gone }: { gone: boolean }) => (
 )
 
 /** Counted answers can be put into simple words; what is said in words already cannot. */
-const COUNTED = ['about', 'write', 'define', 'missing', 'item']
+const COUNTED = ['about', 'write', 'define', 'missing', 'item', 'example']
 
 function Next({ asked, questions, lang, explain }: { asked: Asked; questions: string[]; lang: Lang; explain: boolean }) {
   const store = useStore()

@@ -41,6 +41,7 @@ function where(c: Ctx): Scene | null {
   }
   const blocks: Block[] = sizes.map((x) => ({
     id: String(x.key),
+    letters: valueName(by, x.name, lang).length + 7,
     tiles: [...count.get(x.key)!].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n),
   }))
   const labels: Record<string, Label> = {}

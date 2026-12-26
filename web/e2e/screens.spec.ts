@@ -4,29 +4,33 @@
 import { expect, fits, headline, noBarriers, open, test } from './app.ts'
 
 const SCREENS = {
-  opening: ['', /one in five/, /jeder fünfte/],
-  where: ['#where', /has an address/, /hat eine Adresse/],
-  why: ['#why', /./, /./],
-  plan: ['#plan', /10,054/, /10\.054/],
-  author: ['#author', /./, /./],
-  ranking: ['#ask?q=Which%20vendors%20cause%20the%20most%20trouble%3F', /vendorID_0197/, /vendorID_0197/],
-  time: ['#ask?q=How%20long%20does%20it%20take%20from%20order%20to%20payment%3F', /77 days/, /77/],
-  letter: ['#ask?q=Write%20a%20short%20summary%20for%20the%20CFO', /./, /./],
-  unknown: ['#ask?q=How%20much%20money%20could%20we%20save%3F', /./, /./],
+  opening: { en: ['', /one in five/], de: ['', /jeder fünfte/] },
+  where: { en: ['#where', /has an address/], de: ['#where', /hat eine Adresse/] },
+  why: { en: ['#why', /The longer/], de: ['#why', /Je länger/] },
+  plan: { en: ['#plan', /10,054/], de: ['#plan', /10\.054/] },
+  author: { en: ['#author', /built by one person/], de: ['#author', /gebaut von einer Person/] },
+  ranking: { en: ['Which vendors cause the most trouble?', /vendorID_0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /vendorID_0197 hat/] },
+  time: { en: ['How long does it take from order to payment?', /77 days/], de: ['Wie lange dauert es von der Bestellung bis zur Zahlung?', /77 Tage/] },
+  months: { en: ['Has rework improved over the year?', /19\.5%/], de: ['Hat sich die Nacharbeit im Laufe des Jahres verbessert?', /19,5\s%/] },
+  days: { en: ['On which weekday are the most orders placed?', /Tuesday/], de: ['An welchem Wochentag wird am meisten bestellt?', /Dienstag/] },
+  letter: { en: ['Write a short summary for the CFO', /summary/], de: ['Schreib eine kurze Zusammenfassung für die Geschäftsführung', /Zusammenfassung/] },
+  unknown: { en: ['How much money could we save?', /cannot tell/], de: ['Wie viel Geld könnten wir sparen?', /lässt sich das nicht sagen/] },
 } as const
 
 for (const lang of ['en', 'de'] as const)
   for (const theme of ['light', 'dark'] as const)
     test.describe(`${lang}, ${theme}`, () => {
       test.use({ colorScheme: theme })
-      for (const [name, [hash, en, de]] of Object.entries(SCREENS))
+      for (const [name, by] of Object.entries(SCREENS)) {
+        const [what, says] = by[lang]
         test(name, async ({ page }) => {
-          await open(page, `/?lang=${lang}${hash}`)
+          await open(page, `/?lang=${lang}${!what || what.startsWith('#') ? what : `#ask?q=${encodeURIComponent(what)}`}`)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-          await expect(page.locator('h1').first()).toHaveText(lang === 'de' ? de : en)
+          await expect(page.locator('h1').first()).toHaveText(says)
           await fits(page)
           await noBarriers(page)
         })
+      }
 
       test('a number and what is behind it', async ({ page }) => {
         await open(page, `/?lang=${lang}#where`)

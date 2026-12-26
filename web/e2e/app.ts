@@ -36,7 +36,20 @@ export async function noBarriers(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 }
-/** Nothing is wider than the window. */
+/** Nothing is wider than the window, and no words in the picture touch other words or stick out. */
 export async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const wrong = await page.evaluate(() => {
+    const range = document.createRange()
+    const all = [...document.querySelectorAll('.label')].flatMap((l) => {
+      range.selectNodeContents(l)
+      const r = range.getBoundingClientRect()
+      return r.width && getComputedStyle(l).visibility !== 'hidden' ? [{ text: l.textContent, r }] : []
+    })
+    return [
+      ...all.filter((a) => a.r.left < 0 || a.r.right > innerWidth).map((a) => `${a.text} sticks out`),
+      ...all.flatMap((a, k) => all.slice(k + 1).filter((b) => Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4).map((b) => `${a.text} touches ${b.text}`)),
+    ]
+  })
+  expect(wrong).toEqual([])
 }

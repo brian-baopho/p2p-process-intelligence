@@ -39,7 +39,16 @@ export interface Picture {
   formation: Formation
   anchors: Anchor[]
   /** Straight hairlines: axes, medians. */
-  rules?: { x1: number; y1: number; x2: number; y2: number; strong?: boolean }[]
+  rules?: Rule[]
+  /** The columns are too narrow for the full names. */
+  narrow?: boolean
+}
+export interface Rule {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  strong?: boolean
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -169,20 +178,22 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
   const steps = ['order', 'goods', 'invoice', 'payment']
   const right = room.x + room.w
   const tight = at[1] - at[0] < 64
+  // Beside a text the picture is narrower, and these two would touch.
+  const [changed, duties] = [at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 26, at[2] + 0.37 * (at[3] - at[2])]
   const anchors: Anchor[] = line.vertical
     ? [
         ...steps.map((id, s): Anchor => ({ id, x: across - line.thick - 12, y: at[s], align: 'right', valign: 'middle' })),
         { id: 'changed', x: right, y: room.y + LABEL - 6, align: 'right', valign: 'bottom', max: 170 },
         { id: 'duties', x: across + line.thick + 1.7 * unit, y: (at[2] + at[3]) / 2, align: 'left', valign: 'middle', max: 110 },
         tight
-          ? { id: 'early', x: room.x, y: at[3] + 13, align: 'left', valign: 'top', max: 112 }
-          : { id: 'early', x: room.x, y: at[1] + (at[2] - at[1]) / 2, align: 'left', valign: 'middle', max: 88 },
+          ? { id: 'early', x: room.x, y: at[3] + 13, align: 'left', valign: 'top', max: 132 }
+          : { id: 'early', x: room.x, y: (at[2] + at[3]) / 2, align: 'left', valign: 'middle', max: 100 },
         { id: 'prepaid', x: room.x + room.w, y: at[3] + 8, align: 'right', valign: 'top', max: 160 },
       ]
     : [
         ...steps.map((id, s): Anchor => ({ id, x: at[s], y: across + line.thick + 14, align: s === 0 ? 'left' : s === 3 ? 'right' : 'center', valign: 'top' })),
-        { id: 'changed', x: at[0] + 0.2 * (at[3] - at[0]) + 2.1 * unit + 26, y: across - 2.45 * unit, align: 'left', valign: 'middle', max: 190 },
-        { id: 'duties', x: at[2] + 0.37 * (at[3] - at[2]), y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: 220 },
+        { id: 'changed', x: changed, y: across - 2.45 * unit, align: 'left', valign: 'middle', max: duties - changed < 240 ? 112 : 190 },
+        { id: 'duties', x: duties, y: across - 1.95 * unit, align: 'center', valign: 'bottom', max: duties - changed < 270 ? 124 : 220 },
         { id: 'early', x: (at[0] + at[2]) / 2, y: across + 2.25 * unit, align: 'center', valign: 'top', max: 260 },
         { id: 'prepaid', x: (at[1] + at[2]) / 2 + 0.6 * unit, y: across - 4.05 * unit, align: 'left', valign: 'bottom', max: Math.min(220, right - (at[1] + at[2]) / 2 - 0.6 * unit) },
       ]
@@ -315,6 +326,8 @@ const inset = (r: Rect, by: number): Rect => {
 
 export interface Block {
   id: string
+  /** Length of its label, which needs a second line when the block is narrow. */
+  letters: number
   /** Vendor numbers of this block, biggest first, with their item counts. */
   tiles: { key: number; n: number }[]
 }
@@ -358,8 +371,9 @@ export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesO
   blocks.forEach((b, k) => {
     const box = inset(boxes[k], gap)
     const mine = b.id === accent
-    const high = mine ? ACCENT : strip
-    const named = mine || (box.w > (room.phone ? 74 : 116) && box.h > high * 2.6)
+    const lines = b.letters * (room.phone ? 7.4 : 8.2) > box.w ? 2 : 1
+    const high = mine ? ACCENT : strip + (lines - 1) * 19
+    const named = mine || (box.w > (room.phone ? 74 : 116) && box.h > high * 2.2)
     const inner = named ? { ...box, y: box.y + high, h: box.h - high } : box
     if (named) anchors.push({ id: b.id, x: box.x, y: box.y + high - (room.phone ? 3 : 5), align: 'left', valign: 'bottom', max: mine ? Math.max(box.w, 150) : box.w })
     tiles(b.tiles.map((t) => t.n), inner).forEach((r) => {
@@ -479,8 +493,9 @@ export interface Bar {
 /**
  * Bars made of the items themselves. The length is the value; how close the dots stand shows
  * how many items are behind it, so a rate from a handful of items looks as thin as it is.
+ * `over`: the first and last of some bars that share a remark.
  */
-export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean } = {}): Picture {
+export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number] } = {}): Picture {
   const f = startGround(items, sketch, room)
   const sorted = sortInto(items.n, bars.length, groupOf, inkOf)
   const anchors: Anchor[] = []
@@ -498,8 +513,16 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
       anchors.push({ id: `${b.id}:value`, x: r.x + w / 2, y: r.y - 6, align: 'center', valign: 'bottom', max: w + gap })
       anchors.push({ id: b.id, x: r.x + w / 2, y: room.y + head + h + 8, align: 'center', valign: 'top', max: w + gap })
     })
+    const rules: Rule[] = [{ x1: room.x, y1: room.y + head + h + 1, x2: room.x + room.w, y2: room.y + head + h + 1 }]
+    if (o.over) {
+      const [a, b] = o.over
+      const y = room.y + head + h - Math.max(...bars.slice(a, b + 1).map((x) => x.length)) * h - 32
+      const [x1, x2] = [room.x + a * (w + gap), room.x + b * (w + gap) + w]
+      rules.push({ x1, y1: y, x2, y2: y })
+      anchors.push({ id: 'over', x: (x1 + x2) / 2, y: y - 4, align: 'center', valign: 'bottom' })
+    }
     if (o.axis) anchors.push({ id: 'axis', x: room.x, y: room.y + head + h + 29, align: 'left', valign: 'top', max: room.w })
-    return { formation: f, anchors, rules: [{ x1: room.x, y1: room.y + head + h + 1, x2: room.x + room.w, y2: room.y + head + h + 1 }] }
+    return { formation: f, anchors, rules, narrow: w + gap < 84 }
   }
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)
   const tail = room.phone ? 0 : 150
@@ -513,7 +536,7 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
     stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'across')
     if (room.phone) {
       anchors.push({ id: b.id, x: room.x, y: y - 4, align: 'left', valign: 'bottom', max: room.w * 0.62 })
-      anchors.push({ id: `${b.id}:value`, x: room.x + room.w, y: y - 4, align: 'right', valign: 'bottom', max: room.w * 0.38, flat: true })
+      anchors.push({ id: `${b.id}:value`, x: room.x + room.w, y: y - 4, align: 'right', valign: 'bottom', flat: true })
     } else {
       anchors.push({ id: b.id, x: room.x, y: y + thick / 2, align: 'left', valign: 'middle', max: label - 20 })
       anchors.push({ id: `${b.id}:value`, x: r.x + long + 14, y: y + thick / 2, align: 'left', valign: 'middle', max: tail })
@@ -547,7 +570,18 @@ export function daysScene(items: Items, sketch: Sketch, room: Room, days: Float6
   }
   const base = room.y + head + h
   const x = (d: number) => room.x + (d / last) * room.w
-  const anchors: Anchor[] = marks.map((m, k) => ({ id: m.id, x: x(m.day) + 8, y: room.y + 4 + k * 26, align: 'left', valign: 'top', max: 260 }))
+  // What a mark says stands on the side of its line that has room for it.
+  const says = 130
+  let taken = -Infinity
+  let line = 0
+  const anchors: Anchor[] = marks.map((m, k): Anchor => {
+    const at = x(m.day)
+    const after = room.x + room.w - at
+    const left = after < 100 || (room.phone && k < marks.length - 1 && at - room.x > says)
+    if ((left ? at - says : at) < taken) line++
+    taken = left ? at : at + says
+    return { id: m.id, x: left ? at - 8 : at + 8, y: room.y + 4 + line * 42, align: left ? 'right' : 'left', valign: 'top', max: Math.min(260, (left ? at - room.x : after) - 8) }
+  })
   const step = last > 100 ? 30 : last > 40 ? 10 : 5
   for (let d = 0; d <= last; d += step) anchors.push({ id: `day:${d}`, x: x(d), y: base + 8, align: d === 0 ? 'left' : 'center', valign: 'top' })
   return {

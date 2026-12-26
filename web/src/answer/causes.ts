@@ -148,7 +148,7 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
   const g = groups(items, 'wait')
   const { hit } = property(items, id)
   const slot = new Map(p.rows.map((x, k) => [x.key, k]))
-  const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), tiny: x.name.replace('-', '–'), value: rate(x), text: [val(x)] }))
+  const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), tiny: x.name.replace('-', '–'), tinyText: c.f.pct(rate(x), 0), value: rate(x), text: [val(x)] }))
   const long = WAIT_EDGES[p.last.key]
   return {
     headline: de ? ['Je länger die Ware auf sich warten lässt, desto öfter muss die Bestellung korrigiert werden.'] : ['The longer the goods take, the more often an order has to be corrected.'],

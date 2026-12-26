@@ -32,6 +32,7 @@ const WEAK = new Set(['app', 'hello', 'thanks', 'built'])
 const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|are|was|were|has|have|kann|koennen|koennte|gibt es|gibts|gab es|ist|sind|hat|haben|liegt|liegen|dauert|fuehrt|stimmt|zahlen|kommt|kommen) /
 /** Words of the trade that only repeat what a measure already says. */
 const NOUNS = /^(?:goods|waren?|invoices?|bills?|rechnung(?:en)?|payments?|zahlung(?:en)?|deliver(?:y|ies|s|ed|ing)?|lieferung(?:en)?|lieferzeit|liefern?|liefert|geliefert|receipts?|wareneingang|arriv(?:e|es|ed|al|ing)|wait(?:s|ed|ing)?|warten|wartet|gewartet|pay|pays|paid|bezahlt|zahlen|until|bis)$/
+const EACH = / (?:per|by|each|every|pro|je|jede[mnrs]?) (?:\w+ )?(?:month|monat|vendor|supplier|lieferant|area|warengruppe|weekday|wochentag) /
 const NOT = rx('(?:not|never|no|nicht|nie|kein|keine|keinen|keiner|keinerlei|without|ohne)')
 
 export function read(clause: string, names: Name[]): Said {
@@ -80,6 +81,8 @@ export function read(clause: string, names: Name[]): Said {
       if (/(?:rate|quote|quota)/.test(words)) out.flags.set('share', at)
       const before = text.slice(Math.max(0, at - 24), at + 1)
       const not = m !== 'clean' && m !== 'unpaid' && [...before.matchAll(NOT)].length > 0 && !/ (?:not|no|nicht|kein\w*) (?:only|just|nur) /.test(before)
+      // "How many invoices came per month before the order?": the group stands inside the phrase.
+      if (EACH.test(` ${words} `)) for (const x of GROUPS) if (new RegExp(x[1].source).test(` ${words} `)) out.groups.push({ g: x[0], at })
       if (!out.measures.some((x) => x.m === m)) out.measures.push({ m, at, not: not || / (?:not|nicht|never|nie) /.test(` ${words} `) })
     })
   }
@@ -90,6 +93,9 @@ export function read(clause: string, names: Name[]): Said {
   // "How many vendors make up 80 percent" needs its vendors and its number to be read as well.
   const [half] = FLAGS.filter(([name]) => name === 'half')
   take(half[1], (at) => void out.flags.set('half', at), true)
+  // "Is 20 percent a lot?" needs its number too.
+  const [judge] = FLAGS.filter(([name]) => name === 'judge')
+  take(judge[1], (at) => void out.flags.set('judge', at))
   out.amounts = findNumbers(text)
   text = out.amounts.text
   topic(TOPICS.filter(([t]) => !BEYOND.has(t) && !WEAK.has(t)))

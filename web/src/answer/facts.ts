@@ -180,6 +180,52 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   }
 }
 
+/** One item to look at. Without a wish it is a typical one: the most common way, and about the usual time for it. */
+export function example(c: Ctx, s: Extract<Step, { kind: 'example' }>): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const mask = maskOf(c, s.where)
+  const { paid, po } = items.times!
+  const total = (i: number) => (paid[i] !== NEVER && po[i] !== NEVER ? paid[i] - po[i] : NaN)
+  const list: number[] = []
+  for (let i = 0; i < items.n; i++) if ((!mask || mask[i]) && (!s.pick || total(i) === total(i))) list.push(i)
+  if (!list.length) return { headline: [de ? 'So eine Position gibt es in diesen Daten nicht.' : 'There is no such item in this data.'], body: [], next: asks(lang, 'biggest') }
+  let best = list[0]
+  if (s.pick) {
+    for (const i of list) if (s.pick === 'longest' ? total(i) > total(best) : total(i) < total(best)) best = i
+  } else {
+    const paidOnes = list.filter((i) => total(i) === total(i))
+    const among = paidOnes.length ? paidOnes : list
+    const ways = new Uint32Array(items.paths!.from.length - 1)
+    for (const i of among) ways[items.paths!.of[i]]++
+    let way = 0
+    for (let v = 1; v < ways.length; v++) if (ways[v] > ways[way]) way = v
+    const same = among.filter((i) => items.paths!.of[i] === way)
+    best = same[0]
+    if (paidOnes.length) {
+      const middle = same.map(total).sort((a, b) => a - b)[same.length >> 1]
+      for (const i of same) if (Math.abs(total(i) - middle) < Math.abs(total(best) - middle)) best = i
+    }
+  }
+  const name = itemName(items, best)
+  const piece = item(c, { kind: 'item', name })
+  const why = s.pick
+    ? de
+      ? r`Keine andere Position${s.where.length ? ` ${inScope(s.where, 'de')}` : ''} brauchte von der Bestellung bis zur Zahlung ${s.pick === 'longest' ? 'länger' : 'weniger Zeit'}. Üblich sind ${shown(c, 'order_paid', 'median', s.where)}.`
+      : r`No other item${s.where.length ? ` ${inScope(s.where, 'en')}` : ''} took ${s.pick === 'longest' ? 'longer' : 'less time'} from order to payment. The usual time is ${shown(c, 'order_paid', 'median', s.where)}.`
+    : de
+      ? r`Ein Beispiel von ${f.int(list.length)}: Die App hat eine Position gesucht, die den häufigsten Weg nahm und dafür etwa so lange brauchte wie üblich.`
+      : r`One example out of ${f.int(list.length)}: the app looked for an item that took the most common path in about the usual time.`
+  const days = f.days(total(best) / DAY)
+  // The question was which one took longest, so that comes first.
+  const headline = !s.pick
+    ? piece.headline
+    : de
+      ? r`${s.pick === 'longest' ? 'Am längsten' : 'Am kürzesten'} brauchte Position ${name}: ${days} von der Bestellung bis zur Zahlung.`
+      : r`Item ${name} took the ${s.pick === 'longest' ? 'longest' : 'shortest'} time: ${days} from order to payment.`
+  return { ...piece, headline, body: [...(s.pick ? [piece.headline] : []), ...piece.body, why], next: s.pick ? asks(lang, 'long', 'slowest') : asks(lang, 'biggest', 'first') }
+}
+
 // ---- Definitions
 
 interface Term {
@@ -665,6 +711,12 @@ export const MISSING: Record<string, Missing> = {
       return [c.lang === 'de' ? r`Aufteilen lässt sich alles nach ${n('vendor')} Lieferanten, ${n('area')} Warengruppen, Art der Position und Monat.` : r`Everything can be split by ${n('vendor')} vendors, ${n('area')} spend areas, type of item and month.`]
     },
     next: (c) => [askMost('problem', 'area', c.lang), askMost('problem', 'vendor', c.lang)],
+  },
+  effort: {
+    uses: 'changed',
+    what: ['How much working time that takes is not in the data: it records when a step was done, not how long somebody worked on it.', 'Wie viel Arbeitszeit das kostet, steht nicht in den Daten: Sie halten fest, wann ein Schritt erledigt wurde, nicht wie lange jemand daran saß.'],
+    instead: (c, where) => [c.lang === 'de' ? r`Zählen lässt sich, wie oft Arbeit doppelt anfiel: Bei ${shown(c, 'changed', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} wurde nach der Bestellung etwas geändert oder storniert.` : r`What can be counted is how often work was done twice: on ${shown(c, 'changed', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} something was changed or cancelled after ordering.`],
+    next: (c) => [askMost('changed', 'area', c.lang), askFix('changed', [], c.lang)],
   },
   quality: {
     uses: 'step:Cancel Goods Receipt',

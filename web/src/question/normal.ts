@@ -6,7 +6,7 @@ const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which',
 
 /** Openings that say nothing about the question, but contain words like "would". */
 const POLITE =
-  / (?:guten (?:tag|morgen|abend)|good (?:morning|afternoon|evening|day)|(?:mich|uns) (?:wuerde?|wuerd) (?:\w+ ){0,2}interessieren|(?:ich|wir) (?:wuerde?n?|wuerd|haette?n?|moechte?n?) (?:\w+ ){0,2}(?:wissen|verstehen)|(?:i|we) (?:would|d|was|were|am|are) (?:just )?(?:like|love|wondering|curious)(?: to (?:know|see|hear|understand))?|id (?:like|love) to (?:know|see|hear|understand)|(?:just )?(?:wondering|curious)|(?:mal )?ehrlich(?: gesagt)?|honestly|to be honest|be honest)(?: ,| if| ob)?(?= )/g
+  / (?:guten (?:tag|morgen|abend)|good (?:morning|afternoon|evening|day)|(?:mich|uns) (?:wuerde?|wuerd) (?:\w+ ){0,2}interessieren|(?:ich|wir) (?:wuerde?n?|wuerd|haette?n?|moechte?n?) (?:\w+ ){0,2}(?:wissen|verstehen)|(?:i|we) (?:would|d|was|were|am|are) (?:just )?(?:like|love|wondering|curious)(?: to (?:know|see|hear|understand))?|id (?:like|love) to (?:know|see|hear|understand)|(?:just )?(?:wondering|curious)|for (?:example|instance)|zum beispiel|an (?:meiner|unserer|ihrer|deiner|eurer) stelle|in (?:my|our|his|her|their) (?:place|shoes|position)|if (?:you were|i were you)(?: (?:me|us))?|(?:mal )?ehrlich(?: gesagt)?|honestly|to be honest|be honest)(?: ,| if| ob)?(?= )/g
 
 export function normal(s: string): string {
   const out = s
@@ -34,7 +34,7 @@ export function normal(s: string): string {
     .replace(/[^a-z0-9_&·,.]+/g, ' ')
     .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
     .trim()
-  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ')
+  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ').replace(/ {2,}/g, ' ')
 }
 
 /** Words that were not understood, the way the visitor wrote them. */

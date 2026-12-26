@@ -316,7 +316,17 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
         : r`${lead} has the ${s.least ? 'fewest' : 'most'} ${title}: ${first.text}${scope}.`
   }
   const body: Rich[] = []
-  if (list.length > 1) {
+  // "How many orders on a Monday?", "Is Monday worse than Friday?": the day asked about is the answer.
+  const asked = (s.days ?? []).flatMap((d) => rows.find((x) => groups(items, by as GroupId).names[x.key] === d) ?? [])
+  if (asked.length) {
+    const right = s.claim && asked.length === 2 ? (asked[0].value > asked[1].value) === (s.claim === 'more') : undefined
+    const yes = right === undefined ? '' : de ? (right ? 'Ja. ' : 'Nein. ') : right ? 'Yes. ' : 'No. '
+    const did = say(w.did, lang)
+    const unit = isSpan(m) ? '' : stat === 'share' ? (de ? ` der Positionen ${did}` : ` of the items ${did}`) : de ? ` ${m === 'items' ? 'Positionen' : title}` : ` ${title}`
+    headline = [yes, ...asked.flatMap((x, k): Rich => [...(k ? [', '] : []), `${x.name}: `, ...x.text, k ? '' : unit]), '.']
+    const [top, low] = [rows[0], rows[rows.length - 1]]
+    if (rows.length > 2) body.push(s.least ? (de ? r`Am niedrigsten ist der Wert am ${inline(top)}, am höchsten am ${inline(low)}.` : r`Lowest is ${inline(top)}, highest ${inline(low)}.`) : de ? r`Am höchsten ist der Wert am ${inline(top)}, am niedrigsten am ${inline(low)}.` : r`Highest is ${inline(top)}, lowest ${inline(low)}.`)
+  } else if (list.length > 1) {
     const rest = list.slice(1).flatMap((x, k): Rich => [...(k ? [k === list.length - 2 ? (de ? ' und ' : ' and ') : ', '] : []), ...inline(x)])
     body.push(de ? r`Danach ${list.length === 2 ? 'kommt' : 'kommen'} ${rest}.` : r`Next ${list.length === 2 ? 'comes' : 'come'} ${rest}.`)
   } else if (rows.length === 1 && stat === 'count' && !s.least) {
@@ -330,13 +340,14 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   } else if (usual !== undefined && !s.than && stat === 'share') {
     body.push(de ? r`Der Durchschnitt liegt${where.length ? ' dort' : ''} bei ${shown(c, m, 'share', where)}.` : r`The average${where.length ? ' there' : ''} is ${shown(c, m, 'share', where)}.`)
   }
+  if (by === 'vendor' && m === 'items' && !s.least && rows.length > 1) body.push(de ? r`Auf ${f.int(rows.length)} Lieferanten verteilt sind das im Schnitt ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} Positionen je Lieferant.` : r`Spread over ${f.int(rows.length)} vendors, that is ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} items each on average.`)
   body.push(...otherView(c, s, first, usual))
   if (by === 'month' && (stat === 'count' || stat === 'share')) body.push([de ? 'Gezählt nach dem Monat der Bestellung.' : 'Counted by the month of the order.'])
   if (day) body.push([by === 'payday' ? (de ? 'Gezählt nach dem Tag der Zahlung.' : 'Counted by the day of the payment.') : de ? 'Gezählt nach dem Tag der Bestellung.' : 'Counted by the day of the order.'])
   const note = min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? 'eine kleinere bleibt' : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
   const ask = (x: Ranked) => (by === 'vendor' || by === 'area' ? askAbout(x.name, by, lang) : undefined)
   const drawn = by === 'month' || day ? [...list].sort((a, b) => a.key - b.key) : list
-  const bars: Row[] = drawn.map((x) => ({ id: x.id, name: by === 'month' ? f.monthShort(monthOf(c, x.key)) : x.name, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
+  const bars: Row[] = drawn.map((x) => ({ id: x.id, name: by === 'month' ? f.monthShort(monthOf(c, x.key)) : x.name, tiny: day ? x.name.slice(0, de ? 2 : 3) : undefined, tinyText: (day || by === 'month') && stat === 'share' && !isSpan(m) ? f.pct(x.value, 0) : undefined, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
   const slot = new Map(drawn.map((x, k) => [x.key, k]))
   const groupOf = (i: number) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1)
   const winner = by === 'step' || by === 'rule' || by === 'wait' || by === 'weekday' || by === 'payday' || by === 'path' ? undefined : { by, name: groups(items, by).names[first.key] }

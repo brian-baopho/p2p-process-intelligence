@@ -31,6 +31,47 @@ export const inkVar = (ink: number): string => {
   return ink < 16 && one >= 0 ? `var(--ink-${one})` : ink === INK.calm ? 'var(--calm-dot)' : 'var(--ink)'
 }
 
+/**
+ * How long the words are is only known once they stand there. Labels move back in from the edge.
+ * Of the repeated ones, such as the value on every bar, those that touch a neighbour first lose
+ * their small words and then go; the taller bar comes first. All values are also in the table.
+ */
+function tidy(labels: HTMLElement) {
+  const edge = labels.getBoundingClientRect()
+  const range = document.createRange()
+  const words = (el: HTMLElement) => (range.selectNodeContents(el), range.getBoundingClientRect())
+  const all = [...labels.querySelectorAll<HTMLElement>('.label')]
+  const small = (el: HTMLElement) => el.querySelector<HTMLElement>('small')
+  for (const el of all) {
+    el.style.translate = el.style.visibility = ''
+    small(el)?.style.removeProperty('display')
+  }
+  const kept: DOMRect[] = []
+  const repeated: { el: HTMLElement; r: DOMRect; day: boolean }[] = []
+  for (const el of all) {
+    const r = words(el)
+    if (/:value$|^day:/.test(el.dataset.id!)) {
+      repeated.push({ el, r, day: el.dataset.id!.startsWith('day:') })
+      continue
+    }
+    const by = Math.max(0, edge.left + 6 - r.left) - Math.max(0, r.right - (edge.right - 6))
+    if (by) el.style.translate = `${by}px`
+    kept.push(by ? words(el) : r)
+  }
+  const fits = (r: DOMRect) =>
+    r.left > edge.left && r.right < edge.right && !kept.some((k) => Math.min(k.right, r.right) - Math.max(k.left, r.left) > -3 && Math.min(k.bottom, r.bottom) - Math.max(k.top, r.top) > 3)
+  for (const { el, r } of repeated.sort((a, b) => (a.day && b.day ? a.r.left - b.r.left : a.r.top - b.r.top))) {
+    let at = r
+    const extra = small(el)
+    if (extra && !fits(at)) {
+      extra.style.display = 'none'
+      at = words(el)
+    }
+    if (fits(at)) kept.push(at)
+    else el.style.visibility = 'hidden'
+  }
+}
+
 const place = (a: Anchor): CSSProperties => ({
   left: a.x,
   top: a.y,
@@ -64,6 +105,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
   const shown = useRef<{ spec: PictureSpec | null; room: Room | null }>({ spec: null, room: null })
   const [room, setRoom] = useState<Room | null>(null)
   const [placed, setPlaced] = useState<Placed | null>(null)
+  const labels = useRef<HTMLDivElement>(null)
   const [hint, setHint] = useState<{ i: number; x: number; y: number } | null>(null)
   const still = !moving || reduced()
 
@@ -179,6 +221,9 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
   }
 
   const current = placed && placed.spec === picture ? placed : null
+  useLayoutEffect(() => {
+    if (labels.current) tidy(labels.current)
+  }, [current])
   return (
     <div className="stage" ref={box} data-still={still || undefined}>
       <canvas
@@ -193,14 +238,14 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       />
       {children}
       {current && (
-        <div className="labels" key={current.spec.alt} data-dim={marked >= 0 || undefined}>
+        <div className="labels" ref={labels} key={current.spec.alt} data-dim={marked >= 0 || undefined}>
           {current.picture.rules?.map((l, k) => (
             <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
           ))}
           {current.picture.anchors.map((a) => {
             const l = current.spec.labels[a.id]
             if (!l) return null
-            const short = current.room.phone
+            const short = current.room.phone || (current.picture.narrow && !a.id.endsWith(':value'))
             return (
               <div key={a.id} className={l.big ? 'label big' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} style={place(a)}>
                 {l.text.length > 0 && (
