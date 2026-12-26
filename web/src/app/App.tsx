@@ -5,7 +5,7 @@ import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
 import { FIRST } from '../story/opening.ts'
-import type { Lang } from '../text/format.ts'
+import { format, type Lang } from '../text/format.ts'
 import { ui } from '../text/ui.ts'
 import { AUTHOR } from '../author.ts'
 import { Drop } from './Drop.tsx'
@@ -27,6 +27,7 @@ export function App() {
   const [out, setOut] = useState(false)
   /** The crowd has been drawn for the first time; until then a line of plain dots walks in its place. */
   const [here, setHere] = useState(false)
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null)
   /** The picture of the switches; it replaces the one of the answer while it is open. */
   const [live, setLive] = useState<{ id: string; part: number; spec: PictureSpec } | null>(null)
   const scene = show.kind === 'scene' ? show.id : null
@@ -81,11 +82,13 @@ export function App() {
   const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
   const picture = reads ? calm : switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
   const still = !moving
-  const ghost = scene === 'line' && !file && <Ghost gone={here} />
+  const ghost = !file && <Ghost gone={here} />
+  const layout = told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
+  const wait = <h1 className="wait">{ui('counting', lang).replace('#', format[lang].int(c?.items.n ?? FIRST.items))}</h1>
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
-    <div className="app" data-layout={told?.layout ?? (asked ? 'split' : 'wide')} data-scene={scene ?? 'asked'}>
+    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'}>
       <a className="skip" href="#ask" onClick={(e) => (e.preventDefault(), document.getElementById('ask')?.focus())}>
         {ui('skip', lang)}
       </a>
@@ -93,20 +96,29 @@ export function App() {
       <main data-id={id}>
         {scene === 'line' ? (
           <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={later && data?.notes ? later.gapsText(data.notes, lang) : ''} out={out} />
-        ) : told?.layout === 'wide' ? (
+        ) : layout === 'wide' ? (
           <div className="head" key={`${id}:head`}>
-            <h1>
-              <RichText text={told.parts[0].headline} />
-            </h1>
+            {told && later ? (
+              <h1>
+                <RichText text={told.parts[0].headline} />
+              </h1>
+            ) : (
+              wait
+            )}
           </div>
         ) : null}
-        <Stage picture={picture} intro={scene === 'line' && !file ? calm : null} swift={switched} hole={hole} onHere={() => setHere(true)} onOut={() => setOut(true)}>
+        <Stage picture={picture} intro={file ? null : calm} hold={scene === 'line' ? 1100 : 200} swift={switched} hole={hole} onHere={() => setHere(true)} onOut={() => setOut(true)} onSpot={setSpot}>
           {ghost}
         </Stage>
         {reads && asked && later ? (
           <later.Reading question={asked.question} lang={asked.lang} />
         ) : !told || !later ? (
-          scene !== 'line' && <p className="wait">{ui(data ? 'thinking' : 'loading', lang)}</p>
+          layout === 'split' && (
+            <div className="text">
+              {asked && <p className="asked">{asked.question}</p>}
+              {wait}
+            </div>
+          )
         ) : (
           scene !== 'line' && (
             <div className="text" key={`${id}:text`}>
@@ -142,7 +154,7 @@ export function App() {
       <div className="hole" ref={hole}>
         {ghost}
       </div>
-      {marked >= 0 && c && later && <later.ItemCard i={marked} />}
+      {marked >= 0 && c && later && <later.ItemCard i={marked} spot={spot} />}
       <Floor told={told} typed={typed} ms={ms} />
       {failed && <p role="alert">{ui('failed', lang)}</p>}
       <Drop />

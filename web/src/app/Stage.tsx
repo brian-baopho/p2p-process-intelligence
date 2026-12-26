@@ -39,10 +39,12 @@ const place = (a: Anchor): CSSProperties => ({
   transform: `translate(${a.align === 'left' ? 0 : a.align === 'right' ? -100 : -50}%, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
 })
 
-export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: {
+export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere, onOut, onSpot }: {
   picture: PictureSpec | null
   /** Shown first, for a moment: everybody in line. */
   intro?: PictureSpec | null
+  /** For how long, in milliseconds. */
+  hold?: number
   /** Straight and quick, for changes a visitor makes. */
   swift?: boolean
   hole: RefObject<HTMLElement | null>
@@ -51,6 +53,8 @@ export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: 
   onHere?(): void
   /** The crowd has begun to step out of line. */
   onOut?(): void
+  /** Where in the window the picked dot stands. */
+  onSpot?(p: { x: number; y: number } | null): void
 }) {
   const store = useStore()
   const { data, theme, moving, marked, later } = useApp()
@@ -98,8 +102,14 @@ export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: 
   }, [items])
 
   useEffect(() => crowd.current?.theme(theme), [theme, items])
-  useEffect(() => crowd.current?.pace(still ? 0 : 1), [still, items])
-  useEffect(() => crowd.current?.mark(marked), [marked, items])
+  // Everybody waits while a visitor looks at one of them.
+  useEffect(() => crowd.current?.pace(still || marked >= 0 ? 0 : 1), [still, marked, items])
+  useEffect(() => {
+    crowd.current?.mark(marked)
+    const p = marked >= 0 ? crowd.current?.locate(marked) : null
+    const b = box.current!.getBoundingClientRect()
+    onSpot?.(p ? { x: b.left + p.x, y: b.top + p.y } : null)
+  }, [marked, items]) // eslint-disable-line
 
   // The picture itself: move the crowd whenever the picture or the room changes.
   useEffect(() => {
@@ -120,7 +130,7 @@ export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: 
         c.show(next.formation, { ms: 2600, swirl: 0 })
         reveal()
         onOut?.()
-      }, 1100)
+      }, hold)
       return () => clearTimeout(timer)
     }
     c.show(next.formation, same || fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })

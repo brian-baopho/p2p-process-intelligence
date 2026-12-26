@@ -38,6 +38,11 @@ const SPAN_TIMES: Record<SpanId, [string, string]> = {
   bill_order: ['bill', 'po'],
 }
 
+/** At least one of the four checks, on two lines, so that it can be read without scrolling. */
+const ANY = (indent: string) => {
+  const f = Object.values(FLAG)
+  return `${indent}${f.slice(0, 2).join(' or ')} or\n${indent}${f.slice(2).join(' or ')}`
+}
 const q = (s: string) => `'${s.replaceAll("'", "''")}'`
 const inList = (column: string, names: string[], not?: boolean) =>
   names.length === 1 ? `${column} ${not ? '<>' : '='} ${q(names[0])}` : `${column} ${not ? 'not in' : 'in'} (${names.map(q).join(', ')})`
@@ -51,7 +56,7 @@ function condition(c: Condition): string {
   if ('by' in c) return inList(COLUMN[c.by], c.is, c.not)
   if ('check' in c) {
     if (c.check !== 'any') return `${c.not ? 'not ' : ''}${FLAG[c.check]}`
-    const any = `(${Object.values(FLAG).join(' or ')})`
+    const any = `(\n${ANY('    ')})`
     return c.not ? `not ${any}` : any
   }
   if ('rule' in c) return `case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-${c.rule}')`
@@ -70,7 +75,7 @@ function flag(m: Measure): { hit: string; base?: string } {
     const base = m === 'early' ? 'expects_invoice' : m === 'prepaid' ? 'needs_goods_receipt and first_cleared_at is not null' : undefined
     return { hit: FLAG[m], base }
   }
-  if (m === 'problem') return { hit: `(${Object.values(FLAG).join(' or ')})` }
+  if (m === 'problem') return { hit: `(\n${ANY('         ')})` }
   if (m === 'clean') return { hit: 'is_clean', base: 'is_completed' }
   if (m === 'paid') return { hit: 'is_completed', base: 'expects_invoice' }
   if (m === 'unpaid') return { hit: 'expects_invoice and not is_completed', base: 'expects_invoice' }

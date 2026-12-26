@@ -36,7 +36,8 @@ export function ItemHint({ i, x, y, width }: { i: number; x: number; y: number; 
   )
 }
 
-export function ItemCard({ i }: { i: number }) {
+/** `spot` is where the dot stands; the card opens on the other side. */
+export function ItemCard({ i, spot }: { i: number; spot: { x: number; y: number } | null }) {
   const store = useStore()
   const { have, lang } = useApp()
   const { c, vendor, area, reasons, name } = useItem(i)
@@ -48,8 +49,10 @@ export function ItemCard({ i }: { i: number }) {
     return () => removeEventListener('keydown', esc)
   }, [store])
   const list = have.has('steps') && have.has('paths') ? history(c.items, i, lang) : []
+  // Consignment stock is never invoiced here, so nothing is missing without a payment.
+  const open = list.length > 0 && !list.some((e) => e.name === 'Clear Invoice') && c.items.dims.flow.names[c.items.dims.flow.of[i]] !== 'Consignment'
   return (
-    <section className="item" aria-label={name}>
+    <section className="item" aria-label={name} data-place={!spot ? undefined : innerWidth < 760 ? (spot.y > 0.42 * innerHeight ? 'top' : undefined) : spot.x > innerWidth - 450 ? 'left' : undefined}>
       <header>
         <h2>{name || '…'}</h2>
         <button type="button" className="plain" onClick={() => store.set({ marked: -1 })}>
@@ -64,9 +67,13 @@ export function ItemCard({ i }: { i: number }) {
           {reasons.length
             ? c.f.list(reasons.map((k) => checkLabel(k, c)))
             : c.items.checks.length === CHECKS.length
-              ? de
-                ? 'Ohne Problem durchgelaufen'
-                : 'Went through without a problem'
+              ? open
+                ? de
+                  ? 'Bisher ohne Problem, noch nicht bezahlt'
+                  : 'No problem so far, not paid yet'
+                : de
+                  ? 'Ohne Problem durchgelaufen'
+                  : 'Went through without a problem'
               : de
                 ? 'Kein Problem, soweit die Datei das zeigt'
                 : 'No problem, as far as the file shows'}
@@ -75,7 +82,7 @@ export function ItemCard({ i }: { i: number }) {
       <ol>
         {list.map((e, k) => (
           <li key={k} data-changes={e.changes || undefined}>
-            <time>{k && list[k - 1].day === e.day ? '' : c.f.date(dateOf(c.items, e.day))}</time>
+            <time>{k && list[k - 1].day === e.day ? '' : c.f.dateShort(dateOf(c.items, e.day))}</time>
             <span>
               {e.what}
               {e.times > 1 && <small> {de ? `${e.times}-mal in Folge` : `${e.times} times in a row`}</small>}

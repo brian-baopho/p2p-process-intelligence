@@ -15,7 +15,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const target = read(location.hash, lang)
 const first = 'scene' in target && target.scene === 'line' && !target.file
 const store = new Store({ lang, theme: html.dataset.theme as Theme, moving: !calm, playing: first && !calm, ai: modelState() })
-if (!first && 'scene' in target) store.state.show = { kind: 'scene', id: target.scene }
+// A link to somewhere else never shows the opening first, not even for a moment.
+if ('question' in target) store.state.show = { kind: 'asked', question: target.question, plan: { steps: [] }, sure: true, lost: [], lang }
+else store.state.show = { kind: 'scene', id: target.scene }
 addEventListener('popstate', () => store.visit())
 addEventListener('hashchange', () => store.visit())
 if (import.meta.env.DEV) Object.assign(window, { store })

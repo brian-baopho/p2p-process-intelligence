@@ -25,6 +25,8 @@ export interface Format {
   monthShort(ym: string): string
   /** 3 March 2018 or 3. März 2018 */
   date(t: number): string
+  /** 3 Mar 2018 or 3. März 2018 */
+  dateShort(t: number): string
   /** a, b and c */
   list(parts: string[]): string
   /** Small numbers as words: three, drei. */
@@ -42,6 +44,7 @@ function make(lang: Lang): Format {
   const long = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const short = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' })
   const full = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const brief = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   const list = new Intl.ListFormat(locale, { type: 'conjunction' })
   const int = (n: number) => nf(lang, { maximumFractionDigits: 0 }).format(Math.round(n))
   return {
@@ -57,6 +60,7 @@ function make(lang: Lang): Format {
     month: (ym) => long.format(at(ym)),
     monthShort: (ym) => short.format(at(ym)).replace('.', ''),
     date: (t) => full.format(t),
+    dateShort: (t) => brief.format(t),
     list: (parts) => list.format(parts),
     word: (n) => WORDS[lang][n] ?? int(n),
   }

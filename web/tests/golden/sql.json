@@ -12,7 +12,7 @@
   "value": 250383
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 10641
  },
  {
@@ -36,7 +36,7 @@
   "value": 68482
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 199950
  },
  {
@@ -44,11 +44,11 @@
   "value": 949
  },
  {
-  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.20543143940297084
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
   "value": 51696
  },
  {
@@ -56,31 +56,31 @@
   "value": 251646
  },
  {
-  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
   "value": 0.411870166976005
  },
  {
-  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
   "value": 0.44118307077779273
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id <> 'vendorID_0550'\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
   "value": 50478
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 10641
  },
  {
-  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and document_type = 'Framework order'",
   "value": 0.7841226601526212
  },
  {
-  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 14",
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 7 and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 < 14",
   "value": 0.1290560608017119
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 91\n  and first_cleared_at is not null\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', po_created_at, first_goods_receipt_at) / 1440.0 >= 91\n  and first_cleared_at is not null\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
   "value": 775
  },
  {
@@ -88,15 +88,15 @@
   "value": 25351
  },
  {
-  "sql": "select sum(item_value_units) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 >= 0 and date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 < 30",
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 >= 0 and date_diff('minute', first_invoice_booked_at, first_cleared_at) / 1440.0 < 30",
   "value": 0.5453314615659263
  },
  {
-  "sql": "select count(*) filter (where (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-2')\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
   "value": 949
  },
  {
@@ -124,7 +124,7 @@
   "value": 250383
  },
  {
-  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0.867772171907696
  },
  {
@@ -148,7 +148,7 @@
   "value": 0.13961332904996934
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and has_rework",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and has_rework",
   "value": 0
  },
  {
@@ -180,7 +180,7 @@
   "value": 0.0412606036778284
  },
  {
-  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 0.06911993769470405
  },
  {
@@ -204,7 +204,7 @@
   "value": 2544
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 187425
  },
  {
@@ -236,7 +236,7 @@
   "value": 0.0377781239141635
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and has_sod_conflict",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and has_sod_conflict",
   "value": 2003
  },
  {
@@ -260,7 +260,7 @@
   "value": 68482
  },
  {
-  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0
  },
  {
@@ -292,7 +292,7 @@
   "value": 655
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
   "value": 7664
  },
  {
@@ -316,7 +316,7 @@
   "value": 0.0028349794061743616
  },
  {
-  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and needs_goods_receipt and first_cleared_at is not null",
   "value": 0
  },
  {
@@ -348,7 +348,7 @@
   "value": 182364
  },
  {
-  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0
  },
  {
@@ -372,7 +372,7 @@
   "value": 0.7943109138167693
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and is_completed\n  and is_clean",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and is_completed\n  and is_clean",
   "value": 150955
  },
  {
@@ -404,7 +404,7 @@
   "value": 0.7364240133751889
  },
  {
-  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 0.7482476635514018
  },
  {
@@ -428,7 +428,7 @@
   "value": 68482
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 187425
  },
  {
@@ -460,7 +460,7 @@
   "value": 0.2268944612841003
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice\n  and expects_invoice and not is_completed",
   "value": 2586
  },
  {
@@ -484,7 +484,7 @@
   "value": 68482
  },
  {
-  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0.26270197384873767
  },
  {
@@ -516,7 +516,7 @@
   "value": 55704
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 10272
  },
  {
@@ -540,7 +540,7 @@
   "value": 0.2898237092138235
  },
  {
-  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and expects_invoice",
   "value": 0.22764305722288916
  },
  {
@@ -572,7 +572,7 @@
   "value": 250383
  },
  {
-  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0.1409125976625066
  },
  {
@@ -596,7 +596,7 @@
   "value": 0.03647673841301364
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
   "value": 0
  },
  {
@@ -628,7 +628,7 @@
   "value": 0.0929426983135602
  },
  {
-  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0.10948219152335306
  },
  {
@@ -652,7 +652,7 @@
   "value": 1923
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 199950
  },
  {
@@ -684,7 +684,7 @@
   "value": 0.10566611950491847
  },
  {
-  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
   "value": 5134
  },
  {
@@ -708,7 +708,7 @@
   "value": 68482
  },
  {
-  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (has_rework or invoice_before_po or has_sod_conflict or paid_before_goods_receipt)",
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (select case_id from fct_events where activity = 'Delete Purchase Order Item')\n  and not (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt)",
   "value": 0
  },
  {

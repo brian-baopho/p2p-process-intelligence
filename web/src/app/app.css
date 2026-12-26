@@ -267,8 +267,7 @@ main {
   touch-action: pan-y;
 }
 .head,
-.text,
-.wait {
+.text {
   position: relative;
   z-index: 2;
   padding: 0 var(--pad);
@@ -284,10 +283,6 @@ main {
 }
 .text {
   grid-row: 3;
-}
-.wait {
-  grid-row: 3;
-  color: var(--soft);
 }
 .hole {
   position: relative;
@@ -431,6 +426,11 @@ h2 {
     min-width: 0;
     margin-top: 0;
   }
+}
+/* As high as most headlines, so that nothing moves when the real one arrives. */
+h1.wait {
+  min-height: 2.1em;
+  color: var(--calm);
 }
 .opening > span {
   display: block;
@@ -633,8 +633,12 @@ thead th {
   color: var(--soft);
 }
 .scroll table {
+  width: 100%;
   font-size: 14px;
   white-space: nowrap;
+}
+.scroll :is(th, td) {
+  padding-right: 14px;
 }
 .table > div,
 .scroll {
@@ -1026,6 +1030,13 @@ thead th {
 .app[data-layout='wide'] .author {
   margin-top: 12px;
 }
+.author button {
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
 .author ul {
   display: flex;
   flex-wrap: wrap;
@@ -1072,6 +1083,10 @@ thead th {
   box-shadow: 0 18px 50px -20px #0b0d1266;
   font-size: 15px;
 }
+/* The card never covers the dot it is about. */
+.item[data-place='left'] {
+  justify-self: start;
+}
 .item header {
   display: flex;
   justify-content: space-between;
@@ -1086,7 +1101,7 @@ thead th {
 }
 .item li {
   display: grid;
-  grid-template-columns: 118px 1fr;
+  grid-template-columns: 104px 1fr;
   gap: 10px;
   padding: 5px 0;
   border-top: 1px solid var(--line);
@@ -1094,6 +1109,9 @@ thead th {
 .item time,
 .item li small {
   color: var(--soft);
+}
+.item time {
+  white-space: nowrap;
 }
 .item [data-changes] span {
   font-weight: 600;
@@ -1111,7 +1129,7 @@ thead th {
 /* ---- Sheets ---- */
 
 .sheet {
-  width: min(640px, 100vw);
+  width: min(690px, 100vw);
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -1174,7 +1192,8 @@ thead th {
 .code pre {
   margin: 0;
   padding: 8px 14px 14px;
-  overflow-x: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   font: 14px/1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 .fields > div {
@@ -1432,8 +1451,7 @@ thead th {
     grid-area: 3 / 1;
     position: relative;
   }
-  .text,
-  .wait {
+  .text {
     grid-row: 4;
     padding-bottom: 28px;
   }
@@ -1487,6 +1505,12 @@ thead th {
     width: auto;
     max-height: 52svh;
     margin: 0 10px calc(var(--floor-h) + 10px);
+  }
+  .item[data-place='top'] {
+    align-self: start;
+    top: 10px;
+    bottom: auto;
+    margin-top: 62px;
   }
   .sheet {
     width: 100vw;

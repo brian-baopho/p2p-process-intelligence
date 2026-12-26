@@ -69,8 +69,7 @@ export const UI = {
   readAs: ['Read as', 'Verstanden als'],
   next: ['Ask next', 'Weiter fragen'],
   back: ['Back to the story', 'Zurück zur Geschichte'],
-  thinking: ['Counting', 'Wird gezählt'],
-  loading: ['Loading the items', 'Die Positionen werden geladen'],
+  counting: ['One moment, counting # items.', 'Einen Moment, # Positionen werden gezählt.'],
 
   guess: ['A guess, not in the data', 'Vermutung, steht nicht in den Daten'],
   copy: ['Copy the text', 'Text kopieren'],
