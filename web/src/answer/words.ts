@@ -172,8 +172,8 @@ const M: Record<string, MeasureWords> = {
     topic: ['the share of items with a problem', 'der Anteil der Positionen mit Problem'],
     of: ['of all items', 'aller Positionen'],
     means: [
-      'The item has at least one of four problems: it was reworked, the invoice is older than the order, it was paid before the goods arrived, or one person did two jobs that belong in different hands.',
-      'Die Position hat mindestens eines von vier Problemen: Sie wurde nachgearbeitet, die Rechnung ist älter als die Bestellung, sie wurde vor dem Wareneingang bezahlt oder eine Person hat zwei Aufgaben erledigt, die in verschiedene Hände gehören.',
+      'The item has at least one of four problems. It was reworked, the invoice is older than the order, it was paid before the goods arrived, or one person did two jobs that belong in different hands.',
+      'Die Position hat mindestens eines von vier Problemen. Sie wurde nachgearbeitet, die Rechnung ist älter als die Bestellung, sie wurde vor dem Wareneingang bezahlt oder eine Person hat zwei Aufgaben erledigt, die in verschiedene Hände gehören.',
     ],
   },
   changed: {

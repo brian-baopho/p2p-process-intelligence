@@ -39,6 +39,8 @@ export interface PictureSpec {
   build(room: Room): Picture
   /** Texts for the anchors of the picture, by anchor id. */
   labels: Record<string, Label>
+  /** What the colours mean, where no label says it. The most frequent comes first. */
+  legend?: { ink: number; text: string; tiny?: string }[]
   /** What the picture shows, for people who cannot see it. */
   alt: string
 }

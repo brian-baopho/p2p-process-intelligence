@@ -102,7 +102,7 @@ export function pairs(c: Ctx, s: Extract<Step, { kind: 'pairs' }>): Piece {
         for (const [two, k] of order) if ((v & two) === two) return k
         return -1
       },
-      (i) => items.bits[i] & ANY_CHECK,
+      'problem',
     ),
     table: {
       head: de ? ['Zwei Probleme', 'Positionen mit beiden', 'Anteil am selteneren', 'In Ordnung, wenn beide weg sind'] : ['Two problems', 'Items with both', 'Share of the rarer one', 'In order if both are gone'],
@@ -162,7 +162,7 @@ function several(c: Ctx, s: Extract<Step, { kind: 'pairs' }>, by: Uint32Array, m
           ]
         : []),
     ],
-    picture: barsPicture(c, rows, (i) => ((!mask || mask[i]) && items.bits[i] & ANY_CHECK ? rows.findIndex((x) => x.id === `several:${bitsIn(items.bits[i] & ANY_CHECK) - 1}`) : -1), (i) => items.bits[i] & ANY_CHECK),
+    picture: barsPicture(c, rows, (i) => ((!mask || mask[i]) && items.bits[i] & ANY_CHECK ? rows.findIndex((x) => x.id === `several:${bitsIn(items.bits[i] & ANY_CHECK) - 1}`) : -1), 'problem'),
     next: asks(lang, 'together', 'first'),
   }
 }

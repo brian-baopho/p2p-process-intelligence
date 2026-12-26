@@ -11,7 +11,7 @@ import { write } from './letters.ts'
 import { automatic, events, sql } from './log.ts'
 import { pairs } from './pairs.ts'
 import { time, trend } from './times.ts'
-import { plain } from '../text/rich.ts'
+import { halve, plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
 
 export interface Told {
@@ -85,6 +85,13 @@ export const WINNER = '*'
 const fill = (where: Filter, w: Piece['winner']): Filter =>
   where.flatMap((x): Condition[] => ('by' in x && x.is.includes(WINNER) ? (w ? [{ by: w.by as 'vendor', is: [w.name] }] : []) : [x]))
 
+/** A headline says one thing. What a long one adds becomes the first paragraph below it. */
+function brief<T extends Answer>(a: T): T {
+  if (plain(a.headline).length <= 125) return a
+  const [first, rest] = halve(a.headline)
+  return rest.length ? { ...a, headline: first, body: [rest, ...a.body] } : a
+}
+
 export function tell(c: Ctx, question: string, plan: Plan): Told {
   let winner: Piece['winner']
   const parts: Answer[] = []
@@ -96,7 +103,7 @@ export function tell(c: Ctx, question: string, plan: Plan): Told {
     const piece = make(c, step)
     if (piece.winner) winner = piece.winner
     // Two halves of a question can lead to the same answer; it is told once.
-    if (!parts.some((x) => plain(x.headline) === plain(piece.headline))) parts.push(piece)
+    if (!parts.some((x) => plain(x.headline) === plain(piece.headline))) parts.push(brief(piece))
   }
   return { question, reading: plan.reading, parts, winner }
 }

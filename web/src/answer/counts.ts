@@ -7,7 +7,7 @@ import { isShare, isSpan, run, type Measure, type Stat } from '../engine/query.t
 import { pathsWith, select, type Filter } from '../engine/select.ts'
 import { halvesScene } from '../stage/pictures.ts'
 import { num, r, type Rich } from '../text/rich.ts'
-import { barsPicture, checkLabel, countOf, fieldPicture, linePicture, maskOf, paint, shown, verdict, type Row } from './kit.ts'
+import { barsPicture, checkLabel, countOf, fieldPicture, legendOf, linePicture, maskOf, paint, shown, verdict, type Row } from './kit.ts'
 import { inScope, itemsPhrase, restName, scopeName } from './phrases.ts'
 import { askAbout, askAverage, askFix, askHalf, askMost, asks, askSlow, askWhy } from './questions.ts'
 import type { Answer, Ctx, RankBy, Step } from './types.ts'
@@ -381,7 +381,7 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
     headline: headline.length && typeof headline[0] === 'string' ? [cap(headline[0]), ...headline.slice(1)] : headline,
     body,
     note,
-    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' ? (i) => items.bits[i] & ANY_CHECK : paint(items, m), { upright: by === 'month' || by === 'wait' || day }),
+    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' || m === 'problem' ? 'problem' : paint(items, m), { upright: by === 'month' || by === 'wait' || day }),
     table: { head: [cap(one), cap(isSpan(m) ? (de ? 'Tage' : 'Days') : stat === 'share' ? (de ? 'Quote' : 'Rate') : title), stat === 'share' || isSpan(m) ? (de ? 'Positionen' : 'Items') : de ? 'Anteil' : 'Share'], rows: list.map((x) => [[x.name], x.text, x.small]) },
     winner,
     next: nextAfterRank(c, s, winner?.name),
@@ -566,7 +566,7 @@ function problems(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
     headline: order[0] === 'changed' ? headline : de ? r`Am häufigsten: ${line(rows[0])}.` : r`Most common: ${line(rows[0])}.`,
     body,
     note: [de ? 'Eine Position kann mehrere Probleme haben. Die Beträge in den Daten sind anonymisiert und keine Euro, deshalb stehen hier nur Anteile.' : 'One item can have several problems. The amounts in the data are anonymised and not euros, so only shares are shown.'],
-    picture: barsPicture(c, rows.map((x) => ({ id: x.id, name: x.name, value: x.value, text: x.text, small: x.small })), (i) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1), (i) => items.bits[i] & ANY_CHECK),
+    picture: barsPicture(c, rows.map((x) => ({ id: x.id, name: x.name, value: x.value, text: x.text, small: x.small })), (i) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1), 'problem'),
     table: { head: [de ? 'Problem' : 'Problem', de ? 'Positionen' : 'Items', de ? 'Quote' : 'Rate', de ? 'Anteil am Bestellwert' : 'Share of order value'], rows: rows.map((x) => [[x.name], x.text, x.small, [f.pct(byValue.find((v) => `check:${v.k}` === x.id)?.v ?? 0)]]) },
     next: [askWhy(order[0], where, lang), ...asks(lang, 'first')],
   }
@@ -604,6 +604,7 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
         { id: 'few', groups: few.map((x) => x.key) },
         { id: 'many', groups: k.groups.slice(k.count).map((x) => x.key) },
       ]),
+      legend: legendOf(c, (i) => mask[i] > 0),
       labels: {
         few: { text: [`${f.int(k.count)} ${many}`], small: [`${f.int(k.sum)} ${de ? 'Fälle' : 'cases'}`] },
         many: { text: [`${f.int(k.groups.length - k.count)} ${many}`], small: [`${f.int(k.total - k.sum)} ${de ? 'Fälle' : 'cases'}`] },
@@ -688,7 +689,7 @@ export function compare(c: Ctx, s: Extract<Step, { kind: 'compare' }>): Piece {
   return {
     headline,
     body,
-    picture: barsPicture(c, sides.map((x, k) => ({ id: `side:${k}`, name: cap(x.name), value: x.value, text: [shown(c, m, stat, x.where, x.value)] })), groupOf, isSpan(m) ? (i) => items.bits[i] & ANY_CHECK : paint(items, m)),
+    picture: barsPicture(c, sides.map((x, k) => ({ id: `side:${k}`, name: cap(x.name), value: x.value, text: [shown(c, m, stat, x.where, x.value)] })), groupOf, isSpan(m) || m === 'problem' ? 'problem' : paint(items, m)),
     next: [isSpan(m) ? askSlow(high.where, lang) : askWhy(m, high.where, lang), ...asks(lang, 'first')],
   }
 }

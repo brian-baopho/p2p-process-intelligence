@@ -245,6 +245,17 @@ export function sortInto(n: number, groups: number, groupOf: (i: number) => numb
   return { index, from }
 }
 
+/**
+ * One colour for every item. Whoever has several problems takes one of their colours, always the
+ * same one: a mixture would be a fifth colour that nobody can name.
+ */
+export function oneInk(bits: number, i: number): number {
+  const mine = bits & ANY_CHECK
+  if (!(mine & (mine - 1))) return mine
+  const inks = [1, 2, 4, 8].filter((b) => mine & b)
+  return inks[Math.floor(hash(i + 97) * inks.length)]
+}
+
 type Fill = 'across' | 'up'
 /** Stands items in a rectangle: row after row, or, growing from an axis, column after column. */
 function stand(f: Formation, index: Uint32Array, from: number, to: number, r: Rect, inkOf: (i: number) => number, fill: Fill, most = 7) {
@@ -338,6 +349,7 @@ export interface Block {
  */
 export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesOf: ArrayLike<number>, blocks: Block[], accent?: string): Picture {
   const f = makeFormation(items.n)
+  const ink = (i: number) => oneInk(items.bits[i], i)
   const vendors = tilesOf as Uint16Array
   // Every pair of block and vendor is one slot.
   const width = 1 + blocks.reduce((m, b) => b.tiles.reduce((x, t) => Math.max(x, t.key), m), 0)
@@ -352,7 +364,7 @@ export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesO
       const k = blockOf.get(by[i])
       return k === undefined ? -1 : slot[k * width + vendors[i]]
     },
-    (i) => (items.bits[i] & ANY_CHECK ? 16 - (items.bits[i] & ANY_CHECK) : 20),
+    (i) => (items.bits[i] & ANY_CHECK ? 16 - ink(i) : 20),
   )
   const gap = room.phone ? 5 : 9
   const strip = room.phone ? 17 : 24
@@ -377,7 +389,7 @@ export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesO
     const inner = named ? { ...box, y: box.y + high, h: box.h - high } : box
     if (named) anchors.push({ id: b.id, x: box.x, y: box.y + high - (room.phone ? 3 : 5), align: 'left', valign: 'bottom', max: mine ? Math.max(box.w, 150) : box.w })
     tiles(b.tiles.map((t) => t.n), inner).forEach((r) => {
-      stand(f, sorted.index, sorted.from[at], sorted.from[at + 1], inset(r, room.phone ? 0.8 : 1.6), (i) => items.bits[i] & ANY_CHECK, 'across', 5)
+      stand(f, sorted.index, sorted.from[at], sorted.from[at + 1], inset(r, room.phone ? 0.8 : 1.6), ink, 'across', 5)
       if (accent && !mine) for (let j = sorted.from[at]; j < sorted.from[at + 1]; j++) f.look[4 * sorted.index[j] + 3] = 92
       at++
     })
@@ -409,7 +421,7 @@ export function wordScene(items: Items, sketch: Sketch, room: Room, word: { w: n
       f.place[p + 1] = top + y + (hash(i + 13) - 0.5) * 0.35 * pitch
       f.place[p + 2] = f.place[p + 3] = 0
       f.look[p] = 0
-      f.look[p + 1] = items.bits[i] & ANY_CHECK
+      f.look[p + 1] = oneInk(items.bits[i], i)
       f.look[p + 2] = clamp(pitch * 0.92 * 8, 8, 40)
     }
   }
@@ -425,6 +437,7 @@ export interface Half {
 /** Two fields of the same size: a few big blocks against many small ones. */
 export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint8Array, by: ArrayLike<number>, halves: [Half, Half]): Picture {
   const f = startGround(items, sketch, room)
+  const ink = (i: number) => oneInk(items.bits[i], i)
   const place = new Map<number, number>()
   halves.forEach((h) => h.groups.forEach((g) => place.set(g, place.size)))
   let top = 0
@@ -435,7 +448,7 @@ export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint
     items.n,
     place.size,
     (i) => (mask[i] ? slot[by[i]] ?? -1 : -1),
-    (i) => items.bits[i] & ANY_CHECK,
+    ink,
   )
   const gap = room.phone ? 34 : 44
   const head = room.phone ? 26 : 34
@@ -447,7 +460,7 @@ export function halvesScene(items: Items, sketch: Sketch, room: Room, mask: Uint
     const sizes = half.groups.map((_, j) => sorted.from[at + j + 1] - sorted.from[at + j])
     tiles(sizes, boxes[k]).forEach((r, j) => {
       const tile = inset(r, k ? 1.6 : room.phone ? 3 : 5)
-      stand(f, sorted.index, sorted.from[at + j], sorted.from[at + j + 1], tile, (i) => items.bits[i] & ANY_CHECK, 'across', 5)
+      stand(f, sorted.index, sorted.from[at + j], sorted.from[at + j + 1], tile, ink, 'across', 5)
     })
     at += half.groups.length
   })

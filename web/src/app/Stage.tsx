@@ -161,7 +161,8 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     const same = shown.current.spec === picture
     const fresh = shown.current.spec === null
     c.resize(w, h, Math.min(devicePixelRatio || 1, 2))
-    const next = picture.build(room)
+    const above = picture.legend ? (room.phone ? 26 : 36) : 0
+    const next = picture.build({ ...room, y: room.y + above, h: room.h - above })
     let timer = 0
     const reveal = () => setPlaced({ spec: picture, picture: next, room })
     if (fresh) requestAnimationFrame(() => onHere?.())
@@ -239,6 +240,16 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
       {children}
       {current && (
         <div className="labels" ref={labels} key={current.spec.alt} data-dim={marked >= 0 || undefined}>
+          {current.spec.legend && (
+            <p className="legend" style={{ left: current.room.x, top: current.room.y, width: current.room.w }}>
+              {current.spec.legend.map((l) => (
+                <span key={l.ink}>
+                  <i className="ink" style={{ background: inkVar(l.ink) }} />
+                  {(current.room.phone && l.tiny) || l.text}
+                </span>
+              ))}
+            </p>
+          )}
           {current.picture.rules?.map((l, k) => (
             <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
           ))}

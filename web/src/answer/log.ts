@@ -1,7 +1,6 @@
 // Answers about the log itself: how many steps an item takes, which of them no person booked,
 // and the query behind a number.
 
-import { ANY_CHECK } from '../data/items.ts'
 import { groups, quantile } from '../engine/measure.ts'
 import { isShare, isSpan, type Query } from '../engine/query.ts'
 import { remember } from '../engine/spans.ts'
@@ -30,7 +29,7 @@ const MOST = 9
 
 /** How many steps an item takes. */
 export function events(c: Ctx, s: Extract<Step, { kind: 'events' }>): Piece {
-  const { items, lang, f } = c
+  const { lang, f } = c
   const de = lang === 'de'
   const mask = maskOf(c, s.where)
   const all = lengths(c)
@@ -63,7 +62,7 @@ export function events(c: Ctx, s: Extract<Step, { kind: 'events' }>): Piece {
         : r`Together that is ${f.int(total)} steps for ${shown(c, 'items', 'count', s.where)} items. Nine in ten need at most ${f.int(quantile(sorted, 0.9))}, the longest one ${f.int(longest)}.`,
       ...longOnes(c, all, mask),
     ],
-    picture: barsPicture(c, rows, (i) => ((!mask || mask[i]) && all[i] ? slot(all[i]) : -1), (i) => items.bits[i] & ANY_CHECK, { upright: true, axis: de ? 'Schritte je Position' : 'Steps per item' }),
+    picture: barsPicture(c, rows, (i) => ((!mask || mask[i]) && all[i] ? slot(all[i]) : -1), 'problem', { upright: true, axis: de ? 'Schritte je Position' : 'Steps per item' }),
     next: asks(lang, 'path', 'long'),
   }
 }

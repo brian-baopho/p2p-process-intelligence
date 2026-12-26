@@ -732,12 +732,25 @@ thead th {
 .label a:hover {
   text-decoration-color: currentColor;
 }
-.label .ink {
+:is(.label, .legend) .ink {
   display: inline-block;
   width: 11px;
   height: 11px;
   margin-right: 7px;
   border-radius: 6px;
+}
+/* One line only: what does not fit there is the rarest colour. */
+.legend {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  height: 20px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  animation: show 0.7s 0.9s both;
 }
 .rule {
   position: absolute;
@@ -1499,6 +1512,19 @@ thead th {
   .label,
   .label small {
     font-size: 14px;
+  }
+  /* There is no empty paper beside the crowd here, so the words must stand on top of it. */
+  .label small {
+    color: var(--ink);
+  }
+  .legend {
+    gap: 0 12px;
+    font-size: 13px;
+  }
+  .legend .ink {
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
   }
   .story ol {
     flex: 1;

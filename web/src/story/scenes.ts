@@ -5,7 +5,7 @@
 import { AUTHOR } from '../author.ts'
 import { first, guessFor, levers, leverSummary, waiting } from '../answer/causes.ts'
 import { kindsOf } from '../answer/causes.ts'
-import { linePicture, shown } from '../answer/kit.ts'
+import { legendOf, linePicture, shown } from '../answer/kit.ts'
 import { askMost, askWhy, asks } from '../answer/questions.ts'
 import type { Ctx, Label } from '../answer/types.ts'
 import { valueName } from '../answer/words.ts'
@@ -72,6 +72,7 @@ function where(c: Ctx): Scene | null {
     picture: {
       build: (room) => mapScene(items, room, g.of, vendors.of, blocks, String(worst.key)),
       labels,
+      legend: legendOf(c, () => true),
       alt: de
         ? `Eine Karte des ganzen Unternehmens: ${f.int(sizes.length)} Blöcke, je größer, desto mehr Positionen. In ${name} ist fast die Hälfte farbig.`
         : `A map of the whole company: ${f.int(sizes.length)} blocks, the bigger the more items. In ${name} almost half of it is coloured.`,

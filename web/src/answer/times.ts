@@ -1,6 +1,5 @@
 // Answers about time: how long, where the days go, how something developed over the months.
 
-import { ANY_CHECK } from '../data/items.ts'
 import { days, groups, openMonths, property, rate, share, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
 import { isSpan, partOf, run, type Percentile } from '../engine/query.ts'
 import { legs } from '../engine/why.ts'
@@ -9,7 +8,7 @@ import { daysScene } from '../stage/pictures.ts'
 import { INK } from '../crowd/formation.ts'
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
-import { barsPicture, dative, fieldPicture, maskOf, paint, shown, tagen, type Row } from './kit.ts'
+import { barsPicture, byProblem, dative, fieldPicture, legendOf, maskOf, paint, shown, tagen, type Row } from './kit.ts'
 import { period } from './period.ts'
 import { inScope } from './phrases.ts'
 import type { Ctx, PictureSpec, Step } from './types.ts'
@@ -23,9 +22,11 @@ export function daysPicture(c: Ctx, id: SpanId, where: Filter, marks: { id: stri
   for (const m of marks) labels[m.id] = { text: m.text, small: m.small }
   for (let d = 0; d <= last; d += 5) labels[`day:${d}`] = { text: [d === 0 ? (de ? 'Tag 0' : 'Day 0') : f.int(d)] }
   const d = days(items, id)
+  const mask = maskOf(c, where)
   return {
-    build: (room) => daysScene(items, sketch, room, d, maskOf(c, where), last, (i) => items.bits[i] & ANY_CHECK, marks),
+    build: (room) => daysScene(items, sketch, room, d, mask, last, byProblem(items), marks),
     labels,
+    legend: legendOf(c, (i) => (!mask || mask[i] > 0) && d[i] >= 0 && d[i] < last),
     alt: de
       ? `Jeder Punkt steht bei dem Tag, an dem die Position fertig war. ${marks.map((m) => `${m.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; ')}.`
       : `Every dot stands at the day the item was done. ${marks.map((m) => `${m.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; ')}.`,
@@ -245,15 +246,18 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   const slot = new Map(rows.map((x, k) => [x.key, k]))
   const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0) : undefined }))
   const unripe = m === 'items' ? [] : rows.flatMap((x, k) => (open.has(x.name) ? [k] : []))
-  const ink = isSpan(m) || m === 'items' ? (i: number) => items.bits[i] & ANY_CHECK : paint(items, m)
+  const mixed = isSpan(m) || m === 'items' || m === 'problem'
+  const ink = mixed ? byProblem(items) : paint(items, m)
   const faint = new Set(rows.filter((x) => open.has(x.name) && m !== 'items').map((x) => x.key))
+  const groupOf = (i: number) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1)
   return {
     headline,
     body,
     guess,
     note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen${atEnd ? ', weil die Daten dort enden' : ''}. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items${atEnd ? ' because the data ends there' : ''}. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
-    picture: barsPicture(c, bars, (i) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1), (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), {
+    picture: barsPicture(c, bars, groupOf, (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), {
       upright: true,
+      legend: mixed ? (i) => groupOf(i) >= 0 && !faint.has(g.of[i]) : undefined,
       over: unripe.length ? { from: unripe[0], to: unripe[unripe.length - 1], text: de ? 'noch offen' : 'still open' } : undefined,
     }),
     table: { head: [de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[f.month(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },

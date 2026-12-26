@@ -6,7 +6,7 @@ import { INK } from '../crowd/formation.ts'
 import { property, rate, share, type Groups, type ShareId } from '../engine/measure.ts'
 import { isShare, run, type Measure, type Query, type Stat } from '../engine/query.ts'
 import { select, type Condition, type Filter } from '../engine/select.ts'
-import { barsScene, fieldScene, lineScene, type Bar } from '../stage/pictures.ts'
+import { barsScene, fieldScene, lineScene, oneInk, type Bar } from '../stage/pictures.ts'
 import { format, type Lang } from '../text/format.ts'
 import { num, r, type Num, type Rich } from '../text/rich.ts'
 import type { Ctx, Label, PictureSpec } from './types.ts'
@@ -52,7 +52,8 @@ export function inkOf(m: Measure): number {
 
 /** Colour per item: the reason it left the line, or the ink of the measure for the others. */
 export function paint(items: Items, m: Measure): (i: number) => number {
-  if (m === 'problem') return (i) => items.bits[i] & ANY_CHECK || INK.strong
+  if (m === 'problem') return (i) => oneInk(items.bits[i], i) || INK.strong
+  if (m.startsWith('all:')) return (i) => oneInk(items.bits[i] & inkOf(m), i)
   const ink = inkOf(m)
   return () => ink
 }
@@ -64,6 +65,34 @@ const CHECK_LABEL: Record<Check, [string, string]> = {
   prepaid: ['paid before the goods arrived', 'bezahlt vor dem Wareneingang'],
 }
 export const checkLabel = (k: Check, c: Ctx) => say(CHECK_LABEL[k], c.lang)
+
+const CHECK_SHORT: Record<Check, [string, string]> = {
+  changed: ['corrected', 'korrigiert'],
+  duties: ['one person, two jobs', 'eine Person, zwei Aufgaben'],
+  early: ['invoiced too early', 'Rechnung zu früh'],
+  prepaid: ['paid too early', 'zu früh bezahlt'],
+}
+
+/** Every item in the colour of its problem, for pictures of all kinds of items. */
+export const byProblem = (items: Items) => (i: number) => oneInk(items.bits[i], i)
+
+/** Names the colours of a picture that shows `inside`; a colour nobody would find is left out. */
+export function legendOf(c: Ctx, inside: (i: number) => boolean): PictureSpec['legend'] {
+  const ink = byProblem(c.items)
+  const count = new Uint32Array(ANY_CHECK + 1)
+  let all = 0
+  for (let i = 0; i < c.items.n; i++) if (inside(i)) count[(all++, ink(i))]++
+  const coloured = all - count[0]
+  if (!coloured) return undefined
+  return [
+    ...CHECKS.filter((k) => count[BIT[k]] > Math.min(all / 200, coloured / 40)).map((k) => ({
+      ink: BIT[k],
+      text: say(CHECK_SHORT[k], c.lang),
+      tiny: k === 'duties' ? (c.lang === 'de' ? 'zwei Aufgaben' : 'two jobs') : undefined,
+    })),
+    ...(count[0] ? [{ ink: INK.calm, text: c.lang === 'de' ? 'kein Problem' : 'no problem' }] : []),
+  ].sort((a, b) => (a.ink === INK.calm ? 1 : b.ink === INK.calm ? -1 : count[b.ink] - count[a.ink]))
+}
 
 const CHECK_QUESTION: Record<Check, [string, string]> = {
   changed: ['Why do so many orders have to be corrected?', 'Warum müssen so viele Bestellungen korrigiert werden?'],
@@ -131,6 +160,7 @@ export function fieldPicture(c: Ctx, m: Measure, where: Filter): PictureSpec {
   return {
     build: (room) => fieldScene(items, sketch, room, inside, ink),
     labels,
+    legend: m === 'problem' ? legendOf(c, (i) => inside[i] === 2) : undefined,
     alt: de ? `Ein Feld aus ${f.int(b)} Punkten, ${f.int(h)} davon farbig: ${say(w.cases, lang)}.` : `A field of ${f.int(b)} dots, ${f.int(h)} of them in colour: ${say(w.cases, lang)}.`,
   }
 }
@@ -149,7 +179,7 @@ export interface Row {
 }
 
 /** Bars built from the items they count. */
-export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string } } = {}): PictureSpec {
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: 'problem' | ((i: number) => number), o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string }; legend?(i: number): boolean } = {}): PictureSpec {
   const top = Math.max(1e-9, ...rows.map((x) => x.value))
   const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
   const labels: Record<string, Label> = {}
@@ -160,8 +190,9 @@ export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number,
   if (o.axis) labels.axis = { text: [], small: [o.axis] }
   if (o.over) labels.over = { text: [], small: [o.over.text] }
   return {
-    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to] }),
+    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to] }),
     labels,
+    legend: o.legend ? legendOf(c, o.legend) : ink === 'problem' ? legendOf(c, (i) => groupOf(i) >= 0) : undefined,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
   }
 }
