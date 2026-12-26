@@ -2,7 +2,7 @@
 // tests/engine.test.ts checks them against reports/metrics.json and the dbt results.
 
 import { ANY_CHECK, BIT, NEVER, PAID, RULE_SHIFT, type Check, type DimensionId, type Items } from '../data/items.ts'
-import { monthIndex, monthName, pathsWith } from './select.ts'
+import { monthIndex, monthName, pathsWith, WEEKDAYS, weekdays } from './select.ts'
 import { DAY, days, flows, remember, times, type SpanId } from './spans.ts'
 
 export { days, SPANS, type SpanId } from './spans.ts'
@@ -107,8 +107,8 @@ export interface Groups {
   of: ArrayLike<number>
 }
 
-/** `weekday` = the day of the order, `payday` = the day of the payment. */
-export type GroupId = DimensionId | 'month' | 'wait' | 'weekday' | 'payday' | 'path'
+/** `month` and `weekday` are those of the order, `paymonth` and `payday` those of the first payment. */
+export type GroupId = DimensionId | 'month' | 'paymonth' | 'wait' | 'weekday' | 'payday' | 'path'
 
 /** Waiting time from order to goods, in days: where one bar ends and the next begins. */
 export const WAIT_EDGES = [0, 7, 14, 21, 28, 42, 56, 70, 91, Infinity]
@@ -119,9 +119,9 @@ export function groups(items: Items, by: GroupId): Groups {
     if (!p) throw new Error('Paths are not loaded')
     return { names: Array.from({ length: p.from.length - 1 }, (_, k) => String(k + 1)), of: p.of }
   }
-  if (by === 'month') {
-    return remember(items, 'months', () => {
-      const po = times(items).po
+  if (by === 'month' || by === 'paymonth') {
+    return remember(items, by, () => {
+      const po = by === 'month' ? times(items).po : times(items).paid
       const raw = new Int32Array(items.n)
       let low = Infinity
       let high = -Infinity
@@ -129,7 +129,7 @@ export function groups(items: Items, by: GroupId): Groups {
       let day = -1
       let m = 0
       for (let i = 0; i < items.n; i++) {
-        // A visitor's file may lack the order date; such an item is in no month.
+        // Not paid yet, or a visitor's file without an order date: such an item is in no month.
         if (po[i] === NEVER) {
           raw[i] = -1
           continue
@@ -147,13 +147,7 @@ export function groups(items: Items, by: GroupId): Groups {
     })
   }
   if (by === 'weekday' || by === 'payday') {
-    return remember(items, by, () => {
-      const at = by === 'payday' ? times(items).paid : times(items).po
-      const start = new Date(items.epoch).getUTCDay()
-      const of = new Int8Array(items.n)
-      for (let i = 0; i < items.n; i++) of[i] = at[i] === NEVER ? -1 : (Math.floor(at[i] / DAY) + start + 6) % 7
-      return { names: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], of }
-    })
+    return remember(items, by, () => ({ names: [...WEEKDAYS], of: weekdays(items, by === 'payday' ? times(items).paid : times(items).po) }))
   }
   if (by === 'wait') {
     return remember(items, 'waits', () => {

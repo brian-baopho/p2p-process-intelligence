@@ -16,6 +16,7 @@
  "fct_items[invoice_before_po]",
  "fct_items[is_clean]",
  "fct_items[is_completed]",
+ "fct_items[item_type]",
  "fct_items[item_value_units]",
  "fct_items[needs_goods_receipt]",
  "fct_items[paid_before_goods_receipt]",

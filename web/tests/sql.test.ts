@@ -27,6 +27,10 @@ const WHERE: Filter[] = [
   [{ corrected: 'after' }, { took: 'order_goods', days: [0, 7] }],
   [{ by: 'class', is: ['A'] }],
   [{ by: 'class', is: ['A', 'B'], not: true }],
+  [{ step: 'Record Goods Receipt', times: 2 }],
+  [{ step: 'Record Invoice Receipt', times: 3, not: true }, { by: 'type', is: ['Standard'] }],
+  [{ weekday: ['sat', 'sun'] }],
+  [{ weekday: ['sat', 'sun'], not: true }, { step: 'Create Purchase Requisition Item' }],
 ]
 const SHARES: ShareId[] = ['problem', 'changed', 'early', 'duties', 'prepaid', 'clean', 'paid', 'unpaid', 'blocked', 'rule:1', 'all:changed+duties', 'step:Change Price|Change Quantity']
 const SPANS: SpanId[] = ['order_paid', 'order_goods', 'goods_booked', 'order_booked', 'booked_paid', 'bill_paid', 'bill_order']
@@ -55,6 +59,8 @@ test('every "what if" has an SQL statement, too', async () => {
     ...plan.map((x) => [x]),
     [{ check: 'changed', where: [], part: 0.5 }],
     [{ check: 'early', where: packaging, part: 'usual' }],
+    [{ check: 'changed', where: [{ by: 'area', is: ['Sales'], not: true }], part: { like: [{ by: 'area', is: ['Sales'] }] } }],
+    [{ check: 'early', where: TRADING, part: { like: [{ step: 'Create Purchase Requisition Item' }] } }, { check: 'duties', where: packaging }],
     [{ check: 'prepaid', where: [], part: 0.25 }, { check: 'changed', where: packaging, steps: ['Change Price', 'Change Quantity'] }],
     [{ check: 'changed', where: TRADING, steps: ['Change Quantity'], part: 0.75 }, { check: 'duties', where: TRADING }],
     company.items.checks.map((check) => ({ check, where: [] })),

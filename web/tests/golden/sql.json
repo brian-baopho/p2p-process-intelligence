@@ -60,6 +60,22 @@
   "value": 31806
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 12669
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 219185
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 1411
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 46500
+ },
+ {
   "sql": "select sum(item_value_units)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
   "value": 1
  },
@@ -118,6 +134,22 @@
  {
   "sql": "select sum(item_value_units) filter (where vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
   "value": 0.04989005045926958
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.18457305783184982
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n         and item_type = 'Standard')\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.790770920655359
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where isodow(po_created_at) in (6, 7))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.009769283857466579
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where isodow(po_created_at) not in (6, 7)\n         and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.18954807772931256
  },
  {
   "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -192,6 +224,22 @@
   "value": 8191
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 12669
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 0.30648237609068973
+ },
+ {
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 0.5265768958185684
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt)",
+  "value": 7890
+ },
+ {
   "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.17161011897665768
  },
@@ -262,6 +310,22 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
   "value": 31806
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 0.7214649524746499
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 0.16563177224718845
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and has_rework",
+  "value": 642
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 46500
  },
  {
   "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -336,6 +400,22 @@
   "value": 0.14976646343565092
  },
  {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and expects_invoice",
+  "value": 0.02357615894039735
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'\n  and expects_invoice\n  and invoice_before_po",
+  "value": 2488
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and expects_invoice",
+  "value": 1288
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where invoice_before_po)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 0.0022563806141662184
+ },
+ {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.03764415091040589
  },
@@ -406,6 +486,22 @@
  {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
   "value": 0.09812613972206502
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and has_sod_conflict",
+  "value": 1276
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 219185
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 0.22080348058472082
+ },
+ {
+  "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 0.01535483870967742
  },
  {
   "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
@@ -480,6 +576,22 @@
   "value": 43
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 8088
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 0.0021529964134036753
+ },
+ {
+  "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 0.0012224938875305623
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and needs_goods_receipt and first_cleared_at is not null\n  and paid_before_goods_receipt",
+  "value": 28
+ },
+ {
   "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
   "value": 0.8222263376054643
  },
@@ -550,6 +662,22 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and is_completed",
   "value": 17200
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 0.18975452610925084
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'\n  and is_completed",
+  "value": 0.8433131145557917
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and is_completed\n  and is_clean",
+  "value": 304
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and is_completed",
+  "value": 22116
  },
  {
   "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -624,6 +752,22 @@
   "value": 0.6454113188087822
  },
  {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and expects_invoice",
+  "value": 0.7141721854304636
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'\n  and expects_invoice\n  and is_completed",
+  "value": 173601
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and expects_invoice",
+  "value": 1288
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 0.43094223990147673
+ },
+ {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.22582943984347328
  },
@@ -694,6 +838,22 @@
  {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))\n  and expects_invoice",
   "value": 0.2691425172091442
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 3237
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'\n  and expects_invoice",
+  "value": 219185
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where expects_invoice and not is_completed)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 0.27951409063556226
+ },
+ {
+  "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and expects_invoice",
+  "value": 0.4939709415398696
  },
  {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -768,6 +928,22 @@
   "value": 3355
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and expects_invoice",
+  "value": 11325
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 0.2839582796721666
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and expects_invoice",
+  "value": 0.16149068322981366
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and expects_invoice\n  and case_id in (select case_id from fct_events where activity = 'Remove Payment Block')",
+  "value": 9938
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.020445387568250636
  },
@@ -838,6 +1014,22 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
   "value": 31806
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 0.26914093668777456
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 0.0071492118530008895
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)\n  and case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1')",
+  "value": 109
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 46500
  },
  {
   "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -912,6 +1104,22 @@
   "value": 0.05524197622895803
  },
  {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)",
+  "value": 0.05841029284079249
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'\n  and has_rework and has_sod_conflict",
+  "value": 2760
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 1411
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework and has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 0.007833592886061332
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.10518347202021888
  },
@@ -982,6 +1190,22 @@
  {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id not in (\n    select vendor_id from kpi_vendor_pareto where abc_class in ('A', 'B'))",
   "value": 0.0913978494623656
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (\n    select case_id from fct_events where activity = 'Record Goods Receipt'\n    group by case_id having count(*) >= 2)\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 2642
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and not case_id in (\n    select case_id from fct_events where activity = 'Record Invoice Receipt'\n    group by case_id having count(*) >= 3)\n  and item_type = 'Standard'",
+  "value": 219185
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) in (6, 7)",
+  "value": 0.5906337481748855
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
+  "value": 0.10501075268817205
  },
  {
   "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",

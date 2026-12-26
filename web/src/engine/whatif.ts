@@ -3,7 +3,7 @@
 // reach more items than the same fixes added up.
 
 import { ANY_CHECK, BIT, CHECKS, type Check, type Items } from '../data/items.ts'
-import { property } from './measure.ts'
+import { property, share } from './measure.ts'
 import { select, type Filter } from './select.ts'
 
 export interface Fix {
@@ -11,10 +11,10 @@ export interface Fix {
   /** Which items no longer have the problem; [] = all of them. */
   where: Filter
   /**
-   * How much of the problem goes away there: a share (0.5 = every second case), or 'usual' =
-   * down to the rate of everybody else. Missing = all of it.
+   * How much of the problem goes away there: a share (0.5 = every second case), 'usual' = down
+   * to the average rate, or `like` = down to the rate of these items. Missing = all of it.
    */
-  part?: number | 'usual'
+  part?: number | 'usual' | { like: Filter }
   /** Only these kinds of change go away; an item keeps the problem if it has another kind too. */
   steps?: string[]
 }
@@ -71,18 +71,13 @@ export function cured(items: Items, fix: Fix): Uint8Array {
   let cases = 0
   for (let i = 0; i < items.n; i++) cases += mask[i]
   let go: number
-  if (fix.part === 'usual') {
-    const { base, hit } = property(items, fix.check)
+  if (typeof fix.part !== 'number') {
+    const { base } = property(items, fix.check)
+    const goal = share(items, fix.check, fix.part === 'usual' ? undefined : select(items, fix.part.like))
     let b = 0
-    let allBase = 0
-    let allHit = 0
-    for (let i = 0; i < items.n; i++) {
-      allBase += base[i]
-      allHit += hit[i]
-      if (inside[i]) b += base[i]
-    }
-    // Down to the average of the whole company, never up to it.
-    go = Math.max(0, Math.round(cases - (allHit / allBase) * b))
+    for (let i = 0; i < items.n; i++) if (inside[i]) b += base[i]
+    // Down to the other rate, never up to it.
+    go = Math.max(0, Math.round(cases - (goal.base ? goal.hit / goal.base : 0) * b))
   } else go = Math.round(cases * fix.part)
   // Which ones? Nobody knows. They are spread evenly over the cases with and without a second
   // problem, so the result does not hang on luck, and the SQL in sql.ts comes to the same one.

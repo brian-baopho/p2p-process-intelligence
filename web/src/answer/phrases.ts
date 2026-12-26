@@ -3,10 +3,10 @@
 
 import type { DimensionId } from '../data/items.ts'
 import type { Measure } from '../engine/query.ts'
-import type { Condition, Filter } from '../engine/select.ts'
+import { WEEKDAYS, type Condition, type Filter } from '../engine/select.ts'
 import { format, type Lang } from '../text/format.ts'
 import { r, type Rich } from '../text/rich.ts'
-import { cap, measureWords, RULES, say, SPAN_WORDS, splitVerb, stepWords, valueName, withOne, type Pair } from './words.ts'
+import { cap, measureWords, RULES, say, SPAN_WORDS, splitVerb, stepWords, valueName, withMany, withOne, type Pair } from './words.ts'
 
 /** English puts the type before the items; German has one word for them, and one for "ohne …". */
 const TYPE_ITEMS: Record<string, [string, string, string]> = {
@@ -68,6 +68,26 @@ function tookPhrase(c: Extract<Condition, { took: unknown }>, lang: Lang): strin
   return c.took === 'order_goods' ? `that waited ${long} for the goods` : `that took ${long} ${say(SPAN_WORDS[c.took].from, lang)}`
 }
 
+/** "with more than one goods receipt", "mit mehr als einem Wareneingang" */
+function timesPhrase(c: Extract<Condition, { step: string }>, lang: Lang): string {
+  const de = lang === 'de'
+  const n = c.times!
+  const [en1, de1] = stepWords(c.step).one
+  if (n === 2) return de ? `mit ${c.not ? 'höchstens' : 'mehr als'} ${withOne(de1)}` : `with ${c.not ? 'at most' : 'more than'} ${en1.replace(/^(?:an?|the) /, 'one ')}`
+  const many = withMany(c.step, lang)
+  return de ? `mit ${c.not ? 'weniger als' : 'mindestens'} ${format[lang].word(n)} ${many}` : `with ${c.not ? 'fewer than' : 'at least'} ${format[lang].word(n)} ${many}`
+}
+
+/** "ordered on a weekend", "aus Wochenendbestellungen" */
+function dayPhrase({ weekday, not }: Extract<Condition, { weekday: unknown }>, lang: Lang): string {
+  const de = lang === 'de'
+  const days = WEEKDAYS.filter((d) => weekday.includes(d) !== !!not)
+  if (days.join() === 'sat,sun') return de ? 'aus Wochenendbestellungen' : 'ordered on a weekend'
+  if (days.join() === 'mon,tue,wed,thu,fri') return de ? 'aus Bestellungen von Montag bis Freitag' : 'ordered from Monday to Friday'
+  const names = days.map((d) => valueName('weekday', d, lang))
+  return de ? `aus ${format[lang].list(names.map((n) => `${n}s`))}bestellungen`.replace(/s(?=, | und )/g, 's-') : `ordered on a ${names.join(' or ')}`
+}
+
 const listOf = (by: DimensionId, names: string[], lang: Lang) => format[lang].list(names.map((n) => valueName(by, n, lang)))
 
 interface Parts {
@@ -105,6 +125,7 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
   } else if ('check' in c) out.after.push(say((c.not ? WITHOUT : WITH)[c.check], lang))
   else if ('rule' in c) out.after.push(de ? `mit dem Konflikt „${RULES[c.rule - 1].name[1]}“` : `with the conflict "${RULES[c.rule - 1].name[0].toLowerCase()}"`)
   else if ('paid' in c) out.before.unshift(de ? `${c.paid ? '' : 'un'}bezahlte${dative ? 'n' : ''}` : c.paid ? 'paid' : 'unpaid')
+  else if ('step' in c && (c.times ?? 1) > 1) out.after.push(timesPhrase(c, lang))
   else if ('step' in c) out.after.push(de ? (c.not ? `ohne ${stepWords(c.step).one[1].replace(/^eine?n? /, '')}` : `mit ${withOne(stepWords(c.step).one[1])}`) : `${c.not ? 'without' : 'with'} ${stepWords(c.step).one[0]}`)
   else if ('corrected' in c)
     out.after.push(
@@ -113,6 +134,7 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
         : de ? 'mit der ersten Korrektur nach dem Wareneingang' : 'with the first correction after the goods receipt',
     )
   else if ('ordered' in c) out.after.push(de ? `aus Bestellungen ${ofWhen(c.ordered)}` : `ordered ${whenPhrase(c.ordered, lang)}`)
+  else if ('weekday' in c) out.after.push(dayPhrase(c, lang))
   else out.after.push(tookPhrase(c, lang))
 }
 

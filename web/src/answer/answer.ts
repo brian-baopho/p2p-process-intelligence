@@ -32,8 +32,20 @@ const byValue = (s: Step): Step =>
     ? { kind: 'spend', where: s.where, ...(s.kind === 'rank' && s.by !== 'check' && s.by !== 'rule' && s.by !== 'step' ? { by: s.by, ...(s.top ? { top: s.top } : {}), ...(s.least ? { least: true } : {}) } : {}) }
     : s
 
+/** Vendors compared inside a single vendor would be a list of one. What is left is how that one is doing. */
+function insideOne(s: Step): Step {
+  if (s.kind !== 'rank' && s.kind !== 'spend') return s
+  const { by, where } = s
+  if (!where.some((x) => ('by' in x && x.by === by && !x.not && x.is.length === 1) || ('ordered' in x && by === 'month' && x.ordered[0] === x.ordered[1]))) return s
+  if (s.kind === 'spend') return { kind: 'spend', where }
+  const m = s.measure
+  if (isSpan(m)) return { kind: 'time', where, ...(m === 'order_paid' ? {} : { span: m }) }
+  const inside = ({ problem: 'check', duties: 'rule', changed: 'step' } as const)[m as 'problem']
+  return inside ? { kind: 'rank', by: inside, measure: m, stat: 'count', where } : { kind: 'count', measure: m, stat: m === 'items' ? 'count' : 'share', where }
+}
+
 export function make(c: Ctx, step: Step): Piece {
-  const s = byValue(step)
+  const s = insideOne(byValue(step))
   const gap1 = cannot(c, s)
   if (gap1) return gap1
   switch (s.kind) {

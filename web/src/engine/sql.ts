@@ -3,7 +3,7 @@
 
 import { isPercentile, isSpan, partOf, type Measure, type Query } from './query.ts'
 import type { SpanId } from './measure.ts'
-import { GOODS_IN, type Condition } from './select.ts'
+import { GOODS_IN, WEEKDAYS, type Condition } from './select.ts'
 import type { Fix } from './whatif.ts'
 import { CHECKS, type Check, type DimensionId } from '../data/items.ts'
 
@@ -49,7 +49,12 @@ const ANY = (indent: string) => {
 const q = (s: string) => `'${s.replaceAll("'", "''")}'`
 const inList = (column: string, names: string[], not?: boolean) =>
   names.length === 1 ? `${column} ${not ? '<>' : '='} ${q(names[0])}` : `${column} ${not ? 'not in' : 'in'} (${names.map(q).join(', ')})`
-const withStep = (names: string[]) => `case_id in (select case_id from fct_events where ${inList('activity', names)})`
+const withStep = (names: string[], times = 1) =>
+  times > 1
+    ? `case_id in (\n    select case_id from fct_events where ${inList('activity', names)}\n    group by case_id having count(*) >= ${times})`
+    : `case_id in (select case_id from fct_events where ${inList('activity', names)})`
+/** Monday is 1, Sunday 7. */
+const dayNumbers = (c: Extract<Condition, { weekday: unknown }>) => c.weekday.map((d) => WEEKDAYS.indexOf(d) + 1).join(', ')
 const nextMonth = (ym: string) => {
   const m = +ym.slice(0, 4) * 12 + +ym.slice(5, 7)
   return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`
@@ -64,7 +69,8 @@ function condition(c: Condition): string {
   }
   if ('rule' in c) return `case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-${c.rule}')`
   if ('paid' in c) return `first_cleared_at is ${c.paid ? 'not ' : ''}null`
-  if ('step' in c) return `${c.not ? 'not ' : ''}${withStep([c.step])}`
+  if ('step' in c) return `${c.not ? 'not ' : ''}${withStep([c.step], c.times)}`
+  if ('weekday' in c) return `isodow(po_created_at) ${c.not ? 'not ' : ''}in (${dayNumbers(c)})`
   if ('corrected' in c)
     return `case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         ${c.corrected === 'before' ? '<' : '>'} min(event_seq) filter (where activity = ${q(GOODS_IN)}))`
   if ('ordered' in c) return `po_created_at >= date '${c.ordered[0]}-01' and po_created_at < date '${nextMonth(c.ordered[1])}-01'`
@@ -123,7 +129,8 @@ export function recountSql(fixes: Fix[]): string {
   fixes.forEach((x, k) => {
     const cases = x.where.map((c) => condition(c).replaceAll('\n', '\n    '))
     if (x.steps?.length) cases.push(`case_id in (\n      select case_id from fct_events where is_rework\n      group by case_id having bool_and(${inList('activity', x.steps)}))`)
-    if (x.part === undefined || x.part === 1) {
+    const { part } = x
+    if (part === undefined || part === 1) {
       gone[x.check].push(cases.length > 1 ? `(${cases.join(' and ')})` : (cases[0] ?? 'true'))
       return
     }
@@ -132,13 +139,15 @@ export function recountSql(fixes: Fix[]): string {
     const place = x.where.map((c) => condition(c).replaceAll('\n', '\n    '))
     const rows = (more: string[]) => (more.length ? ` where ${more.join('\n      and ')}` : '')
     const name = `solved_${k + 1}`
+    const like = typeof part === 'object' ? part.like.map((c) => condition(c).replaceAll('\n', '\n    ')) : []
     const goal =
-      x.part === 'usual'
-        ? `(select round(count(*) filter (where ${hit}) - count(*)${base ? ` filter (where ${base})` : ''}\n               * (select avg(${hit}::int) from items${base ? ` where ${base}` : ''}))\n       from items${rows(place)}) as goal`
-        : `round(count(*) over () * ${x.part}) as goal`
+      typeof part !== 'number'
+        ? `(select round(count(*) filter (where ${hit}) - count(*)${base ? ` filter (where ${base})` : ''}\n               * (select avg(${hit}::int) from items${rows([...(base ? [base] : []), ...like])}))\n       from items${rows(place)}) as goal`
+        : `round(count(*) over () * ${part}) as goal`
+    const much = part === 'usual' ? 'Down to the average rate.' : typeof part === 'object' ? 'Down to the rate of the others named here.' : `${Math.round(100 * part)}% of the cases.`
     const order = CHECKS.filter((c) => c !== x.check).map((c) => FLAG[c]).join(', ')
     parts.push(`${name} as (
-  -- ${x.part === 'usual' ? 'Down to the average rate. Which items? Spread evenly over those with' : `${Math.round(100 * x.part)}% of the cases. Which ones? Spread evenly over those with`}
+  -- ${much} Which ${typeof part === 'number' ? 'ones' : 'items'}? Spread evenly over those with
   -- and without a second problem.
   select case_id from (
     select case_id,
@@ -171,15 +180,19 @@ from (
 
 const D = (column: string) => `fct_items[${column}]`
 const d = (s: string) => `"${s.replaceAll('"', '""')}"`
-const daxStep = (names: string[]) =>
-  `CALCULATETABLE(\n        VALUES(${D('case_id')}),\n        TREATAS(CALCULATETABLE(VALUES(fct_events[case_id]), fct_events[activity] IN {${names.map(d).join(', ')}}), ${D('case_id')})\n    )`
+const daxStep = (names: string[], times = 1) =>
+  times > 1
+    ? `FILTER(\n        VALUES(${D('case_id')}),\n        CALCULATE(COUNTROWS(fct_events), fct_events[activity] IN {${names.map(d).join(', ')}}) >= ${times}\n    )`
+    : `CALCULATETABLE(\n        VALUES(${D('case_id')}),\n        TREATAS(CALCULATETABLE(VALUES(fct_events[case_id]), fct_events[activity] IN {${names.map(d).join(', ')}}), ${D('case_id')})\n    )`
 
 function daxCondition(c: Condition): string {
   if ('by' in c) {
     const list =
       c.by === 'class'
-        ? `${D('vendor_id')} IN CALCULATETABLE(VALUES(kpi_vendor_pareto[vendor_id]), kpi_vendor_pareto[abc_class] IN {${c.is.map(d).join(', ')}})`
+        ? `CALCULATETABLE(VALUES(kpi_vendor_pareto[vendor_id]), kpi_vendor_pareto[abc_class] IN {${c.is.map(d).join(', ')}})`
         : `${D(COLUMN[c.by])} IN {${c.is.map(d).join(', ')}}`
+    // A filter of CALCULATE may not look into another table, so that is said as a table of its own.
+    if (c.by === 'class') return c.not ? `EXCEPT(VALUES(${D('vendor_id')}), ${list})` : `TREATAS(${list}, ${D('vendor_id')})`
     return c.not ? `NOT ${list}` : list
   }
   if ('check' in c) {
@@ -189,7 +202,8 @@ function daxCondition(c: Condition): string {
   }
   if ('rule' in c) return `TREATAS(CALCULATETABLE(VALUES(sod_conflicts[case_id]), sod_conflicts[rule_id] = "SOD-${c.rule}"), ${D('case_id')})`
   if ('paid' in c) return `${c.paid ? 'NOT ' : ''}ISBLANK(${D('first_cleared_at')})`
-  if ('step' in c) return daxStep([c.step])
+  if ('step' in c) return c.not ? `EXCEPT(VALUES(${D('case_id')}), ${daxStep([c.step], c.times)})` : daxStep([c.step], c.times)
+  if ('weekday' in c) return `${c.not ? 'NOT ' : ''}WEEKDAY(${D('po_created_at')}, 2) IN {${dayNumbers(c)}}`
   if ('corrected' in c) {
     const first = (which: string) => `CALCULATE(MIN(fct_events[event_seq]), ${which})`
     const goods = first(`fct_events[activity] = ${d(GOODS_IN)}`)

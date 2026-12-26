@@ -151,10 +151,10 @@ function ranked(c: Ctx, s: Extract<Step, { kind: 'rank' }>): { rows: Ranked[]; o
   const mask = maskOf(c, where)
   if (by === 'check' || by === 'rule' || by === 'step') return special(c, s, mask)
   const g = groups(items, by)
-  const label = (name: string) => (by === 'month' ? c.f.month(name) : by === 'wait' ? waitName(name, lang) : by === 'path' ? `${lang === 'de' ? 'Variante' : 'Path'} ${name}` : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : by, name, lang))
+  const label = (name: string) => (by === 'month' || by === 'paymonth' ? c.f.month(name) : by === 'wait' ? waitName(name, lang) : by === 'path' ? `${lang === 'de' ? 'Variante' : 'Path'} ${name}` : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : by, name, lang))
   const phrase = (name: string) => (name === '' && (by === 'area' || by === 'subarea') ? itemsPhrase([{ by, is: [''] }], lang) : undefined)
   const filterFor = (name: string): Filter => [...where, by === 'month' ? { ordered: [name, name] } : { by: by as 'vendor', is: [name] }]
-  const traceable = by !== 'wait' && by !== 'weekday' && by !== 'payday' && by !== 'path'
+  const traceable = !['wait', 'weekday', 'payday', 'paymonth', 'path'].includes(by)
   if (isSpan(m)) {
     const rows = spanBy(items, m, g, mask)
       .filter((x) => x.n > 0)
@@ -244,7 +244,7 @@ function floorFor(c: Ctx, by: RankBy, stat: Stat, m: Measure, min?: number): num
   if (min !== undefined) return min
   if (stat === 'count' || stat === 'base' || m === 'items') return 0
   // The log ends in the middle of a month, and that month says little.
-  if (by === 'month') return Math.max(30, Math.round((0.05 * c.items.n) / groups(c.items, 'month').names.length))
+  if (by === 'month' || by === 'paymonth') return Math.max(30, Math.round((0.05 * c.items.n) / groups(c.items, by).names.length))
   // Hardly anybody orders on a Sunday.
   if (by === 'weekday' || by === 'payday') return Math.round(0.01 * c.items.n)
   return by === 'vendor' || by === 'area' || by === 'subarea' ? 100 : 30
@@ -277,7 +277,8 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const found = rows.length
   const day = by === 'weekday' || by === 'payday'
   /** Groups that are a time and not somebody. */
-  const timed = day || by === 'month' || by === 'wait'
+  const month = by === 'month' || by === 'paymonth'
+  const timed = day || month || by === 'wait'
   const most = cut ? 12 : (s.top ?? (day ? 7 : 5))
   const list = rows.slice(0, most)
   const group = GROUP[by]
@@ -300,7 +301,8 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const lead = inText(first)
   const place = quoted ? '' : placeOf(c, by as GroupId, first)
   const fewest = de ? (s.least ? 'wenigsten' : 'meisten') : s.least ? 'fewest' : 'most'
-  if (s.after && list.length > 1 && !cut) {
+  const second = s.after && list.length > 1 && !cut
+  if (second) {
     const third: Rich = list[2] ? (de ? r` Danach kommt ${inline(list[2])}.` : r` Third is ${inline(list[2])}.`) : []
     headline = de ? r`Auf Platz zwei steht${here} ${inline(list[1])}, hinter ${inline(first)}.${third}` : r`Second${here} is ${inline(list[1])}, behind ${inline(first)}.${third}`
   } else if (s.than) {
@@ -321,9 +323,9 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
       ? r`Am ${s.least ? 'schnellsten geht' : 'längsten dauert'} es${here} ${place}: ${first.text} ${say(w.topic, lang)}.`
       : r`${lead} takes the ${s.least ? 'shortest' : 'longest'} time ${say(w.topic, lang)}${here}: ${first.text}.`
   } else if (m === 'items') {
-    const how = by === 'payday' ? (de ? 'bezahlt' : 'paid') : de ? 'bestellt' : 'ordered'
+    const how = by === 'payday' || by === 'paymonth' ? (de ? 'bezahlt' : 'paid') : de ? 'bestellt' : 'ordered'
     headline =
-      day || by === 'month'
+      day || month
         ? de ? r`${cap(place)} wurden${here} die ${fewest} Positionen ${how}: ${first.text}.` : r`${s.least ? 'The fewest' : 'Most'} items${here} were ${how} ${place}: ${first.text}.`
         : by === 'wait'
           ? de ? r`Die ${fewest} Positionen${here} warten ${first.name} auf die Ware: ${first.text}.` : r`${s.least ? 'The fewest' : 'Most'} items${here} wait ${first.name} for the goods: ${first.text}.`
@@ -360,10 +362,14 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
     headline = [yes, ...(stat === 'share' && !isSpan(m) ? [`${cap(say(w.title, lang))}: `] : []), ...asked.flatMap((x, k): Rich => [...(k ? [', '] : []), `${x.name} `, ...x.text, k ? '' : unit]), '.']
     const [top, low] = [rows[0], rows[rows.length - 1]]
     if (rows.length > 2) body.push(s.least ? (de ? r`Am niedrigsten ist der Wert am ${inline(top)}, am höchsten am ${inline(low)}.` : r`Lowest is ${inline(top)}, highest ${inline(low)}.`) : de ? r`Am höchsten ist der Wert am ${inline(top)}, am niedrigsten am ${inline(low)}.` : r`Highest is ${inline(top)}, lowest ${inline(low)}.`)
+  } else if (second) {
+    const gap = Math.abs(first.value - list[1].value)
+    const by = isSpan(m) ? f.days(gap) : stat === 'share' ? `${f.dec(100 * gap)} ${de ? 'Prozentpunkte' : 'percentage points'}` : `${f.int(gap)} ${m === 'items' ? title : de ? 'Fälle' : 'cases'}`
+    body.push(de ? r`Der Abstand zu Platz eins: ${by}.` : r`The gap to number one: ${by}.`)
   } else if (list.length > 1) {
     const rest = list.slice(1).flatMap((x, k): Rich => [...(k ? [k === list.length - 2 ? (de ? ' und ' : ' and ') : ', '] : []), ...inline(x)])
     body.push(de ? r`Danach ${list.length === 2 ? 'kommt' : 'kommen'} ${rest}.` : r`Next ${list.length === 2 ? 'comes' : 'come'} ${rest}.`)
-  } else if (rows.length === 1 && stat === 'count' && !s.least) {
+  } else if (rows.length === 1 && stat === 'count' && !s.least && !cut && !where.length) {
     body.push([de ? 'Das sind alle Fälle, sonst gibt es nirgends einen.' : 'Those are all the cases, there are none anywhere else.'])
   } else if (rows[1] && by !== 'step') {
     body.push(de ? r`Auf Platz zwei: ${inline(rows[1])}.` : r`Second: ${inline(rows[1])}.`)
@@ -376,22 +382,22 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   }
   if (by === 'vendor' && m === 'items' && !s.least && !cut && rows.length > 1) body.push(de ? r`Auf ${f.int(rows.length)} Lieferanten verteilt sind das im Schnitt ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} Positionen je Lieferant.` : r`Spread over ${f.int(rows.length)} vendors, that is ${f.int(rows.reduce((a, x) => a + x.value, 0) / rows.length)} items each on average.`)
   body.push(...otherView(c, s, first, usual))
-  if (by === 'month' && (stat === 'count' || stat === 'share')) body.push([de ? 'Gezählt nach dem Monat der Bestellung.' : 'Counted by the month of the order.'])
+  if (month && (stat === 'count' || stat === 'share')) body.push([by === 'paymonth' ? (de ? 'Gezählt wird jede Position im Monat ihrer ersten Zahlung.' : 'Every item is counted in the month of its first payment.') : de ? 'Gezählt nach dem Monat der Bestellung.' : 'Counted by the month of the order.'])
   if (day) body.push([by === 'payday' ? (de ? 'Gezählt nach dem Tag der Zahlung.' : 'Counted by the day of the payment.') : de ? 'Gezählt nach dem Tag der Bestellung.' : 'Counted by the day of the order.'])
   const tiny = limit === undefined ? 0 : small.filter(past).length
   const side = s.over === undefined ? (de ? 'darunter' : 'below') : de ? 'darüber' : 'above'
   const note = tiny ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen. ${tiny === 1 ? `Ein${eine(by)} kleiner${eine(by) || 'er'} liegt` : `${f.int(tiny)} kleinere liegen`} ebenfalls ${side}.` : `Only ${many} with at least ${f.int(min)} items are compared; ${tiny === 1 ? 'one smaller one is' : `${f.int(tiny)} smaller ones are`} ${side} it as well.`] : min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? `ein${eine(by)} ${one} mit weniger bleibt` : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
   const ask = (x: Ranked) => (by === 'vendor' || by === 'area' ? askAbout(x.name, by, lang) : undefined)
-  const drawn = by === 'month' || day ? [...list].sort((a, b) => a.key - b.key) : list
-  const bars: Row[] = drawn.map((x) => ({ id: x.id, name: by === 'month' ? f.monthShort(monthOf(c, x.key)) : x.name, tiny: day ? x.name.slice(0, de ? 2 : 3) : undefined, tinyText: (day || by === 'month') && stat === 'share' && !isSpan(m) ? f.pct(x.value, 0) : undefined, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
+  const drawn = month || day ? [...list].sort((a, b) => a.key - b.key) : list
+  const bars: Row[] = drawn.map((x) => ({ id: x.id, name: month ? f.monthShort(groups(items, by).names[x.key]) : x.name, tiny: day ? x.name.slice(0, de ? 2 : 3) : undefined, tinyText: (day || month) && stat === 'share' && !isSpan(m) ? f.pct(x.value, 0) : undefined, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
   const slot = new Map(drawn.map((x, k) => [x.key, k]))
   const groupOf = (i: number) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1)
-  const winner = by === 'step' || by === 'rule' || by === 'wait' || by === 'weekday' || by === 'payday' || by === 'path' ? undefined : { by, name: groups(items, by).names[first.key] }
+  const winner = by === 'step' || by === 'rule' || by === 'wait' || by === 'weekday' || by === 'payday' || by === 'paymonth' || by === 'path' ? undefined : { by, name: groups(items, by).names[first.key] }
   return {
     headline: start(headline),
     body,
     note,
-    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' || m === 'problem' ? 'problem' : paint(items, m), { upright: by === 'month' || by === 'wait' || day }),
+    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' || m === 'problem' ? 'problem' : paint(items, m), { upright: month || by === 'wait' || day }),
     table: { head: [cap(one), cap(isSpan(m) ? (de ? 'Tage' : 'Days') : stat === 'share' ? (de ? 'Quote' : 'Rate') : title), stat === 'share' || isSpan(m) ? (de ? 'Positionen' : 'Items') : de ? 'Anteil' : 'Share'], rows: list.map((x) => [[x.name], x.text, x.small]) },
     winner,
     next: nextAfterRank(c, s, winner?.name),
@@ -406,7 +412,7 @@ function placeOf(c: Ctx, by: GroupId, x: Ranked): string {
   if (by === 'weekday' || by === 'payday') return de ? `${x.name.toLowerCase()}s` : `on a ${x.name}`
   if (by === 'wait') return de ? `bei ${x.name.replace(/Tage$/, 'Tagen')} Wartezeit` : `after a wait of ${x.name}`
   if (by === 'path') return de ? `bei ${x.name}` : `on ${x.name.toLowerCase()}`
-  if (by === 'month') return de ? `im ${x.name}` : `in ${x.name}`
+  if (by === 'month' || by === 'paymonth') return de ? `im ${x.name}` : `in ${x.name}`
   return inScope([{ by, is: [name] }], lang)
 }
 
@@ -542,7 +548,6 @@ function howMany(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   }
 }
 
-const monthOf = (c: Ctx, key: number) => groups(c.items, 'month').names[key]
 
 function nextAfterRank(c: Ctx, s: Extract<Step, { kind: 'rank' }>, name?: string): string[] {
   const { lang } = c

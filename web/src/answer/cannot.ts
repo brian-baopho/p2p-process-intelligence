@@ -87,8 +87,8 @@ function groupGap(c: Ctx, by: string): Gap | null {
   if (by === 'check' || by === 'rule' || by === 'step' || by === 'path') return null
   const { items } = c
   const words = GROUP[by as GroupId]
-  if (by === 'month' || by === 'weekday' || by === 'payday' || by === 'wait') {
-    const need: Milestone[] = by === 'payday' ? ['paid'] : by === 'wait' ? ['po', 'goods'] : ['po']
+  if (by === 'month' || by === 'paymonth' || by === 'weekday' || by === 'payday' || by === 'wait') {
+    const need: Milestone[] = by === 'payday' || by === 'paymonth' ? ['paid'] : by === 'wait' ? ['po', 'goods'] : ['po']
     const missing = need.filter((m) => !has(items, m))
     if (!missing.length) return null
     return { what: [`The file cannot be split by ${words.one[0]}: ${missing.map((m) => DATES[m][0]).join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing.`, `Nach ${words.one[1]} lässt sich die Datei nicht aufteilen: Es ${missing.length > 1 ? 'fehlen' : 'fehlt'} ${missing.map((m) => DATES[m][1]).join(' und ')}.`] }
@@ -138,7 +138,7 @@ function filterGap(c: Ctx, where: Filter): Gap | null {
       : 'paid' in x ? measureGap(c, 'paid', undefined, [])
       : 'step' in x ? measureGap(c, `step:${x.step}`, undefined, [])
       : 'corrected' in x ? measureGap(c, 'changed', undefined, [])
-      : 'ordered' in x ? groupGap(c, 'month')
+      : 'ordered' in x || 'weekday' in x ? groupGap(c, 'month')
       : spanGap(c, x.took, [])
     if (gap) return gap
   }

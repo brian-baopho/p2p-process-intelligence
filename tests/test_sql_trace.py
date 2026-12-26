@@ -79,16 +79,23 @@ def from_pack() -> duckdb.DuckDBPyConnection:
     items["is_completed"] = items["expects_invoice"] & items["first_cleared_at"].notna()
     items["is_clean"] = items["is_completed"] & (bits & 15 == 0)
 
-    # The first time of each kind of step is enough: the statements only ask whether it happened,
-    # and what came first.
-    ends = np.cumsum(paths["variant_length"])
-    of_step = np.repeat(np.arange(len(ends)), paths["variant_length"])
-    steps = pd.DataFrame({"variant": of_step, "activity_no": paths["variant_steps"]})
-    steps["event_seq"] = np.arange(len(steps))
-    steps = steps.drop_duplicates(["variant", "activity_no"])
-    steps["activity"] = text([a["name"] for a in names["activities"]], steps["activity_no"])
-    steps["is_rework"] = np.array([a["changes"] for a in names["activities"]])[steps["activity_no"]]
-    taken = pd.DataFrame({"case_id": np.arange(head["n"]), "variant": paths["variant"]})
+    # An item has the steps of its path, and those that were repeated right away several times.
+    size = paths["variant_length"].astype(np.int64)
+    length = size[paths["variant"]]
+    start = (np.cumsum(size) - size)[paths["variant"]]
+    here = np.arange(length.sum()) - np.repeat(np.cumsum(length) - length, length)
+    times = pack["steps"][1]["repeat"].astype(np.int64) + 1
+    taken = pd.DataFrame(
+        {
+            "case_id": np.repeat(np.repeat(np.arange(head["n"]), length), times),
+            "event_seq": np.repeat(here + np.repeat(start, length), times),
+        }
+    )
+    steps = pd.DataFrame({"event_seq": np.arange(size.sum())})
+    steps["activity"] = text([a["name"] for a in names["activities"]], paths["variant_steps"])
+    steps["is_rework"] = np.array([a["changes"] for a in names["activities"]])[
+        paths["variant_steps"]
+    ]
     rules = pd.concat(
         pd.DataFrame({"case_id": np.flatnonzero(bits >> (8 + r) & 1), "rule_id": f"SOD-{r + 1}"})
         for r in range(4)
@@ -99,7 +106,7 @@ def from_pack() -> duckdb.DuckDBPyConnection:
     con.execute("create table fct_items as select * from i")
     con.execute(
         "create table fct_events as"
-        " select case_id, event_seq, activity, is_rework from t join s using (variant)"
+        " select case_id, event_seq, activity, is_rework from t join s using (event_seq)"
     )
     con.execute("create table int_sod_conflicts as select * from r")
     pareto = (ROOT / "dbt" / "models" / "marts" / "kpi_vendor_pareto.sql").read_text("utf-8")

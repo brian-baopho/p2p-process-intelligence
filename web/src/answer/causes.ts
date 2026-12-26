@@ -683,6 +683,9 @@ function unpaidWhy(c: Ctx, where: Filter): Piece {
 
 // ---- What if
 
+/** Does only a part of the problem go away? */
+const isPart = (x: Fix) => x.part !== undefined && x.part !== 1
+
 /** One fix in a few words, as the label of its switch. The visitor's own ones say first where they apply. */
 export function fixName(c: Ctx, x: Fix, own = false): { title: string; small: string } {
   const { lang, f } = c
@@ -690,7 +693,7 @@ export function fixName(c: Ctx, x: Fix, own = false): { title: string; small: st
   const n = vendors?.is.length ?? 0
   const at = n > 8 ? say([`at ${f.word(n)} vendors`, `bei ${f.word(n)} Lieferanten`], lang) : inScope(x.where, lang)
   const what = say(MEASURE[x.check].title, lang)
-  const part = x.part === 'usual' || (typeof x.part === 'number' && x.part < 1)
+  const part = isPart(x)
   const kinds = x.steps?.length ? say([`no ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`, `keine ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`], lang) : ''
   const assumed = part ? lessPhrase(c, x) : own && !kinds ? say(['it no longer happens there', 'kommt dort nicht mehr vor'], lang) : kinds
   const assumption = assumed && `${say(['Assumption', 'Annahme'], lang)}: ${assumed}`
@@ -755,6 +758,7 @@ function lessPhrase(c: Ctx, x: Fix, at = '', mit = false): string {
   const what = mit && x.check === 'duties' && de ? 'Verstößen gegen die Funktionstrennung' : say(LESS[x.check], lang)
   const mass = x.check === 'changed'
   if (x.part === 'usual') return de ? `${what}${at} auf Durchschnittsniveau` : `${what}${at} down to average`
+  if (typeof x.part === 'object') return de ? `${what}${at} auf dem Niveau von ${scopeName(x.part.like, lang)}` : `${what}${at} down to the level of ${scopeName(x.part.like, lang)}`
   if (x.part === 0.5) return (de ? `halb so ${mass ? 'viel' : mit ? 'vielen' : 'viele'} ` : `half as ${mass ? 'much' : 'many'} `) + what + at
   return (de ? `${f.pct(x.part as number, 0)} weniger ` : `${f.pct(x.part as number, 0)} ${mass ? 'less' : 'fewer'} `) + what + at
 }
@@ -766,7 +770,7 @@ export function fixPhrase(c: Ctx, x: Fix, place = true): string {
   const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
   const at = !x.where.length || !place ? '' : (vendors?.is.length ?? 0) > 1 ? (de ? ` bei ${f.word(vendors!.is.length)} Lieferanten` : ` at ${f.word(vendors!.is.length)} vendors`) : ` ${inScope(x.where, lang)}`
   if (x.steps?.length) return `${de ? 'ohne' : 'without'} ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}${at}`
-  if (x.part === 'usual' || (typeof x.part === 'number' && x.part < 1)) return `${de ? 'mit' : 'with'} ${lessPhrase(c, x, at, true)}`
+  if (isPart(x)) return `${de ? 'mit' : 'with'} ${lessPhrase(c, x, at, true)}`
   return `${say(WITHOUT[x.check], lang)}${at}`
 }
 

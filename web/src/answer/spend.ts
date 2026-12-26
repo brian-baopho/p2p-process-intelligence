@@ -51,8 +51,8 @@ function ranking(c: Ctx, by: GroupId, { top = 1, least, where }: Spend): Piece {
   const { list, all } = holders(c, by, where)
   if (!list.length) return { headline: [de ? 'Dazu gibt es keine Bestellwerte.' : 'There are no order values for that.'], body: [], next: asks(lang, 'biggest') }
   if (least) list.reverse()
-  const label = (x: Holder) => (by === 'month' ? f.month(x.name) : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : (by as 'vendor'), x.name, lang))
-  const named = !['weekday', 'payday', 'wait', 'path'].includes(by)
+  const label = (x: Holder) => (by === 'month' || by === 'paymonth' ? f.month(x.name) : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : (by as 'vendor'), x.name, lang))
+  const named = !['weekday', 'payday', 'paymonth', 'wait', 'path'].includes(by)
   const part = (x: Holder): Rich => [named ? shown(c, 'items', 'value', [...where, ...filterFor(by, [x.name])]) : f.pct(x.value / all)]
   const few = list.slice(0, top)
   const many = say(GROUP[by].many, lang)

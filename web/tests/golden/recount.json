@@ -48,6 +48,22 @@
   ]
  },
  {
+  "sql": "with items as (\n  select * from fct_items where in_scope\n), solved_1 as (\n  -- Down to the rate of the others named here. Which items? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by invoice_before_po, has_sod_conflict, paid_before_goods_receipt, case_id) as nr,\n      count(*) over () as cases,\n      (select round(count(*) filter (where has_rework) - count(*)\n               * (select avg(has_rework::int) from items where spend_area = 'Sales'))\n       from items where spend_area <> 'Sales') as goal\n    from items where has_rework\n      and spend_area <> 'Sales'\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework and not (case_id in (select case_id from solved_1))\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as still\n  from items\n)",
+  "value": [
+   51696,
+   40379,
+   11317
+  ]
+ },
+ {
+  "sql": "with items as (\n  select * from fct_items where in_scope\n), solved_1 as (\n  -- Down to the rate of the others named here. Which items? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by has_rework, has_sod_conflict, paid_before_goods_receipt, case_id) as nr,\n      count(*) over () as cases,\n      (select round(count(*) filter (where invoice_before_po) - count(*) filter (where expects_invoice)\n               * (select avg(invoice_before_po::int) from items where expects_invoice\n      and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')))\n       from items where spend_area = 'Trading & End Products') as goal\n    from items where invoice_before_po\n      and spend_area = 'Trading & End Products'\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework\n      or invoice_before_po and not (case_id in (select case_id from solved_1))\n      or has_sod_conflict and not (spend_area = 'Packaging')\n      or paid_before_goods_receipt as still\n  from items\n)",
+  "value": [
+   51696,
+   50053,
+   1643
+  ]
+ },
+ {
   "sql": "with items as (\n  select * from fct_items where in_scope\n), solved_1 as (\n  -- 25% of the cases. Which ones? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by has_rework, invoice_before_po, has_sod_conflict, case_id) as nr,\n      count(*) over () as cases,\n      round(count(*) over () * 0.25) as goal\n    from items where paid_before_goods_receipt\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework and not ((spend_area = 'Packaging' and case_id in (\n      select case_id from fct_events where is_rework\n      group by case_id having bool_and(activity in ('Change Price', 'Change Quantity')))))\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt and not (case_id in (select case_id from solved_1)) as still\n  from items\n)",
   "value": [
    51696,

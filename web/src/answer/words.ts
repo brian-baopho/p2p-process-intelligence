@@ -72,6 +72,11 @@ export const STEPS: Record<string, StepWords> = {
   'Credit Memo or Cancelled Invoice': step('Credit memo or cancelled invoice', 'Gutschrift oder Rechnungsstorno', 'a credit memo or cancelled invoice', 'eine Gutschrift oder stornierte Rechnung', 'credit memos or cancelled invoices', 'Gutschriften oder stornierte Rechnungen'),
   'Down Payment': step('Down payment', 'Anzahlung', 'a down payment', 'eine Anzahlung', 'down payments', 'Anzahlungen'),
 }
+/** "goods receipts" after "with", "Wareneingängen" after "mit". */
+export const withMany = (step: string, lang: Lang): string => {
+  const many = say(stepWords(step).many, lang)
+  return lang === 'de' ? many.replace(/^([a-zäöü]+)e /, '$1en ').replace(/(?<=[elr])$/, 'n') : many
+}
 /** "einen stornierten Wareneingang" after "mit": "einem stornierten Wareneingang". */
 export const withOne = (one: string): string =>
   one
@@ -105,6 +110,7 @@ export const GROUP: Record<GroupId | 'step' | 'check' | 'rule', { one: Pair; man
   month: { one: ['month', 'Monat'], many: ['months', 'Monate'] },
   weekday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
   payday: { one: ['weekday', 'Wochentag'], many: ['weekdays', 'Wochentage'] },
+  paymonth: { one: ['month of payment', 'Zahlungsmonat'], many: ['months of payment', 'Zahlungsmonate'] },
   wait: { one: ['waiting time', 'Wartezeit'], many: ['waiting times', 'Wartezeiten'] },
   path: { one: ['path', 'Prozessvariante'], many: ['paths', 'Prozessvarianten'] },
   step: { one: ['kind of change', 'Art der Änderung'], many: ['kinds of change', 'Arten der Änderung'] },
