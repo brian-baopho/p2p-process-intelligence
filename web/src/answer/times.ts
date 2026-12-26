@@ -9,7 +9,8 @@ import { daysScene } from '../stage/pictures.ts'
 import { INK } from '../crowd/formation.ts'
 import { r, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
-import { barsPicture, dative, maskOf, paint, shown, tagen, type Row } from './kit.ts'
+import { barsPicture, dative, fieldPicture, maskOf, paint, shown, tagen, type Row } from './kit.ts'
+import { period } from './period.ts'
 import { inScope } from './phrases.ts'
 import type { Ctx, PictureSpec, Step } from './types.ts'
 import { asks, askSlow } from './questions.ts'
@@ -108,7 +109,17 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   // A month with a handful of orders (the log ends in mid-January) says nothing.
   const rows = months.filter((x) => x.size >= Math.max(20, usual * 0.05) && x.value === x.value)
   const dropped = months.filter((x) => x.size > 0 && !rows.includes(x))
+  const atEnd = dropped.every((x) => rows.every((y) => y.key < x.key))
   const where1 = (name: string): Filter => [...where, { ordered: [name, name] }]
+  if (rows.length < 2) {
+    const only = f.month((rows[0] ?? months[0]).name)
+    return {
+      headline: [de ? `Dafür reicht die Zeit nicht: Genug Positionen gibt es nur im ${only}.` : `There is not enough time in the data for that: only ${only} has enough items.`],
+      body: [],
+      picture: fieldPicture(c, m, where),
+      next: asks(lang, 'biggest'),
+    }
+  }
   const val = (x: (typeof rows)[number]) => shown(c, m, isSpan(m) ? 'median' : m === 'items' ? 'count' : 'share', where1(x.name), x.value)
   const settled = rows.filter((x) => !open.has(x.name))
   const first = settled[0] ?? rows[0]
@@ -117,7 +128,10 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   const scope = where.length ? ` ${inScope(where, lang)}` : ''
   const w = measureWords(m)
   const topic = say(isSpan(m) ? w.title : w.topic, lang)
-  const month = (x: { name: string }) => f.month(x.name).replace(/ \d{4}$/, '')
+  // Within one year its number is said once, at the end.
+  const years = [...new Set(rows.map((x) => x.name.slice(0, 4)))]
+  const month = (x: { name: string }) => (years.length > 1 ? f.month(x.name) : f.month(x.name).replace(/ \d{4}$/, ''))
+  const year = years.length > 1 ? '' : ` ${years[0]}`
   const paid = shareBy(items, 'paid', g, mask)
   const paidShare = (name: string) => f.pct(rate(paid.find((x) => x.name === name)!), 0)
   const lateOnes = rows.filter((x) => open.has(x.name))
@@ -132,7 +146,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     const summer = full.filter((x) => SUMMER.includes(x.name.slice(5)))
     const spring = full.filter((x) => Number(x.name.slice(5)) <= 6)
     const before = spring.reduce((a, x) => a + x.value, 0) / Math.max(1, spring.length)
-    if (s.focus === 'summer' && summer.length) {
+    if (s.focus === 'summer' && summer.length && spring.length > 2) {
       const dip = summer.reduce((a, x) => a + x.value, 0) / summer.length / before - 1
       const real = dip < -0.2
       headline = de
@@ -171,15 +185,15 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
           ? r`${e.flatMap((x, k): Rich => [...(k ? ['; '] : []), `Bestellungen aus dem ${month(x)}: ${val(x).text}, aber erst ${paidShare(x.name)} sind bezahlt`])}. Im ${month(first)} waren es ${val(first)}.`
           : r`${e.flatMap((x, k): Rich => [k ? '; orders' : 'Orders', ` from ${month(x)}: ${val(x).text}, but only ${paidShare(x.name)} are paid`])}. In ${month(first)} it was ${val(first)}.`,
       )
-    body.push([de ? 'Die Daten enden im Januar 2019. Fair vergleichen lassen sich nur Monate, in denen fast alles bezahlt ist.' : 'The data ends in January 2019. Only months in which nearly everything is paid can be compared fairly.'])
+    body.push([de ? `Die Daten enden im ${period(c).end}. Fair vergleichen lassen sich nur Monate, in denen fast alles bezahlt ist.` : `The data ends in ${period(c).end}. Only months in which nearly everything is paid can be compared fairly.`])
   } else {
     const change = first.value ? last.value / first.value - 1 : 0
     const better = m === 'clean' || m === 'paid' ? change > 0 : change < 0
     const flat = Math.abs(change) < 0.05
     const word = flat ? (de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
     headline = de
-      ? r`${word}: von ${dative(val(first))} im ${month(first)} auf ${val(last)} im ${month(last)} 2018 (${topic}${scope}).`
-      : r`${word}: ${topic}${scope} went from ${val(first)} in ${month(first)} to ${val(last)} in ${month(last)} 2018.`
+      ? r`${word}: von ${dative(val(first))} im ${month(first)} auf ${val(last)} im ${month(last)}${year} (${topic}${scope}).`
+      : r`${word}: ${topic}${scope} went from ${val(first)} in ${month(first)} to ${val(last)} in ${month(last)}${year}.`
     if (high !== first && !open.has(high.name)) body.push(de ? r`Am höchsten war der Wert im ${month(high)} mit ${dative(val(high))}.` : r`The highest month was ${month(high)} with ${val(high)}.`)
     if (lateOnes.length)
       body.push(
@@ -198,7 +212,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     headline,
     body,
     guess,
-    note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen, weil die Daten dort enden. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items because the data ends there. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
+    note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen${atEnd ? ', weil die Daten dort enden' : ''}. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items${atEnd ? ' because the data ends there' : ''}. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
     picture: barsPicture(c, bars, (i) => ((!mask || mask[i]) && (!prop || prop.hit[i]) ? (slot.get(g.of[i]) ?? -1) : -1), (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), { upright: true }),
     table: { head: [de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[f.month(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },
     next: asks(lang, 'waiting', 'first'),

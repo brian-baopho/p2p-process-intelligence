@@ -13,6 +13,7 @@ import type { Piece } from './counts.ts'
 import { half, splitVerb, waitName } from './counts.ts'
 import { barsPicture, dative, fieldPicture, isCheck, isVendor, linePicture, maskOf, paint, shown, tagen, type Row } from './kit.ts'
 import { askAbout, askAverage, askFix, askMail, asks, askSlow, askWhy } from './questions.ts'
+import { period } from './period.ts'
 import { inScope, scopeName } from './phrases.ts'
 import { legWhere, time } from './times.ts'
 import type { Ctx, Step } from './types.ts'
@@ -432,9 +433,14 @@ function company(c: Ctx, m: ShareId): Piece {
   const areas = outliers(items, id, groups(items, 'area'), undefined, usual).filter((x) => x.base >= 30)
   const worst = areas[0]
   const few = drivers(items, id, 'vendor', worst ? [{ by: 'area', is: [worst.name] }] : [])
-  const spread: Rich = de
-    ? r`Die Hälfte der ${shown(c, id, 'count')} Fälle kommt von ${f.int(k.count)} der ${f.int(total)} Lieferanten.`
-    : r`Half of the ${shown(c, id, 'count')} cases come from ${f.int(k.count)} of ${f.int(total)} vendors.`
+  const did = say(measureWords(id).did, lang)
+  const spread: Rich = k.groups.length
+    ? de
+      ? r`Die Hälfte der ${shown(c, id, 'count')} Fälle kommt von ${f.int(k.count)} der ${f.int(total)} Lieferanten.`
+      : r`Half of the ${shown(c, id, 'count')} cases come from ${f.int(k.count)} of ${f.int(total)} vendors.`
+    : de
+      ? r`${shown(c, id, 'count')} von ${shown(c, id, 'base')} Positionen ${did}. Von welchen Lieferanten sie kommen, steht nicht in den Daten.`
+      : r`${shown(c, id, 'count')} of ${shown(c, id, 'base')} items ${did}. Which vendors they come from is not in the data.`
   const area: Rich[] = worst && worst.extra > 0 ? [worstLine(c, id, worst.name, few)] : []
   if (id === 'changed' || id === 'problem') {
     const w1 = waiting(c, 'changed')
@@ -542,16 +548,22 @@ function unpaidWhy(c: Ctx, where: Filter): Piece {
   const first = [...g].sort()[0]
   const inside = share(items, 'unpaid', maskOf(c, where))
   const total = share(items, 'unpaid')
-  const mostly = late > 0.5 * all
-  const early = shown(c, 'unpaid', 'share', [...where, { ordered: ['2018-01', '2018-06'] }])
+  const mostly = first !== undefined && late > 0.5 * all
+  const settled = months.names.filter((m) => first === undefined || m < first)
+  const early = settled.length ? shown(c, 'unpaid', 'share', [...where, { ordered: [settled[0], settled[settled.length - 1]] }]) : null
+  const { end } = period(c)
   return {
     headline: mostly
       ? de
-        ? r`Vor allem, weil die Daten im Januar 2019 enden: ${f.pct(late / Math.max(1, all), 0)} der ${shown(c, 'unpaid', 'count', where)} unbezahlten Positionen stammen aus Bestellungen ab ${f.month(first)}.`
-        : r`Mainly because the data ends in January 2019: ${f.pct(late / Math.max(1, all), 0)} of the ${shown(c, 'unpaid', 'count', where)} unpaid items were ordered from ${f.month(first)} on.`
-      : de
-        ? r`Nicht nur, weil die Daten im Januar 2019 enden: Auch von den Bestellungen aus dem ersten Halbjahr sind ${inScope(where, lang)} noch ${early} unbezahlt.`
-        : r`Not only because the data ends in January 2019: even of the orders from the first half of the year, ${early} are still unpaid ${inScope(where, lang)}.`,
+        ? r`Vor allem, weil die Daten im ${end} enden: ${f.pct(late / Math.max(1, all), 0)} der ${shown(c, 'unpaid', 'count', where)} unbezahlten Positionen stammen aus Bestellungen ab ${f.month(first)}.`
+        : r`Mainly because the data ends in ${end}: ${f.pct(late / Math.max(1, all), 0)} of the ${shown(c, 'unpaid', 'count', where)} unpaid items were ordered from ${f.month(first)} on.`
+      : first === undefined || !early
+        ? de
+          ? r`Am Ende der Daten liegt es nicht: Offene Positionen gibt es in allen Monaten, zusammen ${shown(c, 'unpaid', 'share', where)}.`
+          : r`It is not because the data ends: there are open items in every month, ${shown(c, 'unpaid', 'share', where)} in total.`
+        : de
+          ? r`Nicht nur, weil die Daten im ${end} enden: Auch von den Bestellungen vor ${f.month(first)} sind ${inScope(where, lang)} noch ${early} unbezahlt.`
+          : r`Not only because the data ends in ${end}: even of the orders placed before ${f.month(first)}, ${early} are still unpaid ${inScope(where, lang)}.`,
     body: [
       de
         ? r`Insgesamt sind ${inScope(where, lang)} ${shown(c, 'unpaid', 'count', where)} von ${shown(c, 'unpaid', 'base', where)} Positionen offen (${f.pct(rate(inside))})${where.length ? r`, im ganzen Unternehmen ${f.pct(rate(total))}` : ''}.`
@@ -658,8 +670,8 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
       ? r`${f.int(o.back)} Positionen kämen zurück in die Reihe: Ein Problem hätten noch ${f.int(o.after)} statt ${problemBefore}.`
       : r`${f.int(o.back)} items would be back in line: ${f.int(o.after)} would still have a problem instead of ${problemBefore}.`
     body.push(de ? r`Der Anteil der Positionen mit Problem sänke von ${shown(c, 'problem', 'share')} auf ${f.pct(o.after / share0.base)}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${f.pct(o.after / share0.base)}.`)
-    if (see === 'clean' || fixes.length > 1) {
-      const a = share(items, 'clean')
+    const a = share(items, 'clean')
+    if (a.base && (see === 'clean' || fixes.length > 1)) {
       const b = share(o.items, 'clean')
       body.push(de ? r`Ohne jedes Problem durchgelaufen wären ${f.pct(rate(b))} der bezahlten Positionen statt ${shown(c, 'clean', 'share', [], rate(a))}.` : r`${f.pct(rate(b))} of the paid items would have gone straight through instead of ${shown(c, 'clean', 'share', [], rate(a))}.`)
     }

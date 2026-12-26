@@ -229,7 +229,7 @@ const M: Record<string, MeasureWords> = {
     cases: ['paid items', 'bezahlte Positionen'],
     topic: ['the share of paid items', 'der Anteil bezahlter Positionen'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
-    means: ['The invoice was cleared by the time the data ends, in January 2019. Consignment items get no invoice and do not count.', 'Die Rechnung war beim Ende der Daten im Januar 2019 ausgeglichen. Konsignation bekommt keine Rechnung und zählt nicht mit.'],
+    means: ['The invoice was cleared by the time the data ends. Consignment items get no invoice and do not count.', 'Die Rechnung war beim Ende der Daten ausgeglichen. Konsignation bekommt keine Rechnung und zählt nicht mit.'],
   },
   unpaid: {
     title: ['Not paid yet', 'Noch nicht bezahlt'],
@@ -237,7 +237,7 @@ const M: Record<string, MeasureWords> = {
     cases: ['unpaid items', 'unbezahlte Positionen'],
     topic: ['the share of unpaid items', 'der Anteil unbezahlter Positionen'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
-    means: ['No payment by the time the data ends, in January 2019. Many of them are orders from late 2018 that were simply not due yet.', 'Keine Zahlung bis zum Ende der Daten im Januar 2019. Viele davon sind Bestellungen von Ende 2018, die einfach noch nicht an der Reihe waren.'],
+    means: ['No payment by the time the data ends. Many of them are late orders that were simply not due yet.', 'Keine Zahlung bis zum Ende der Daten. Viele davon sind späte Bestellungen, die einfach noch nicht an der Reihe waren.'],
   },
   blocked: {
     title: ['Payment block', 'Zahlsperre'],

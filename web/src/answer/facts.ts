@@ -1,7 +1,7 @@
 // Answers that explain rather than count: what a term means, who made this, where the data comes
 // from, and what the data cannot tell.
 
-import { BIT, itemName, NEVER, type Items } from '../data/items.ts'
+import { BIT, itemName, NEVER, PAID, type Items } from '../data/items.ts'
 import { MODEL } from '../ai/model.ts'
 import { AUTHOR } from '../author.ts'
 import { groups, property } from '../engine/measure.ts'
@@ -11,6 +11,8 @@ import { DAY } from '../engine/spans.ts'
 import { r, type Rich } from '../text/rich.ts'
 import { rank, splitVerb, type Piece } from './counts.ts'
 import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
+import { cannot } from './cannot.ts'
+import { period } from './period.ts'
 import { inScope } from './phrases.ts'
 import { askAbout, askAverage, askFix, askMost, asks, askWhy, type ASK } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
@@ -158,6 +160,8 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   const name = itemName(items, i)
   const total = t.paid[i] !== NEVER && t.po[i] !== NEVER ? (t.paid[i] - t.po[i]) / DAY : NaN
   const vendor = d.vendor.names[d.vendor.of[i]]
+  const area = d.area.names[d.area.of[i]]
+  const paid = total === total ? (de ? `, nach ${tagen(f.days(total))} bezahlt` : `, paid after ${f.days(total)}`) : items.bits[i] & PAID ? '' : de ? ', bis zum Ende der Daten nicht bezahlt' : ', not paid by the end of the data'
   return {
     headline: found.length
       ? de
@@ -168,11 +172,11 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
         : r`Item ${name} went through without a problem.`,
     body: [
       de
-        ? r`Bestellt bei ${vendor} in der Warengruppe ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, nach ${tagen(f.days(total))} bezahlt` : ', bis zum Ende der Daten nicht bezahlt'}.`
-        : r`Ordered from ${vendor} in ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, paid after ${f.days(total)}` : ', not paid by the end of the data'}.`,
+        ? r`Bestellt${vendor && ` bei ${vendor}`}${area && ` in der Warengruppe ${valueName('area', area, lang)}`}${paid}.`
+        : r`Ordered${vendor && ` from ${vendor}`}${area && ` in ${valueName('area', area, lang)}`}${paid}.`,
     ],
     table: { head: [de ? 'Datum' : 'Date', de ? 'Was geschah' : 'What happened', de ? 'Schritt in den Daten' : 'Step in the data'], rows: list.map((e) => [[f.date(dateOf(items, e.day))], [e.times > 1 ? `${e.what} (${e.times}×)` : e.what], [e.name]]) },
-    next: [askAbout(vendor, 'vendor', lang)],
+    next: vendor ? [askAbout(vendor, 'vendor', lang)] : asks(lang, 'biggest'),
   }
 }
 
@@ -230,7 +234,7 @@ export const TERMS: Record<string, Term> = {
     title: ['3-way match', '3-Wege-Abgleich'],
     text: (c) => {
       const de = c.lang === 'de'
-      const three: Filter = [{ by: 'flow', is: ['3-way, invoice before GR', '3-way, invoice after GR'] }]
+      const three = KINDS.match
       return [
         [
           de
@@ -281,14 +285,14 @@ export const TERMS: Record<string, Term> = {
     title: ['Consignment', 'Konsignation'],
     text: (c) => [
       T('The vendor keeps goods in the customer’s warehouse, and they are only paid for when they are used. So there is no invoice for the order, and these items do not count in rates about invoices and payments.', 'Der Lieferant hält Ware im Lager des Kunden, bezahlt wird erst bei Entnahme. Deshalb gibt es keine Rechnung zur Bestellung, und diese Positionen zählen bei Quoten zu Rechnung und Zahlung nicht mit.')(c),
-      c.lang === 'de' ? r`Das sind ${shown(c, 'items', 'count', [{ by: 'type', is: ['Consignment'] }])} Positionen.` : r`That is ${shown(c, 'items', 'count', [{ by: 'type', is: ['Consignment'] }])} items.`,
+      c.lang === 'de' ? r`Das sind ${shown(c, 'items', 'count', KINDS.consignment)} Positionen.` : r`That is ${shown(c, 'items', 'count', KINDS.consignment)} items.`,
     ],
   },
   subcontracting: {
     title: ['Subcontracting', 'Lohnbearbeitung'],
     see: 'changed',
     text: (c) => {
-      const w: Filter = [{ by: 'type', is: ['Subcontracting'] }]
+      const w = KINDS.subcontracting
       return [
         T('The company hands material to a vendor, who works on it and sends the finished product back.', 'Das Unternehmen gibt dem Lieferanten Material, der es bearbeitet und als fertiges Produkt zurückschickt.')(c),
         c.lang === 'de' ? r`${shown(c, 'items', 'count', w)} Positionen; ${shown(c, 'changed', 'share', w)} davon mussten nachgearbeitet werden, im ganzen Unternehmen sind es ${shown(c, 'changed', 'share')}.` : r`${shown(c, 'items', 'count', w)} items; ${shown(c, 'changed', 'share', w)} of them had to be reworked, against ${shown(c, 'changed', 'share')} in the whole company.`,
@@ -298,7 +302,7 @@ export const TERMS: Record<string, Term> = {
   framework: {
     title: ['Framework order', 'Rahmenbestellung'],
     text: (c) => {
-      const w: Filter = [{ by: 'document', is: ['Framework order'] }]
+      const w = KINDS.framework
       return [
         T('An order with a time frame and a limit instead of single deliveries, for example for cleaning or repairs. Invoices are booked against it as they come.', 'Eine Bestellung mit Laufzeit und Limit statt einzelner Lieferungen, zum Beispiel für Reinigung oder Reparaturen. Rechnungen werden dagegen gebucht, wenn sie kommen.')(c),
         ...(c.items.dims.document ? [c.lang === 'de' ? r`In den Daten sind das ${shown(c, 'items', 'count', w)} Positionen.` : r`The data has ${shown(c, 'items', 'count', w)} such items.`] : []),
@@ -326,9 +330,21 @@ export const TERMS: Record<string, Term> = {
   spend: { title: ['Spend area', 'Warengruppe'], text: (c) => [T('What was bought, grouped by kind: packaging, additives, logistics and so on. The data calls it "spend area".', 'Was eingekauft wurde, nach Art sortiert: Verpackung, Additive, Logistik und so weiter. In den Daten heißt sie „spend area“.')(c)] },
 }
 
+/** Kinds of items a definition counts. A visitor's file may have none of them. */
+const KINDS: Record<string, Filter> = {
+  consignment: [{ by: 'type', is: ['Consignment'] }],
+  subcontracting: [{ by: 'type', is: ['Subcontracting'] }],
+  framework: [{ by: 'document', is: ['Framework order'] }],
+  match: [{ by: 'flow', is: ['3-way, invoice before GR', '3-way, invoice after GR'] }],
+}
+
 export function define(c: Ctx, s: Extract<Step, { kind: 'define' }>): Piece {
   const t = TERMS[s.term] ?? TERMS.p2p
   const [head, ...rest] = t.text(c)
+  const kind = KINDS[s.term]
+  const gap = t.see ? cannot(c, { kind: 'count', measure: t.see, stat: 'count', where: [] }) : null
+  const none = !!kind && (!c.items.dims[(kind[0] as { by: 'type' }).by] || !run(c.items, { measure: 'items', stat: 'count', where: kind }))
+  if (gap || none) return { headline: head, body: gap ? [gap.headline] : [], next: gap?.next ?? asks(c.lang, 'biggest') }
   return {
     headline: head,
     body: rest,
@@ -493,8 +509,8 @@ export const ABOUT: Record<string, About> = {
     ['upload'], 'file',
   ),
   built: said(
-    { h: 'Python loads the raw log into DuckDB, dbt turns it into tested tables, and the browser counts every item itself.', b: ['The interface is React and TypeScript. The dots are drawn with WebGL, all 251,646 of them, and the same formulas run without a graphics card. A small Node server on Google Cloud Run in Frankfurt delivers the page.', 'Every number can be traced to its definition, its SQL and the raw rows; automatic tests run that SQL against the database. The code is public on GitHub.'] },
-    { h: 'Python lädt das Rohprotokoll in DuckDB, dbt macht daraus geprüfte Tabellen, und der Browser zählt jede Position selbst.', b: ['Die Oberfläche ist mit React und TypeScript gebaut. Die Punkte zeichnet WebGL, alle 251.646, und dieselben Formeln laufen auch ohne Grafikkarte. Ausgeliefert wird die Seite von einem kleinen Node-Server auf Google Cloud Run in Frankfurt.', 'Jede Zahl lässt sich bis zu Definition, SQL und Rohdaten zurückverfolgen; automatische Tests führen dieses SQL gegen die Datenbank aus. Der Code liegt offen auf GitHub.'] },
+    { h: 'Python loads the raw log into DuckDB, dbt turns it into tested tables, and the browser counts every item itself.', b: ['The interface is React and TypeScript. The dots are drawn with WebGL, one for every item, and the same formulas run without a graphics card. A small Node server on Google Cloud Run in Frankfurt delivers the page.', 'Every number can be traced to its definition, its SQL and the raw rows; automatic tests run that SQL against the database. The code is public on GitHub.'] },
+    { h: 'Python lädt das Rohprotokoll in DuckDB, dbt macht daraus geprüfte Tabellen, und der Browser zählt jede Position selbst.', b: ['Die Oberfläche ist mit React und TypeScript gebaut. Die Punkte zeichnet WebGL, einen für jede Position, und dieselben Formeln laufen auch ohne Grafikkarte. Ausgeliefert wird die Seite von einem kleinen Node-Server auf Google Cloud Run in Frankfurt.', 'Jede Zahl lässt sich bis zu Definition, SQL und Rohdaten zurückverfolgen; automatische Tests führen dieses SQL gegen die Datenbank aus. Der Code liegt offen auf GitHub.'] },
     ['who_made', 'source'], 'author',
   ),
   method: said(
@@ -515,15 +531,57 @@ export const ABOUT: Record<string, About> = {
   thanks: said({ h: 'You are welcome.' }, { h: 'Gern geschehen.' }, ['first', 'who_made']),
 }
 
+/** The same questions about a visitor's own file. What is said about the public data would be wrong. */
+const yours: About = (c) => {
+  const p = period(c)
+  const n = shown(c, 'items', 'count')
+  const de = c.lang === 'de'
+  return {
+    headline: de
+      ? r`Das sind Ihre eigenen Daten: ${n} Bestellpositionen${p.name && `, bestellt ${p.when}`}.`
+      : r`This is your own data: ${n} order items${p.name && `, ordered ${p.when}`}.`,
+    body: [
+      [de ? 'Gelesen und ausgewertet wird die Datei in Ihrem Browser. Sie bleibt auf Ihrem Gerät und ist weg, sobald Sie den Tab schließen.' : 'The file is read and analysed in your browser. It stays on your device and is gone when you close the tab.'],
+      [de ? 'Was der Datei fehlt, etwa ein Datum oder der Name hinter einem Schritt, sagt die App dazu, statt es zu schätzen.' : 'Where the file lacks something, such as a date or who did a step, the app says so instead of estimating it.'],
+    ],
+    next: asks(c.lang, 'biggest', 'upload'),
+  }
+}
+const OWN: Record<string, About> = {
+  source: yours,
+  age: yours,
+  company: yours,
+  download: yours,
+  system: yours,
+  app: said(
+    { h: 'This app follows every item in your file from order to payment and shows which ones step out of line, why, and what would help.', b: ['Ask a question in your own words, or tap any dot or number to see where it comes from.'] },
+    { h: 'Diese App verfolgt jede Position Ihrer Datei von der Bestellung bis zur Zahlung und zeigt, welche aus der Reihe tanzen, warum, und was helfen würde.', b: ['Stellen Sie eine Frage in eigenen Worten oder tippen Sie auf einen Punkt oder eine Zahl, um zu sehen, woher sie kommt.'] },
+    ['biggest', 'first', 'summary'],
+  ),
+  hello: (c) => ({ headline: c.lang === 'de' ? r`Hallo! Fragen Sie mich alles über diese ${c.f.int(c.items.n)} Positionen.` : r`Hello! Ask me anything about these ${c.f.int(c.items.n)} items.`, next: asks(c.lang, 'biggest', c.items.source === 'file' ? 'summary' : 'own') }),
+  anonymous: said(
+    { h: 'The names in your file stay as they are, and they stay on your device.', b: ['Only single employees are never shown, not even as a number. The app compares whether two steps were done by the same person, and forgets the rest.'] },
+    { h: 'Die Namen aus Ihrer Datei bleiben, wie sie sind, und sie bleiben auf Ihrem Gerät.', b: ['Nur einzelne Beschäftigte zeigt die App nie, auch nicht als Nummer. Sie vergleicht, ob zwei Schritte von derselben Person stammen, und vergisst den Rest.'] },
+    ['upload', 'biggest'],
+  ),
+  money: said(
+    { h: 'This app counts items, not money. It takes order values from your file only as a share of the whole.', b: ['What a problem costs, in time or in money, is in no order list. A saving in euros would be a guess.'] },
+    { h: 'Diese App zählt Positionen, kein Geld. Bestellwerte aus Ihrer Datei nutzt sie nur als Anteil am Ganzen.', b: ['Was ein Problem an Zeit oder Geld kostet, steht in keiner Bestellliste. Eine Ersparnis in Euro wäre geraten.'] },
+    ['biggest', 'first'],
+  ),
+}
+
 export function about(c: Ctx, s: Extract<Step, { kind: 'about' }>): Piece {
-  const x = (ABOUT[s.topic] ?? ABOUT.app)(c, s.of)
+  const x = ((c.items.source === 'file' ? OWN[s.topic] : undefined) ?? ABOUT[s.topic] ?? ABOUT.app)(c, s.of)
   return { body: [], next: [], ...x }
 }
 
 // ---- What the data does not hold
 
 interface Missing {
-  what: Pair
+  what: Pair | ((c: Ctx) => Pair)
+  /** A measure that has to be there for what is offered instead. */
+  uses?: Measure
   /** What the data does have on the subject. */
   instead(c: Ctx, where: Filter, measure: Measure): Rich[]
   next(c: Ctx, where: Filter): string[]
@@ -532,7 +590,11 @@ interface Missing {
 
 export const MISSING: Record<string, Missing> = {
   money: {
-    what: ['The data cannot tell that in money: the amounts were scaled by an unknown factor before publication, so they are not euros.', 'In Geld lässt sich das nicht sagen: Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert und sind keine Euro.'],
+    uses: 'problem',
+    what: (c) =>
+      c.items.source === 'file'
+        ? ['The data cannot tell that in money: what a problem costs is in no order list.', 'In Geld lässt sich das nicht sagen: Was ein Problem kostet, steht in keiner Bestellliste.']
+        : ['The data cannot tell that in money: the amounts were scaled by an unknown factor before publication, so they are not euros.', 'In Geld lässt sich das nicht sagen: Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert und sind keine Euro.'],
     instead: (c) => {
       const de = c.lang === 'de'
       const ofValue = c.items.value ? run(c.items, { measure: 'problem', stat: 'value' }) : NaN
@@ -545,6 +607,7 @@ export const MISSING: Record<string, Missing> = {
     next: (c) => asks(c.lang, 'value', 'first'),
   },
   people: {
+    uses: 'duties',
     what: ['This app never shows single employees. The people in the data are anonymous numbers, and it keeps even those out.', 'Einzelne Beschäftigte zeigt diese App nie. Die Personen in den Daten sind anonyme Nummern, und auch die bleiben draußen.'],
     instead: (c, where) => {
       const de = c.lang === 'de'
@@ -559,29 +622,33 @@ export const MISSING: Record<string, Missing> = {
       ]
     },
     next: (c) => [askMost('duties', 'area', c.lang), ...asks(c.lang, 'duties')],
-    picture: (c, where) => rank(c, { kind: 'rank', by: 'area', measure: 'duties', stat: 'count', where }).picture,
+    picture: (c, where) => (cannot(c, { kind: 'rank', by: 'area', measure: 'duties', stat: 'count', where }) ? undefined : rank(c, { kind: 'rank', by: 'area', measure: 'duties', stat: 'count', where }).picture),
   },
   forecast: {
-    what: ['That would be a forecast, and this data cannot give one: it covers orders from 2018 only.', 'Das wäre eine Prognose, und die geben diese Daten nicht her: Sie enthalten nur Bestellungen aus 2018.'],
-    instead: (c) => [c.lang === 'de' ? r`Zeigen lässt sich, wie sich 2018 entwickelt hat, und nachzählen, was ohne bestimmte Probleme anders gewesen wäre.` : r`What can be shown is how 2018 developed, and what would have been different without certain problems.`],
+    what: (c) => [`That would be a forecast, and this data cannot give one: it only holds past orders${period(c).of}.`, `Das wäre eine Prognose, und die geben diese Daten nicht her: Sie enthalten nur vergangene Bestellungen${period(c).of}.`],
+    instead: (c) => [c.lang === 'de' ? r`Zeigen lässt sich, wie es sich Monat für Monat entwickelt hat, und nachzählen, was ohne bestimmte Probleme anders gewesen wäre.` : r`What can be shown is how things developed month by month, and what would have been different without certain problems.`],
     next: (c) => [...asks(c.lang, 'trend'), askFix('changed', [], c.lang)],
   },
   late: {
+    uses: 'order_goods',
     what: ['Whether a delivery was late is not in the data: the promised delivery dates are missing.', 'Ob eine Lieferung zu spät kam, steht nicht in den Daten: Die zugesagten Liefertermine fehlen.'],
     instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange die Ware braucht: im Median ${shown(c, 'order_goods', 'median', where)} von der Bestellung bis zum Wareneingang${where.length ? ` ${inScope(where, 'de')}` : ''}, bei den langsamsten 10 % ${shown(c, 'order_goods', 'p90', where)} oder mehr.` : r`What can be measured is how long the goods take: ${shown(c, 'order_goods', 'median', where)} from order to goods receipt${where.length ? ` ${inScope(where, 'en')}` : ''} (median), ${shown(c, 'order_goods', 'p90', where)} or more for the slowest 10%.`],
     next: (c) => asks(c.lang, 'wait', 'waiting'),
   },
   price: {
+    uses: 'step:Change Price',
     what: ['Prices, quantities and article names are not in the data, so neither unit prices nor price comparisons are possible.', 'Preise, Mengen und Artikelnamen stehen nicht in den Daten. Stückpreise und Preisvergleiche sind deshalb nicht möglich.'],
     instead: (c, where) => [c.lang === 'de' ? r`Sagen lässt sich, wie oft ein Preis nach der Bestellung geändert wurde: bei ${shown(c, 'step:Change Price', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).` : r`What can be said is how often a price was changed after ordering: on ${shown(c, 'step:Change Price', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} (${shown(c, 'step:Change Price', 'share', where)}).`],
     next: (c) => [askMost('step:Change Price', 'area', c.lang), askMost('step:Change Price', 'vendor', c.lang)],
   },
   terms: {
+    uses: 'booked_paid',
     what: ['Payment terms and due dates are not in the data, so nobody can say from it whether a payment was late or a discount was missed.', 'Zahlungsziele und Fälligkeiten stehen nicht in den Daten. Ob zu spät gezahlt oder Skonto verpasst wurde, lässt sich deshalb nicht sagen.'],
     instead: (c, where) => [c.lang === 'de' ? r`Messen lässt sich, wie lange es dauert: im Median ${shown(c, 'booked_paid', 'median', where)} von der gebuchten Rechnung bis zur Zahlung${where.length ? ` ${inScope(where, 'de')}` : ''}.` : r`What can be measured is the time: ${shown(c, 'booked_paid', 'median', where)} from the booked invoice to the payment${where.length ? ` ${inScope(where, 'en')}` : ''} (median).`],
     next: (c) => asks(c.lang, 'slowest', 'long'),
   },
   reason: {
+    uses: 'problem',
     what: ['The data records what happened, not why somebody did it.', 'Die Daten zeigen, was passiert ist, nicht warum jemand es getan hat.'],
     instead: (c, where) => [c.lang === 'de' ? r`${cap(inScope(where, 'de'))} haben ${shown(c, 'problem', 'share', where)} der Positionen ein Problem.` : r`${cap(inScope(where, 'en'))}, ${shown(c, 'problem', 'share', where)} of the items have a problem.`],
     next: (c) => [askWhy('changed', [], c.lang)],
@@ -595,6 +662,7 @@ export const MISSING: Record<string, Missing> = {
     next: (c) => [askMost('problem', 'area', c.lang), askMost('problem', 'vendor', c.lang)],
   },
   quality: {
+    uses: 'step:Cancel Goods Receipt',
     what: ['The quality of the goods is not in the data: there are no inspections and no complaints.', 'Über die Qualität der Ware sagen die Daten nichts: Prüfungen und Reklamationen fehlen.'],
     instead: (c, where) => [c.lang === 'de' ? r`Am nächsten kommt dem ein stornierter Wareneingang: Das gab es bei ${shown(c, 'step:Cancel Goods Receipt', 'count', where)} Positionen (${shown(c, 'step:Cancel Goods Receipt', 'share', where)}).` : r`The closest sign is a goods receipt that was cancelled later: that happened on ${shown(c, 'step:Cancel Goods Receipt', 'count', where)} items (${shown(c, 'step:Cancel Goods Receipt', 'share', where)}).`],
     next: (c) => [askMost('step:Cancel Goods Receipt', 'vendor', c.lang), askMost('step:Cancel Goods Receipt', 'area', c.lang)],
@@ -605,12 +673,15 @@ export const MISSING: Record<string, Missing> = {
     next: (c) => asks(c.lang, 'biggest', 'who'),
   },
   period: {
-    what: ['The data does not go back that far. It covers orders placed in 2018, and what happened to them until January 2019.', 'So weit reichen die Daten nicht zurück. Sie enthalten Bestellungen aus 2018 und was bis Januar 2019 mit ihnen passiert ist.'],
+    what: (c) => [`The data does not cover that. It holds orders${period(c).of}, and what happened to them until ${period(c).end}.`, `Das deckt der Zeitraum der Daten nicht ab. Sie enthalten Bestellungen${period(c).of} und was bis ${period(c).end} mit ihnen passiert ist.`],
     instead: () => [],
     next: (c) => asks(c.lang, 'trend', 'biggest'),
   },
   outside: {
-    what: ['I cannot help with that. This app only knows the purchases of one paint company in 2018.', 'Dabei kann ich nicht helfen. Diese App kennt nur die Einkäufe eines Farbenherstellers aus dem Jahr 2018.'],
+    what: (c) =>
+      c.items.source === 'file'
+        ? ['I cannot help with that. This app only knows the purchases in your file.', 'Dabei kann ich nicht helfen. Diese App kennt nur die Einkäufe in Ihrer Datei.']
+        : ['I cannot help with that. This app only knows the purchases of one paint company in 2018.', 'Dabei kann ich nicht helfen. Diese App kennt nur die Einkäufe eines Farbenherstellers aus dem Jahr 2018.'],
     instead: () => [],
     next: (c) => asks(c.lang, 'biggest', 'who', 'who_made'),
   },
@@ -620,6 +691,7 @@ export const MISSING: Record<string, Missing> = {
     next: (c) => asks(c.lang, 'biggest', 'first'),
   },
   fake: {
+    uses: 'changed',
     what: ['I will not state a number that the data does not show.', 'Eine Zahl, die die Daten nicht hergeben, nenne ich nicht.'],
     instead: (c, where, m) => {
       const w = measureWords(m)
@@ -653,5 +725,9 @@ function topGroups(c: Ctx, id: 'duties', by: 'area' | 'vendor', where: Filter): 
 export function missing(c: Ctx, s: Extract<Step, { kind: 'missing' }>): Piece {
   const x = MISSING[s.topic] ?? MISSING.unknown
   const where = s.where ?? []
-  return { headline: [say(x.what, c.lang)], body: x.instead(c, where, s.measure ?? 'changed'), next: x.next(c, where), picture: x.picture?.(c, where) }
+  const measure = s.measure ?? 'changed'
+  const uses = s.topic === 'fake' ? measure : x.uses
+  const less = uses && cannot(c, { kind: 'count', measure: uses, stat: 'count', where })
+  const what = typeof x.what === 'function' ? x.what(c) : x.what
+  return { headline: [say(what, c.lang)], body: less ? [] : x.instead(c, where, measure), next: less ? less.next : x.next(c, where), picture: x.picture?.(c, where) }
 }

@@ -12,8 +12,18 @@ import { useStore } from './store.ts'
 import { WhatIf } from './WhatIf.tsx'
 
 /** The first sentence stays grey like the dots in line; the second one steps out with the crowd. */
-export function Opening({ lang, n, problems, file, out }: { lang: Lang; n: number; problems: number; file?: string; out: boolean }) {
-  const o = opening(lang, n, problems, file)
+export function Opening({ lang, n, problems, file, checked, gaps, out }: {
+  lang: Lang
+  n: number
+  problems: number
+  file?: string
+  /** False for a file in which nothing can be checked. */
+  checked: boolean
+  gaps: string
+  out: boolean
+}) {
+  const store = useStore()
+  const o = opening(lang, n, problems, file, checked)
   const [before, verb, after] = o.reality.split(/\b(steps|step|tanzt|tanzen)\b/)
   return (
     <div className="head" data-out={out || undefined}>
@@ -25,7 +35,17 @@ export function Opening({ lang, n, problems, file, out }: { lang: Lang; n: numbe
           {after}
         </span>
       </h1>
-      <p className="key">{o.key}</p>
+      <p className="key">
+        {o.key}
+        {file && (
+          <>
+            {gaps && ` ${gaps}`}{' '}
+            <button type="button" className="plain" onClick={() => store.open({ kind: 'file' })}>
+              {ui('howRead', lang)}
+            </button>
+          </>
+        )}
+      </p>
     </div>
   )
 }

@@ -18,6 +18,11 @@ interface Placed {
   room: Room
 }
 
+/** A new crowd needs a new canvas, also when a file is read again with other columns. */
+const ids = new WeakMap<object, number>()
+let last = 0
+const idOf = (o: object) => ids.get(o) ?? (ids.set(o, ++last), last)
+
 const PHONE = 760
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -164,7 +169,7 @@ export function Stage({ picture, intro, swift, hole, onOut }: {
   return (
     <div className="stage" ref={box} data-still={still || undefined}>
       <canvas
-        key={items ? `${items.title}:${items.n}` : 'none'}
+        key={items ? idOf(items) : 0}
         ref={canvas}
         role="img"
         aria-label={picture?.alt}

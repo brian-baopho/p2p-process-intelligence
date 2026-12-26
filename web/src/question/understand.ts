@@ -773,7 +773,8 @@ function facetOf(topic: string, text: string): string | undefined {
 }
 
 /** "An email to the purchasing team", "eine Mail an den Einkauf": it stays inside the company. */
-const INSIDE = / (?:an|to|for|fuer) (?:(?:den|das|die|the|my|our|mein|meine|meinen|unser|unsere|unseren|alle|all) )*(?:einkauf\w*|einkaeufer\w*|purchasing|procurement|buyers?|team\w*|kolleg\w*|colleagues?|mitarbeiter\w*|staff|everyone|department|abteilung\w*|buchhaltung\w*|accounting) /
+const TEAM = '(?:einkauf\\w*|einkaeufer\\w*|purchasing|procurement|buyers?|team\\w*|kolleg\\w*|colleagues?|mitarbeiter\\w*|staff|everyone|department|abteilung\\w*|buchhaltung\\w*|accounting)'
+const INSIDE = new RegExp(` (?:an|to|for|fuer) (?:(?:den|das|die|the|my|our|mein|meine|meinen|unser|unsere|unseren|alle|all) )*${TEAM} | (?:schreib\\w*|write|send|schick\\w*|email|mail)(?: (?:dem|den|der|meinem|meinen|meiner|unserem|unseren|unserer|the|my|our|bitte|please))+ ${TEAM} `)
 
 type Part = { text: string; at: number; said: Said; groups: GroupWord[] }
 

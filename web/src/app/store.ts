@@ -7,7 +7,7 @@ import type { Answer, Ctx, Plan } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Part, Query } from '../engine/query.ts'
-import type { Note } from '../file/contract.ts'
+import type { Answers, Built, Note, Opened } from '../file/contract.ts'
 import { languageOf } from '../question/language.ts'
 import { normal } from '../question/normal.ts'
 import { understand, type Before } from '../question/understand.ts'
@@ -28,7 +28,7 @@ export type Show =
   | { kind: 'scene'; id: SceneId }
   | { kind: 'asked'; question: string; plan: Plan; sure: boolean; lost: string[]; lang: Lang }
 
-export type Sheet = { kind: 'number'; text: string; query: Query } | { kind: 'file' } | { kind: 'author' } | { kind: 'privacy' }
+export type Sheet = { kind: 'number'; text: string; query: Query } | { kind: 'file'; files?: File[] } | { kind: 'author' } | { kind: 'privacy' }
 
 export interface State {
   lang: Lang
@@ -69,6 +69,8 @@ export class Store {
   private pack = new Pack()
   /** The public data, to come back to after a visitor's own file. */
   private company: Data | null = null
+  /** The visitor's own file stays open, so that a column can still be changed. */
+  file: { opened: Opened; answers: Answers; built: Built } | null = null
   private before?: Before
   private contexts?: { data: Data } & Partial<Record<Lang, Ctx>>
   private cache = new Map<string, Told | null>()
@@ -118,11 +120,23 @@ export class Store {
 
   /** Shows a visitor's own data instead of the public one, or the public data again. */
   use(data: Data | null) {
+    if (!data) {
+      this.file?.opened.close()
+      this.file = null
+    }
     this.cache.clear()
     this.before = undefined
     const next = data ?? this.company
     const have = new Set(PARTS.filter((p) => (p === 'values' ? next?.items.value : next?.items[p])))
-    this.set({ data: next, have, show: { kind: 'scene', id: 'line' }, sheet: null, marked: -1, part: 0, playing: false })
+    this.set({ data: next, have, sheet: null, playing: false })
+    this.go('line', 'replace')
+  }
+
+  /** The visitor's own file, read and understood: from now on everything is about it. */
+  useFile(file: NonNullable<Store['file']>, sketch: Sketch) {
+    if (this.file && this.file.opened !== file.opened) this.file.opened.close()
+    this.file = file
+    this.use({ items: file.built.items, sketch, notes: file.built.notes })
   }
 
   ctx(lang: Lang = this.state.lang): Ctx | null {

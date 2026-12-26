@@ -116,11 +116,12 @@ export interface Built {
 
 export type FileErrorCode = 'empty' | 'tooLarge' | 'format' | 'noTable' | 'noDates' | 'noItems'
 export class FileError extends Error {
-  constructor(
-    public code: FileErrorCode,
-    public detail = '',
-  ) {
+  code: FileErrorCode
+  detail: string
+  constructor(code: FileErrorCode, detail = '') {
     super(detail ? `${code}: ${detail}` : code)
+    this.code = code
+    this.detail = detail
   }
 }
 

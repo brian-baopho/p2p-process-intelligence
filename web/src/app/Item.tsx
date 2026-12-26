@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { dateOf, history } from '../answer/facts.ts'
 import { checkLabel } from '../answer/kit.ts'
 import { valueName } from '../answer/words.ts'
-import { BIT, itemName } from '../data/items.ts'
+import { BIT, CHECKS, itemName } from '../data/items.ts'
 import { useApp, useStore } from './store.ts'
 import { ui } from '../text/ui.ts'
 
@@ -60,7 +60,17 @@ export function ItemCard({ i }: { i: number }) {
         {vendor}
         {area && <>, {area}</>}
         <br />
-        <strong>{reasons.length ? c.f.list(reasons.map((k) => checkLabel(k, c))) : de ? 'Ohne Problem durchgelaufen' : 'Went through without a problem'}</strong>
+        <strong>
+          {reasons.length
+            ? c.f.list(reasons.map((k) => checkLabel(k, c)))
+            : c.items.checks.length === CHECKS.length
+              ? de
+                ? 'Ohne Problem durchgelaufen'
+                : 'Went through without a problem'
+              : de
+                ? 'Kein Problem, soweit die Datei das zeigt'
+                : 'No problem, as far as the file shows'}
+        </strong>
       </p>
       <ol>
         {list.map((e, k) => (

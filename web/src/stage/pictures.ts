@@ -118,6 +118,9 @@ export function lineIn(room: Room, vertical = room.phone): Line {
  * The whole company on its way. `out` = false shows the plan: everybody in line.
  * `bits` may come from a "what if"; items without a problem fall back into line.
  */
+/** A few hundred dots get more room each than a quarter of a million. */
+const roomy = (n: number) => clamp((60_000 / n) ** 0.3, 1, 3.2)
+
 export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: boolean; bits?: Uint16Array; dim?: number } = {}): Picture {
   const { out = true, dim = 15 } = o
   const line = lineIn(room)
@@ -131,8 +134,8 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
   const count = new Uint32Array(vendors)
   const seen = new Uint32Array(vendors)
   for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) count[v[i]]++
-  const small = room.phone ? 1 : 1.25
-  const big = room.phone ? 1.7 : 2.1
+  const small = (room.phone ? 1 : 1.25) * roomy(items.n)
+  const big = (room.phone ? 1.7 : 2.1) * roomy(items.n)
   for (let i = 0; i < items.n; i++) {
     const k = 4 * i
     const was = items.bits[i] & ANY_CHECK
@@ -188,7 +191,7 @@ function startGround(items: Items, sketch: Sketch, room: Room): Formation {
     f.place[k] = phase[i]
     f.place[k + 1] = 0.7 * noise(items.dims.vendor.of[i] + 1) + 0.45 * noise(i)
     f.look[k] = WALKS
-    f.look[k + 2] = 8
+    f.look[k + 2] = 8 * roomy(items.n)
     f.look[k + 3] = 255
   }
   return f

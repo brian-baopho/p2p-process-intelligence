@@ -11,6 +11,7 @@ import { plain, r, type Rich } from '../text/rich.ts'
 import { splitVerb, type Piece } from './counts.ts'
 import { kindsOf, levers, leverSummary, ordersIn, rulesOf, striking, waitPattern } from './causes.ts'
 import { fieldPicture, isCheck, isVendor, linePicture, maskOf, shown } from './kit.ts'
+import { period } from './period.ts'
 import { inScope, scopeName } from './phrases.ts'
 import { askAbout, askFix, askMail, asks, askWhy } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
@@ -36,22 +37,35 @@ export function risks(c: Ctx, where: Filter, most = 3): Rich[] {
       const p = shown(c, k, 'share', where)
       const vendors = concentration(items, k, 'vendor', 0.5, where)
       const lead = vendors.groups[0]
-      const one = lead && lead.hit > 0.25 * vendors.total
+      const one = lead && vendors.groups.length > 1 && lead.hit > 0.25 * vendors.total
       const usual = rate(share(items, k, mask))
       const area = where.length ? undefined : outliers(items, k, groups(items, 'area'), undefined, usual).filter((x) => x.base >= 100)[0]
       const where1: Rich = one
         ? de
-          ? r`${f.pct(lead.hit / vendors.total, 0)} davon entfallen auf einen einzigen Lieferanten, ${lead.name}`
-          : r`${f.pct(lead.hit / vendors.total, 0)} of them come from a single vendor, ${lead.name}`
-        : de
-          ? r`die Hälfte davon verteilt sich auf ${f.int(vendors.count)} Lieferanten`
-          : r`half of them come from ${f.int(vendors.count)} vendors`
+          ? r`; ${f.pct(lead.hit / vendors.total, 0)} davon entfallen auf einen einzigen Lieferanten, ${lead.name}`
+          : r`; ${f.pct(lead.hit / vendors.total, 0)} of them come from a single vendor, ${lead.name}`
+        : vendors.groups.length < 2
+          ? []
+          : de
+            ? r`; die Hälfte davon verteilt sich auf ${f.int(vendors.count)} Lieferanten`
+            : r`; half of them come from ${f.int(vendors.count)} vendors`
       const area1: Rich = area && area.extra > 0 ? (de ? r`; am höchsten über dem Schnitt liegt ${area.name} mit ${shown(c, k, 'share', [{ by: 'area', is: [area.name] }], rate(area))}` : r`; furthest above average is ${area.name} with ${shown(c, k, 'share', [{ by: 'area', is: [area.name] }], rate(area))}`) : []
-      return de ? r`${cap(say(w.topic, lang))}: ${n} Positionen (${p}); ${where1}${area1}.` : r`${cap(say(w.topic, lang))}: ${n} items (${p}); ${where1}${area1}.`
+      return de ? r`${cap(say(w.topic, lang))}: ${n} Positionen (${p})${where1}${area1}.` : r`${cap(say(w.topic, lang))}: ${n} items (${p})${where1}${area1}.`
     })
 }
 
 export function write(c: Ctx, s: Write): Piece {
+  const id: ShareId = s.measure && isCheck(s.measure) ? s.measure : 'problem'
+  const { hit, base } = share(c.items, id, maskOf(c, s.where))
+  if (!hit && s.what !== 'simple') {
+    const did = say(measureWords(id).did, c.lang)
+    const at = s.where.length ? ` ${inScope(s.where, c.lang)}` : ''
+    return {
+      headline: [c.lang === 'de' ? `Dazu gibt es nichts zu schreiben: 0 von ${c.f.int(base)} Positionen${at} ${did}.` : `There is nothing to write about: 0 of ${c.f.int(base)} items${at} ${did}.`],
+      body: [],
+      next: asks(c.lang, 'biggest'),
+    }
+  }
   const made = { summary, mail, agenda, simple }[s.what](c, s)
   return { ...made, body: made.body ?? [], next: made.next ?? [] }
 }
@@ -72,8 +86,8 @@ function short(c: Ctx, where: Filter, m: Check): Text {
   const d = drivers(items, m, 'vendor', where)
   const letter: Rich[] = [
     de
-      ? r`2018 ${splitVerb(did)[0]}${scope} ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen ${splitVerb(did)[1]}. Das sind ${shown(c, m, 'share', where)}${where.length ? r`, sonst sind es ${f.pct(rate(outside))}` : ''}.`
-      : r`In 2018, ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did}. That is ${shown(c, m, 'share', where)}${where.length ? r`, against ${f.pct(rate(outside))} elsewhere` : ''}.`,
+      ? r`${cap(period(c).when)} ${splitVerb(did)[0]}${scope} ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen ${splitVerb(did)[1]}. Das sind ${shown(c, m, 'share', where)}${where.length ? r`, sonst sind es ${f.pct(rate(outside))}` : ''}.`
+      : r`${cap(period(c).when)}, ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did}. That is ${shown(c, m, 'share', where)}${where.length ? r`, against ${f.pct(rate(outside))} elsewhere` : ''}.`,
   ]
   if (where.length && d && d.explains && d.few.length <= 8) {
     const names = f.list(d.few.map((x) => x.name))
@@ -85,7 +99,7 @@ function short(c: Ctx, where: Filter, m: Check): Text {
     )
   } else {
     const half = concentration(items, m, 'vendor', 0.5, where)
-    letter.push(
+    if (half.groups.length) letter.push(
       de
         ? r`Die Hälfte der Fälle kommt von ${f.int(half.count)} von ${f.int(half.of)} Lieferanten, allen voran ${half.groups[0].name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [half.groups[0].name] }], half.groups[0].hit)}).`
         : r`Half of the cases come from ${f.int(half.count)} of ${f.int(half.of)} vendors, first of all ${half.groups[0].name} (${shown(c, m, 'count', [...where, { by: 'vendor', is: [half.groups[0].name] }], half.groups[0].hit)}).`,
@@ -113,16 +127,17 @@ function summary(c: Ctx, s: Write): Text {
   const o = fixes.length ? whatIf(items, fixes) : null
   const scope = where.length ? ` ${inScope(where, lang)}` : ''
   const list1 = risks(c, where)
+  const p = period(c)
   const letter: Rich[] = de
     ? [
-        r`Einkauf 2018${where.length ? `, ${scopeName(where, lang)}` : ''}: die ${list1.length === 1 ? 'größte Schwachstelle' : `${f.word(list1.length)} größten Risiken`}`,
+        r`Einkauf${p.name && ` ${p.name}`}${where.length ? `, ${scopeName(where, lang)}` : ''}: die ${list1.length === 1 ? 'größte Schwachstelle' : `${f.word(list1.length)} größten Risiken`}`,
         r`Von ${shown(c, 'items', 'count', where)} Bestellpositionen${scope} hatten ${shown(c, 'problem', 'count', where)} mindestens ein Problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
         ...(o ? [r`Empfehlung: ${leverSummary(c, fixes)} zuerst. Niemand bucht mehr zwei Schritte, die in verschiedene Hände gehören, und mit den wenigen auffälligen Lieferanten werden Menge, Preis und Bestellweg geklärt. Damit kämen rechnerisch ${f.int(o.back)} Positionen wieder in Ordnung.`] : []),
         r`Nicht in den Daten: Beträge in Euro und die Gründe hinter den Änderungen. Ein Betrag für die mögliche Ersparnis wäre deshalb geraten.`,
       ]
     : [
-        r`Purchasing in 2018${where.length ? `, ${scopeName(where, lang)}` : ''}: the ${list1.length === 1 ? 'main risk' : `${f.word(list1.length)} biggest risks`}`,
+        r`Purchasing${p.name && ` ${p.when}`}${where.length ? `, ${scopeName(where, lang)}` : ''}: the ${list1.length === 1 ? 'main risk' : `${f.word(list1.length)} biggest risks`}`,
         r`Of ${shown(c, 'items', 'count', where)} order items${scope}, ${shown(c, 'problem', 'count', where)} had at least one problem (${shown(c, 'problem', 'share', where)}).`,
         ...list1.map((x, k): Rich => [`${k + 1}. `, ...x]),
         ...(o ? [r`Recommendation: start with ${leverSummary(c, fixes)}. Nobody books two steps that belong in different hands any more, and quantity, price and ordering are settled with the few vendors that stand out. By count, that would put ${f.int(o.back)} items right.`] : []),
@@ -181,8 +196,8 @@ function note(c: Ctx, s: Write): Text {
     ? [
         r`Betreff: ${words[m].subject[1]}`,
         ['Liebes Team,'],
-        r`ich habe mir unsere Bestellungen aus 2018 angesehen. ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Meist ging es um ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
-        r`Die Hälfte davon kommt von nur ${f.int(half.count)} Lieferanten, allen voran ${list(top, c)}. Dort lohnt es sich am meisten, genauer hinzusehen.`,
+        r`ich habe mir unsere Bestellungen${period(c).of} angesehen. ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Meist ging es um ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
+        ...(top.length > 1 ? [r`Die Hälfte davon kommt von nur ${f.int(half.count)} Lieferanten, allen voran ${list(top, c)}. Dort lohnt es sich am meisten, genauer hinzusehen.`] : []),
         [words[m].please[1]],
         ['Wo hakt es dabei im Alltag? Ich freue mich über Beispiele, gern auch kurz im nächsten Termin.'],
         ['Viele Grüße'],
@@ -191,8 +206,8 @@ function note(c: Ctx, s: Write): Text {
     : [
         r`Subject: ${words[m].subject[0]}`,
         ['Hello everyone,'],
-        r`I have looked at our orders from 2018. ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Mostly it was ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
-        r`Half of them come from only ${f.int(half.count)} vendors, first of all ${list(top, c)}. That is where a closer look pays off most.`,
+        r`I have looked at our orders${period(c).of}. ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope} ${did} (${shown(c, m, 'share', where)}).${kinds.length ? r` Mostly it was ${list(kinds.map((k) => r`${say(stepWords(k.name).many, lang)} (${shown(c, k.m, 'count', where, k.n)})`), c)}.` : ''}`,
+        ...(top.length > 1 ? [r`Half of them come from only ${f.int(half.count)} vendors, first of all ${list(top, c)}. That is where a closer look pays off most.`] : []),
         [words[m].please[0]],
         ['What gets in the way in daily work? I would be glad about examples, also briefly in our next meeting.'],
         ['Best regards'],
@@ -203,7 +218,7 @@ function note(c: Ctx, s: Write): Text {
     letter,
     note: de ? ['Warum es so läuft, steht nicht in den Daten. Deshalb fragt die E-Mail auch danach und gibt niemandem die Schuld.'] : ['Why it happens is not in the data. So the email also asks, and blames nobody.'],
     picture: where.length ? fieldPicture(c, m, where) : linePicture(c, { only: m }),
-    next: [askWhy(m, where, lang), askMail(half.groups[0].name, lang)],
+    next: [askWhy(m, where, lang), ...(top.length ? [askMail(half.groups[0].name, lang)] : [])],
   }
 }
 
@@ -218,6 +233,7 @@ function mail(c: Ctx, s: Write): Text {
     // Nobody named: write to the vendor with the most cases.
     const id: ShareId = m0 ?? 'problem'
     const top = concentration(items, id, 'vendor', 0.5, where).groups[0]
+    if (!top) return note(c, s)
     vendor = { is: [top.name] }
     where = [...where, { by: 'vendor', is: [top.name] }]
   }
@@ -240,24 +256,25 @@ function mail(c: Ctx, s: Write): Text {
   const kinds = m === 'changed' ? kindsOf(c, own).slice(0, 2) : []
   const wait = items.times ? shown(c, 'order_goods', 'median', own) : null
   const gap = m === 'early' && items.times ? shown(c, 'bill_order', 'median', [...own, { check: 'early' }]) : null
+  const from = period(c).of
   const what: Rich = (
     {
       changed: () =>
         de
-          ? r`wir haben unsere Bestellungen aus 2018 ausgewertet. Bei ${n} von ${base} Positionen (${p}) mussten wir nach der Bestellung etwas korrigieren${kinds.length ? r`, meist: ${list(kinds.map((k) => r`${say(stepWords(k.name).event, lang)} (${shown(c, k.m, 'count', own, k.n)})`), c)}` : ''}.${wait ? r` Von der Bestellung bis zum Wareneingang vergehen im Median ${wait}.` : ''}`
-          : r`we have reviewed our orders from 2018. On ${n} of ${base} items (${p}) something had to be corrected after ordering${kinds.length ? r`, mostly: ${list(kinds.map((k) => r`${say(stepWords(k.name).event, lang).toLowerCase()} (${shown(c, k.m, 'count', own, k.n)})`), c)}` : ''}.${wait ? r` It takes ${wait} (median) from our order to the goods receipt.` : ''}`,
+          ? r`wir haben unsere Bestellungen${from} ausgewertet. Bei ${n} von ${base} Positionen (${p}) mussten wir nach der Bestellung etwas korrigieren${kinds.length ? r`, meist: ${list(kinds.map((k) => r`${say(stepWords(k.name).event, lang)} (${shown(c, k.m, 'count', own, k.n)})`), c)}` : ''}.${wait ? r` Von der Bestellung bis zum Wareneingang vergehen im Median ${wait}.` : ''}`
+          : r`we have reviewed our orders${from}. On ${n} of ${base} items (${p}) something had to be corrected after ordering${kinds.length ? r`, mostly: ${list(kinds.map((k) => r`${say(stepWords(k.name).event, lang).toLowerCase()} (${shown(c, k.m, 'count', own, k.n)})`), c)}` : ''}.${wait ? r` It takes ${wait} (median) from our order to the goods receipt.` : ''}`,
       early: () =>
         de
-          ? r`wir haben unsere Bestellungen aus 2018 ausgewertet. Bei ${n} von ${base} Positionen (${p}) ist Ihre Rechnung älter als unsere Bestellung${gap ? r`, im Median um ${gap}` : ''}${orders ? `. Betroffen sind ${f.int(orders)} Bestellungen` : ''}.`
-          : r`we have reviewed our orders from 2018. On ${n} of ${base} items (${p}) your invoice is dated before our order${gap ? r`, by ${gap} (median)` : ''}${orders ? `. This affects ${f.int(orders)} orders` : ''}.`,
+          ? r`wir haben unsere Bestellungen${from} ausgewertet. Bei ${n} von ${base} Positionen (${p}) ist Ihre Rechnung älter als unsere Bestellung${gap ? r`, im Median um ${gap}` : ''}${orders ? `. Betroffen sind ${f.int(orders)} Bestellungen` : ''}.`
+          : r`we have reviewed our orders${from}. On ${n} of ${base} items (${p}) your invoice is dated before our order${gap ? r`, by ${gap} (median)` : ''}${orders ? `. This affects ${f.int(orders)} orders` : ''}.`,
       duties: () =>
         de
-          ? r`wir prüfen gerade, wie unsere Bestellungen aus 2018 abgewickelt wurden. Bei ${n} von ${base} Positionen (${p}) hat auf unserer Seite dieselbe Person zwei Schritte erledigt, die getrennt gehören. Das liegt nicht an Ihnen, wir brauchen aber Ihre Hilfe bei den Belegen.`
-          : r`we are checking how our orders from 2018 were handled. On ${n} of ${base} items (${p}) the same person on our side did two steps that belong in different hands. This is not your doing, but we need your help with the documents.`,
+          ? r`wir prüfen gerade, wie unsere Bestellungen${from} abgewickelt wurden. Bei ${n} von ${base} Positionen (${p}) hat auf unserer Seite dieselbe Person zwei Schritte erledigt, die getrennt gehören. Das liegt nicht an Ihnen, wir brauchen aber Ihre Hilfe bei den Belegen.`
+          : r`we are checking how our orders${from} were handled. On ${n} of ${base} items (${p}) the same person on our side did two steps that belong in different hands. This is not your doing, but we need your help with the documents.`,
       prepaid: () =>
         de
-          ? r`wir haben unsere Bestellungen aus 2018 ausgewertet. Bei ${n} von ${base} bezahlten Positionen (${p}) ging unsere Zahlung raus, bevor der Wareneingang gebucht war.`
-          : r`we have reviewed our orders from 2018. On ${n} of ${base} paid items (${p}) our payment went out before the goods receipt was booked.`,
+          ? r`wir haben unsere Bestellungen${from} ausgewertet. Bei ${n} von ${base} bezahlten Positionen (${p}) ging unsere Zahlung raus, bevor der Wareneingang gebucht war.`
+          : r`we have reviewed our orders${from}. On ${n} of ${base} paid items (${p}) our payment went out before the goods receipt was booked.`,
     } satisfies Record<Check, () => Rich>
   )[m]()
   const ask: Record<Check, [string[], string[]]> = {
@@ -336,7 +353,7 @@ function agenda(c: Ctx, s: Write): Text {
         r`${minutes} Minuten: ${title}${scope}`,
         r`${slot(0, 1 / 6)}: Wo wir stehen. ${shown(c, id, 'count', where)} von ${shown(c, id, 'base', where)} Positionen ${say(w.did, lang)} (${shown(c, id, 'share', where)}, im ganzen Unternehmen ${shown(c, id, 'share')}).`,
         r`${slot(1 / 6, 0.5)}: Was genau passiert. ${list(what, c)}. Frage an die Runde: Was davon hätte man bei der Bestellung schon wissen können?`,
-        r`${slot(0.5, 5 / 6)}: Bei wem. ${list(named, c)} haben die meisten Fälle, ${f.int(vendors.count)} Lieferanten machen die Hälfte aus. Wer spricht mit wem?`,
+        ...(top.length > 1 ? [r`${slot(0.5, 5 / 6)}: Bei wem. ${list(named, c)} haben die meisten Fälle, ${f.int(vendors.count)} Lieferanten machen die Hälfte aus. Wer spricht mit wem?`] : []),
         r`${slot(5 / 6, 1)}: Was wir beschließen. Eine Maßnahme, eine verantwortliche Person, ein Datum. Zum Vergleich: Halb so viele Fälle brächten ${f.int(half.back)} Positionen ganz in Ordnung.`,
         r`Vorab klären: Die Daten zeigen nicht, warum geändert wurde. Bitte drei bis fünf Beispiele aus dem Alltag mitbringen.`,
       ]
@@ -344,7 +361,7 @@ function agenda(c: Ctx, s: Write): Text {
         r`${minutes} minutes: ${title}${scope}`,
         r`${slot(0, 1 / 6)}: where we stand. ${shown(c, id, 'count', where)} of ${shown(c, id, 'base', where)} items ${say(w.did, lang)} (${shown(c, id, 'share', where)}, against ${shown(c, id, 'share')} in the whole company).`,
         r`${slot(1 / 6, 0.5)}: what exactly happens. ${list(what, c)}. Question to the room: what could we have known when we ordered?`,
-        r`${slot(0.5, 5 / 6)}: with whom. ${list(named, c)} have the most cases, and ${f.int(vendors.count)} vendors make up half. Who talks to whom?`,
+        ...(top.length > 1 ? [r`${slot(0.5, 5 / 6)}: with whom. ${list(named, c)} have the most cases, and ${f.int(vendors.count)} vendors make up half. Who talks to whom?`] : []),
         r`${slot(5 / 6, 1)}: what we decide. One measure, one person in charge, one date. For scale: half as many cases would put ${f.int(half.back)} items completely right.`,
         r`Before the meeting: the data does not say why things were changed. Please bring three to five examples from daily work.`,
       ]

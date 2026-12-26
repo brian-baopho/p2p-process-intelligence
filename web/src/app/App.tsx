@@ -8,8 +8,10 @@ import { FIRST } from '../story/scenes.ts'
 import { ui } from '../text/ui.ts'
 import { AUTHOR } from '../author.ts'
 import { AuthorCard } from './Author.tsx'
+import { gapsText } from '../text/file.ts'
 import { Opening, Part } from './Answer.tsx'
 import { Floor } from './Floor.tsx'
+import { Drop, FileSheet } from './File.tsx'
 import { Header } from './Header.tsx'
 import { ItemCard } from './Item.tsx'
 import { NumberSheet } from './Number.tsx'
@@ -70,7 +72,9 @@ export function App() {
 
   const calm = useMemo(() => (c ? linePicture(c, { out: false }) : null), [data, lang]) // eslint-disable-line
   const switched = live !== null && live.id === id && live.part === part
-  const picture = switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? null)
+  /** An answer without a picture of its own leaves the crowd on its way. */
+  const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
+  const picture = switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
   const still = !moving
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
@@ -82,7 +86,7 @@ export function App() {
       <Header />
       <main data-id={id}>
         {scene === 'line' ? (
-          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} out={out} />
+          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={gapsText(data?.notes ?? [], lang)} out={out} />
         ) : told?.layout === 'wide' ? (
           <div className="head" key={`${id}:head`}>
             <h1>
@@ -130,6 +134,8 @@ export function App() {
       {marked >= 0 && c && <ItemCard i={marked} />}
       <Floor told={told} typed={typed} ms={ms} />
       {failed && !data && <p role="alert">{lang === 'de' ? 'Die Daten konnten nicht geladen werden. Bitte laden Sie die Seite neu.' : 'The data could not be loaded. Please reload the page.'}</p>}
+      <Drop />
+      {sheet?.kind === 'file' && <FileSheet files={sheet.files} />}
       {sheet?.kind === 'number' && c && <NumberSheet text={sheet.text} query={sheet.query} />}
       {sheet?.kind === 'author' && (
         <Sheet title={AUTHOR.name}>

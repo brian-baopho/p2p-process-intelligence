@@ -15,9 +15,10 @@ export function Header() {
       <p className="brand">
         {own ? (
           <>
-            <b>{own}</b>
-            <button type="button" className="plain" onClick={() => store.use(null)}>
-              {lang === 'de' ? 'Zurück zu den öffentlichen Daten' : 'Back to the public data'}
+            <b className="cut">{own}</b>
+            <button type="button" className="plain" aria-label={ui('leave', lang)} onClick={() => store.use(null)}>
+              <span className="long">{ui('leave', lang)}</span>
+              <span className="short">{ui('leaveShort', lang)}</span>
             </button>
           </>
         ) : (

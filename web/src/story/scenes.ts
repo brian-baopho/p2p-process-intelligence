@@ -42,33 +42,35 @@ export const FIRST = { items: 251_646, problems: 51_696 }
 const TH = ['', '', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte', 'achte', 'neunte', 'zehnte']
 
 /** The two sentences everything else follows from: the plan, and what became of it. */
-export function opening(lang: Lang, n: number, problems: number, file?: string): { plan: string; reality: string; key: string } {
+export function opening(lang: Lang, n: number, problems: number, file?: string, checked = true): { plan: string; reality: string; key: string } {
   const f = format[lang]
   const k = oneIn(problems / n)
   if (lang === 'de')
     return {
       plan: 'Auf dem Papier läuft jeder Einkauf in gerader Linie.',
-      reality: !problems
+      reality: !checked
+        ? 'Ob das hier stimmt, zeigt diese Datei nicht.'
+        : !problems
         ? 'Und hier läuft es wirklich so.'
         : k && k <= 10
           ? `In Wirklichkeit tanzt jeder ${TH[k]} aus der Reihe.`
           : `In Wirklichkeit tanzen ${f.pct(problems / n, 0)} aus der Reihe.`,
       key: file
-        ? `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen aus ${file}. Die Farbe zeigt, warum sie ausschert.`
+        ? `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen aus ${file}.${problems ? ' Die Farbe zeigt, warum sie ausschert.' : ''}`
         : `Jeder Punkt ist eine von ${f.int(n)} Bestellpositionen eines Farbenherstellers. Die Farbe zeigt, warum sie ausschert.`,
     }
   return {
     plan: 'On paper, every purchase runs in a straight line.',
-    reality: !problems ? 'And here it really does.' : k && k <= 12 ? `In reality, one in ${f.word(k)} steps out of line.` : `In reality, ${f.pct(problems / n, 0)} step out of line.`,
+    reality: !checked ? 'Whether that is true here, this file does not show.' : !problems ? 'And here it really does.' : k && k <= 12 ? `In reality, one in ${f.word(k)} steps out of line.` : `In reality, ${f.pct(problems / n, 0)} step out of line.`,
     key: file
-      ? `Each dot is one of ${f.int(n)} ordered items in ${file}. The colour shows why it left the line.`
+      ? `Each dot is one of ${f.int(n)} ordered items in ${file}.${problems ? ' The colour shows why it left the line.' : ''}`
       : `Each dot is one of ${f.int(n)} items that a paint company ordered. The colour shows why it left the line.`,
   }
 }
 
 function line(c: Ctx): Scene {
   const { items, lang } = c
-  const o = opening(lang, items.n, share(items, 'problem').hit, items.source === 'file' ? items.title : undefined)
+  const o = opening(lang, items.n, share(items, 'problem').hit, items.source === 'file' ? items.title : undefined, items.checks.length > 0)
   return { id: 'line', layout: 'wide', headline: [`${o.plan}\n${o.reality}`], body: [[o.key]], picture: linePicture(c), next: [] }
 }
 

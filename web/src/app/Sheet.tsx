@@ -12,6 +12,8 @@ export function Sheet({ title, children }: { title: ReactNode; children: ReactNo
   useEffect(() => {
     const d = box.current!
     if (!d.open) d.showModal()
+    // The title comes first for screen readers, not the button that closes the sheet.
+    d.querySelector('h2')!.focus()
     return () => d.close()
   }, [])
   const close = () => store.set({ sheet: null })
@@ -19,7 +21,7 @@ export function Sheet({ title, children }: { title: ReactNode; children: ReactNo
     <dialog ref={box} className="sheet" aria-labelledby="sheet-title" onCancel={close} onClick={(e) => e.target === box.current && close()}>
       <div>
         <header>
-          <h2 id="sheet-title">{title}</h2>
+          <h2 id="sheet-title" tabIndex={-1}>{title}</h2>
           <button type="button" className="plain" onClick={close}>
             {ui('close', lang)}
           </button>

@@ -594,9 +594,11 @@ export function profile(c: Ctx, s: Extract<Step, { kind: 'profile' }>): Piece {
   const mixed = worse.length > 0 && problem.k <= 1.05
   const rest = restName(where, lang)
   const but = mixed ? (de ? ` Auffällig ${STANDS_OUT[worse[0].m as Check][1]}.` : ` But it stands out on ${STANDS_OUT[worse[0].m as Check][0]}.`) : ''
+  // "Packaging does", but "items ordered in March do".
+  const one = where.length === 1 && 'by' in where[0] && ['vendor', 'area', 'subarea'].includes(where[0].by) && where[0].is.length === 1 && !where[0].not
   const headline = de
-    ? r`Insgesamt steht ${name} ${side} der Rest: ${shown(c, 'problem', 'share', where)} der ${shown(c, 'items', 'count', where)} Positionen haben ein Problem, sonst sind es ${f.pct(rate(problem.outside))}.${but}`
-    : r`Overall, ${name} does ${side} the rest: ${shown(c, 'problem', 'share', where)} of the ${shown(c, 'items', 'count', where)} items have a problem, against ${f.pct(rate(problem.outside))} elsewhere.${but}`
+    ? r`Insgesamt ${one ? 'steht' : 'stehen'} ${name} ${side} der Rest: ${shown(c, 'problem', 'share', where)} der ${shown(c, 'items', 'count', where)} Positionen haben ein Problem, sonst sind es ${f.pct(rate(problem.outside))}.${but}`
+    : r`Overall, ${name} ${one ? 'does' : 'do'} ${side} the rest: ${shown(c, 'problem', 'share', where)} of the ${shown(c, 'items', 'count', where)} items have a problem, against ${f.pct(rate(problem.outside))} elsewhere.${but}`
   const body: Rich[] = []
   if (worse.length) body.push(de ? r`Deutlich häufiger als sonst: ${join(worse)}.` : r`Clearly more often than elsewhere: ${join(worse)}.`)
   if (better.length) body.push(de ? r`Seltener als sonst: ${join(better)}.` : r`Less often than elsewhere: ${join(better)}.`)
