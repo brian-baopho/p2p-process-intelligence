@@ -1,0 +1,46 @@
+// The README quotes the app. Every number in it that is not in reports/metrics.json is counted
+// again here, with the same functions the app uses.
+
+import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import { levers } from '../src/answer/causes.ts'
+import { groups, rate, share, shareBy } from '../src/engine/measure.ts'
+import { select } from '../src/engine/select.ts'
+import { whatIf } from '../src/engine/whatif.ts'
+import { company } from './data.ts'
+
+const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8').replace(/\s+/g, ' ')
+const { items } = company
+const int = (n: number) => n.toLocaleString('en-US')
+const pct = (n: number) => `${(100 * n).toFixed(1)}%`
+const german = (s: string) => s.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')).replace('%', ' %')
+
+test('how much goes wrong, and where', () => {
+  const area = [{ by: 'area' as const, is: ['Trading & End Products'] }]
+  const all = pct(rate(share(items, 'problem')))
+  const there = pct(rate(share(items, 'problem', select(items, area))))
+  const elsewhere = pct(rate(share(items, 'problem', select(items, [{ ...area[0], not: true }]))))
+  expect(readme).toContain(`Something does with ${all} of the items`)
+  expect(readme).toContain(`it is ${there} of the items, everywhere else ${elsewhere}`)
+  expect(readme).toContain(`geht bei ${german(there)} der Positionen etwas schief, sonst bei ${german(elsewhere)}`)
+  // The areas are sorted by their share: nobody large is worse than the one the README names.
+  const worst = shareBy(items, 'problem', groups(items, 'area')).filter((g) => g.items > 1000)
+  expect(worst.sort((a, b) => rate(b) - rate(a))[0].name).toBe('Trading & End Products')
+})
+
+test('the longer the goods take, the more is corrected', () => {
+  const bands = shareBy(items, 'changed', groups(items, 'wait'))
+  const at = (from: number, to: number) => pct(rate(share(items, 'changed', select(items, [{ took: 'order_goods', days: [from, to] }]))))
+  expect(bands.length).toBeGreaterThan(8)
+  expect(readme).toContain(`${at(0, 7)} of the items delivered within a week, ${at(70, 91)} after ten to thirteen weeks`)
+  expect(readme).toContain(`${german(at(0, 7))} bei Lieferung innerhalb einer Woche, ${german(at(70, 91))} nach zehn bis dreizehn Wochen`)
+})
+
+test('what the first measures would bring', () => {
+  const plan = whatIf(items, levers(items))
+  const metrics = readFileSync(new URL('../../docs/METRICS.md', import.meta.url), 'utf8')
+  expect(metrics).toContain(`${plan.alone.map(int).join(' + ')} one by one, ${int(plan.back)} together`)
+  expect(metrics).toContain(`${int(plan.before)} of ${int(items.n)} items, ${pct(plan.before / items.n)}`)
+  expect(readme).toContain(`would bring ${int(plan.back)} of ${int(plan.before)} items back in line`)
+  expect(readme).toContain(`brächten ${german(int(plan.back))} Positionen zurück in die Reihe`)
+})

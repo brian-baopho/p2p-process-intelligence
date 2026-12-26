@@ -20,9 +20,24 @@ receipts, invoices and payments (a rent contract has twelve). Never join `fct_ev
 | ABC class | vendors sorted by order value; class by cumulative share *before* the vendor | — | Below 80% A, below 95% B, else C; the vendor that crosses 80% stays A |
 | Vendor risk score | 50 × after-the-fact rate + 30 × rework rate + 20 × payment-block rate, each rescaled 0–1 between the lowest and highest scored vendor | vendors with ≥ 30 invoiced items | A review priority, not a probability; weights are dbt vars |
 
-## Measures behind the decision features
+## What the web app adds
 
-These are computed in the app and the AI tools from the exported aggregates
+The web app counts all of the above itself, item by item, and adds these. Tapping a number shows
+its definition, its SQL and the rows behind it.
+
+| Measure | Definition | Notes |
+|---|---|---|
+| Item out of line | at least one of the four problems: corrected after ordering (rework), invoiced before the order, one person instead of two (SoD conflict), paid before the goods | 51,696 of 251,646 items, 20.5%. An item can have several problems and counts once |
+| Item in line | none of the four problems, paid or not | The straight-through rate above looks at paid items only, so the two differ |
+| Waiting time | first *Record Goods Receipt* minus *Create Purchase Order Item*, in bands of 0–7, 7–14, 14–21, 21–28, 28–42, 42–56, 56–70, 70–91 and more days | Only items with a goods receipt |
+| Everywhere else | rate of all items outside the chosen group | A group is not compared with itself |
+| Change, in full or in part | the chosen problem goes away for all, half or a quarter of the cases it reaches | Which cases go is a fixed random choice, so the same change always gives the same number |
+| Change, down to the average | as many cases as needed go away until the group has the rate of the whole company | Never below it |
+| Back in line | items that had a problem and have none after *all* changes | Two changes that cure one half each of the same item only count together: 5,191 + 3,430 + 1,190 one by one, 10,054 together |
+
+## Measures behind the dashboard and its tools
+
+These are computed by the dashboard and the MCP tools from the exported aggregates
 ([`app/kpi_core.py`](../app/kpi_core.py)), not in dbt, because they depend on the user's filters.
 
 | Measure | Definition | Notes |

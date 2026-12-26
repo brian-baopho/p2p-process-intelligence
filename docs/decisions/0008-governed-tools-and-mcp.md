@@ -15,12 +15,11 @@ can read item-level rows.
   slowest hand-overs). Every answer is an aggregate, money is a share of value, and caveats
   travel with the numbers. Wrong arguments come back with the list of allowed values.
 - `app/mcp_server.py` serves them over MCP (stdio), every tool marked read-only, idempotent and
-  closed-world. `make mcp` starts it; any MCP client (Claude Desktop, Claude Code, others) can
-  connect.
+  closed-world. `make mcp` starts it; any MCP client can connect.
 - `tests/test_kpi_tools.py` checks that tool numbers equal the exported metrics, that no tool
   returns money amounts or item identifiers, and that the server lists the same tools.
 
-**Why no chat inside the dashboard.** (Version 2 has one, see ADR 0009.) A chat in the public dashboard needs an API key, costs
+**Why no chat inside the dashboard.** (The web app has one, see ADR 0010.) A chat in the public dashboard needs an API key, costs
 money per question and needs an evaluation set before anyone should trust its answers. The
 tools are the part that has to be right first; a chat on top of them is a small step later.
 

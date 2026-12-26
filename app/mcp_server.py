@@ -1,4 +1,4 @@
-"""MCP server: lets an AI assistant (Claude Desktop, Claude Code, any MCP client) ask the KPIs.
+"""MCP server: lets an AI assistant (any MCP client) ask for the KPIs.
 
 Run with ``make mcp`` (stdio). The assistant gets the read-only tools in ``kpi_tools.py`` and
 nothing else: no SQL, no files, no item-level rows. ADR 0008 explains why tools and not an
