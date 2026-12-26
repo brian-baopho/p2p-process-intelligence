@@ -107,3 +107,15 @@ test('the first screen reads without any code', async ({ browser }) => {
   await expect(page.locator('.top')).toContainText('Pho Duc Gia Bao')
   await context.close()
 })
+
+test('on narrow phones the words in the picture keep apart too', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'only for phones')
+  for (const width of [393, 390, 375, 360]) {
+    await page.setViewportSize({ width, height: 780 })
+    for (const lang of ['en', 'de'])
+      for (const at of ['where', 'why']) {
+        await open(page, `/?lang=${lang}#${at}`)
+        await fits(page)
+      }
+  }
+})

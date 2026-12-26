@@ -1834,6 +1834,12 @@ thead th {
     padding: 18px var(--pad) 32px;
   }
 }
+@media (max-width: 411px) {
+  .label.tiny {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+}
 @media (max-width: 379px) {
   h1,
   .head h1 {
@@ -1844,10 +1850,6 @@ thead th {
   }
   .top {
     gap: 8px;
-  }
-  .label.tiny {
-    font-size: 11.5px;
-    letter-spacing: -0.02em;
   }
 }
 /* A phone on its side: the picture needs the whole height, so the floor scrolls with the page. */

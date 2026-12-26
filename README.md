@@ -66,7 +66,7 @@ flowchart LR
 | **One description per number.** The app counts it, writes it as SQL and DAX, and puts it into words. A test runs the SQL in DuckDB, for every measure, every kind of filter and the what-ifs, and compares the results. The DAX is not run automatically; a test only checks that its columns exist. | [`query.ts`](web/src/engine/query.ts), [`sql.ts`](web/src/engine/sql.ts), [`test_sql_trace.py`](tests/test_sql_trace.py) |
 | **Every item in the browser.** Filters and what-ifs need no server, and the first screen needs 19 KB of data. | [`itempack.py`](src/p2p/itempack.py), [`items.ts`](web/src/data/items.ts) |
 | **What-if, item by item.** An item only counts as saved when none of its problems is left, so measures can be combined. | [`whatif.ts`](web/src/engine/whatif.ts) |
-| **Questions.** Rules understand the usual ones in both languages, on the visitor's device. If the visitor agrees, a language model (Gemma 4) reads unusual ones and decides what to count. It never supplies a number. | [`question/`](web/src/question), [`prompt.ts`](web/src/ai/prompt.ts) |
+| **Questions.** Rules understand the usual ones in both languages, on the visitor's device. Where the server has a key for it and the visitor agrees, a language model (Gemma 4) reads unusual ones and decides what to count. It never supplies a number. | [`question/`](web/src/question), [`prompt.ts`](web/src/ai/prompt.ts) |
 | **A quarter of a million dots.** WebGL 2 without a library, and the same picture drawn by the processor where there is no graphics card. | [`crowd/`](web/src/crowd) |
 | **Unknown files.** The app finds out what each column means and asks only when it cannot tell. | [`file/`](web/src/file) |
 

@@ -399,7 +399,10 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
   names.forEach((t, k) => {
     const next = names[k + 1]
     const middle = t.x + t.w / 2
-    if (t.need <= t.w + gap) anchors.push({ id: t.id, x: middle, y, align: 'center', valign: 'top' })
+    // The last name grows to the left, and the one before it makes room.
+    const tight = next && k === names.length - 2 && next.need > next.w + gap && middle + t.need / 2 + 6 > next.x + next.w - next.need
+    if (t.need <= t.w + gap && tight) anchors.push({ id: t.id, x: t.x, y, align: 'left', valign: 'top' })
+    else if (t.need <= t.w + gap) anchors.push({ id: t.id, x: middle, y, align: 'center', valign: 'top' })
     else if (!next) anchors.push({ id: t.id, x: t.x + t.w, y, align: 'right', valign: 'top' })
     else if (t.w > 14 && t.x + t.need + 5 < (next.need <= next.w + gap ? next.x + (next.w - next.need) / 2 : next.x)) anchors.push({ id: t.id, x: t.x, y, align: 'left', valign: 'top' })
   })

@@ -1,11 +1,12 @@
 // The language model may be wrong or make things up. These tests play its part and check that
 // the app only ever shows what it has counted itself.
 
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { heardAs, readPlan } from '../src/ai/plan.ts'
 import { settle } from '../src/ai/settle.ts'
 import { faults, factsOf, read } from '../src/ai/write.ts'
 import { context, tell } from '../src/answer/answer.ts'
+import { ABOUT } from '../src/answer/facts.ts'
 import type { Step } from '../src/answer/types.ts'
 import type { Condition } from '../src/engine/select.ts'
 import { understand, type Asks } from '../src/question/understand.ts'
@@ -151,4 +152,19 @@ describe('a text from the model', () => {
     const w = read('Subject: Nacharbeit\n\nErste Zeile,\nzweite Zeile.', de, wish, { ended: true, reply: 'text', lang: 'de' })
     expect(w.text.map(plain)).toEqual(['Betreff: Nacharbeit', 'Erste Zeile,\nzweite Zeile.'])
   })
+})
+
+test('without a model behind the server, no answer about the app claims one', () => {
+  const said = () =>
+    (['en', 'de'] as const).map((lang) => {
+      const c = context(items, company.sketch, company.facts, lang)
+      return Object.values(ABOUT).map((fact) => {
+        const { headline, body = [] } = fact(c)
+        return JSON.stringify([headline, body])
+      }).join('\n')
+    })
+  for (const text of said()) expect(text).not.toMatch(/Gemma|Cloudflare|language model|Sprachmodell/)
+  vi.stubGlobal('document', { querySelector: () => ({ getAttribute: () => 'on' }) })
+  for (const text of said()) expect(text).toMatch(/Gemma 4.*Cloudflare/)
+  vi.unstubAllGlobals()
 })
