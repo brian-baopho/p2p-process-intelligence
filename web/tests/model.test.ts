@@ -35,6 +35,34 @@ describe('a plan from the model', () => {
     for (const raw of [null, 'text', {}, { steps: [] }, plan({ do: 'hack' }), plan({ do: 'count', what: 'salary' }), plan({ do: 'explain_term', term: 'nonsense' })]) expect(readPlan(raw, items)).toBeNull()
   })
 
+  test('keeps what was meant when it comes in unusual words', () => {
+    // A limit among the conditions, a topic in the wrong drawer, a comparison that says nothing.
+    expect(steps(plan({ do: 'rank', what: 'rework', by: 'vendor', where: ['at_least 80%'] }))?.[0]).toMatchObject({ kind: 'rank', by: 'vendor', over: 0.8, where: [] })
+    expect(steps(plan({ do: 'rank', what: 'rework', by: 'spend_area', at_least: 20 }), 'Which areas are above 20 percent?')?.[0]).toMatchObject({ over: 0.2 })
+    expect(steps(plan({ do: 'cannot', topic: 'salary' }))).toEqual([{ kind: 'about', topic: 'salary' }])
+    expect(steps(plan({ do: 'compare', what: 'any_problem', where: ['2018-03'], against: ['not 2018-03'] }), 'More mistakes in March than usual?')?.[0]).toMatchObject({ kind: 'count', where: [{ ordered: ['2018-03', '2018-03'] }], versus: 'more' })
+    expect(steps(plan({ do: 'compare', what: 'any_problem', where: ['price_changed'], against: ['not price_changed'] }))?.[0]).toMatchObject({ kind: 'compare', measures: ['order_paid'] })
+  })
+
+  test('is weighed against the reading of the app itself', () => {
+    const settled = (question: string, raw: object) => {
+      const own = understand(question, items).plan
+      return { own: own.steps, ...readPlan(raw, items, question, own)! }
+    }
+    // It fits: the app's answer stays, with the model's words for what was asked.
+    const fits = settled('How long does it take from order to payment?', { reading: 'Days from order to payment', fits: true, steps: [], reply: 'numbers' })
+    expect(fits.plan).toEqual({ steps: fits.own, reading: 'Days from order to payment' })
+    // The model adds a detail the app has missed.
+    const more = settled('Show me an example', { ...plan({ do: 'example', where: ['rework'] }), fits: false })
+    expect(more.plan.steps).toEqual([{ kind: 'example', where: [{ check: 'changed' }] }])
+    // It loses a vendor that is in the question.
+    const less = settled('How is vendorID_0197 doing?', { ...plan({ do: 'count', what: 'any_problem' }), fits: false })
+    expect(less.plan.steps).toEqual(less.own)
+    // It means something else altogether.
+    const other = settled('How long does it take from order to payment?', { ...plan({ do: 'cannot', topic: 'terms' }), fits: false })
+    expect(other.plan.steps).toEqual([{ kind: 'missing', topic: 'terms', where: [] }])
+  })
+
   test('gets the words the app recognised as a hint', () => {
     expect(heardAs(understand('Was steckt hinter den WE-Stornos, Falschbuchungen oder echte Rücklieferungen?', items).heard)).toContain('goods_receipt_cancelled')
     expect(heardAs(['items', 'problem'])).toEqual([])

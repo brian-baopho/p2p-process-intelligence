@@ -1,7 +1,6 @@
 // Whatever a file holds or lacks, every question gets an honest answer: nothing crashes, nothing
 // is counted out of missing columns, and nothing is said that is only true for the public data.
 
-import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { context, tell } from '../../src/answer/answer.ts'
 import type { Answer } from '../../src/answer/types.ts'
@@ -9,14 +8,13 @@ import { NEVER, type Items } from '../../src/data/items.ts'
 import { sketchOf } from '../../src/stage/pictures.ts'
 import { languageOf } from '../../src/question/language.ts'
 import { normal } from '../../src/question/normal.ts'
-import { understand, type Before } from '../../src/question/understand.ts'
 import { SCENES } from '../../src/story/opening.ts'
 import { scene } from '../../src/story/scenes.ts'
 import { plain } from '../../src/text/rich.ts'
 import { file as load } from '../data.ts'
+import { readAll } from '../questions/list.ts'
 import { csv, openAll, rowsOf, type Cell } from './make.ts'
 
-const questions = readFileSync(new URL('../questions.txt', import.meta.url), 'utf8').split('\n').filter(Boolean)
 const sample = (name: string) => new File([load(`../public/samples/${name}`)], name)
 const textOf = (a: Answer) =>
   [a.headline, ...a.body, a.guess ?? [], a.note ?? [], ...(a.letter ?? []), ...(a.table?.rows.flat() ?? []), ...Object.values(a.picture?.labels ?? {}).flatMap((l) => [l.text, l.small ?? []])].map(plain).filter(Boolean)
@@ -36,17 +34,8 @@ function problems(items: Items): string[] {
     }
   }
   for (const c of Object.values(ctx)) for (const id of SCENES) check(id, () => { const s = scene(id, c); return s ? [s] : [] })
-  let before: Before | undefined
-  for (const line of questions) {
-    const question = line.replace('>', '')
-    // The public vendors and dates in the questions are not in these files, and that is fine.
-    check(question, () => {
-      const u = understand(question, items, line.startsWith('>') ? before : undefined)
-      const t = tell(ctx[languageOf(normal(question)) ?? 'en'], question, u.plan)
-      before = { plan: u.plan, winner: t.winner }
-      return t.parts
-    })
-  }
+  // The public vendors and dates in the questions are not in these files, and that is fine.
+  for (const { question, u } of readAll(items, ctx.en, false)) check(question, () => tell(ctx[languageOf(normal(question)) ?? 'en'], question, u.plan).parts)
   return out
 }
 

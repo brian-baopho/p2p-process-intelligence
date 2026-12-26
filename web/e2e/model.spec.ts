@@ -6,13 +6,13 @@ import { ask, expect, field, headline, open, test } from './app.ts'
 
 /** Requests to the model, as they leave the page. */
 function sent(page: Page) {
-  const list: { task: string; question: string }[] = []
-  page.on('request', (r) => r.url().endsWith('/api/ask') && list.push(r.postDataJSON() as { task: string; question: string }))
+  const list: { task: string; question: string; own?: string }[] = []
+  page.on('request', (r) => r.url().endsWith('/api/ask') && list.push(r.postDataJSON() as { task: string; question: string; own?: string }))
   return list
 }
 const agree = (page: Page) => page.getByRole('button', { name: 'Send it to Gemma 4' }).click()
 
-test('clear questions never leave the device', async ({ page }) => {
+test('questions the app knows never leave the device', async ({ page }) => {
   const list = sent(page)
   await open(page, '/')
   for (const q of ['Which vendors cause the most trouble?', 'How long does it take from order to payment?', 'What should we fix first?']) {
@@ -23,11 +23,11 @@ test('clear questions never leave the device', async ({ page }) => {
   expect(list).toEqual([])
 })
 
-test('the first hard question waits for a yes, the next ones do not', async ({ page }) => {
+test('the first new question waits for a yes, the next ones do not', async ({ page }) => {
   const list = sent(page)
   await open(page, '/')
   await ask(page, 'Which corner of this whole zoo should keep me awake at night?')
-  await expect(page.locator('.may')).toContainText('runs at Cloudflare')
+  await expect(page.locator('.may')).toContainText('an open AI model at Cloudflare')
   expect(list).toEqual([])
   await agree(page)
   await expect(page.locator('.reading')).toContainText('Gemma 4 read this as: Share of items with a problem in each spend area')
@@ -42,6 +42,29 @@ test('the first hard question waits for a yes, the next ones do not', async ({ p
   await expect(page.locator('.asked')).toContainText('awake')
   await expect(page.locator('.reading')).toContainText('Gemma 4')
   expect(list).toHaveLength(2)
+})
+
+/** The app understands every word of it, but it is not one it was tested with. */
+const NEW = 'In the end, are the reworked items in Packaging more or less than in Sales?'
+
+test('an answer the app is sure of goes along to be checked', async ({ page }) => {
+  const list = sent(page)
+  await open(page, '/')
+  await ask(page, NEW)
+  await agree(page)
+  await expect(page.locator('.reading')).toHaveText('Gemma 4 read this as: Reworked items in Packaging and Sales')
+  await expect(headline(page)).toContainText('15.8%')
+  expect(list).toHaveLength(1)
+  expect(list[0].own).toBe('Rework rate: Packaging 15.8% and Sales 12.2%.')
+})
+
+test('without the model, the answer to a new question says how it was read', async ({ page }) => {
+  await open(page, '/')
+  await ask(page, NEW)
+  await page.getByRole('button', { name: 'Keep it on my device' }).click()
+  await expect(page.locator('.reading')).toHaveText('Read as: Packaging and Sales compared: rework')
+  await expect(headline(page)).toContainText('15.8%')
+  await expect(page.getByRole('button', { name: /Ask Gemma 4/ })).toBeVisible()
 })
 
 test('a no is a no, and the app answers alone', async ({ page }) => {
@@ -102,7 +125,7 @@ test('the switch in the privacy sheet turns the model off', async ({ page }) => 
   const list = sent(page)
   await open(page, '/#author')
   await page.getByRole('button', { name: 'Your questions and files' }).click()
-  const toggle = page.getByRole('switch', { name: 'Gemma 4 may help with hard questions' })
+  const toggle = page.getByRole('switch', { name: 'Gemma 4 may help with questions the app does not know' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
@@ -113,7 +136,7 @@ test('the switch in the privacy sheet turns the model off', async ({ page }) => 
   expect(list).toEqual([])
 })
 
-test('a link with a hard question sends nothing by itself', async ({ page }) => {
+test('a link with a new question sends nothing by itself', async ({ page }) => {
   const list = sent(page)
   await open(page, `/#ask?q=${encodeURIComponent('Which corner of this whole zoo should keep me awake at night?')}`)
   await expect(page.locator('.asked')).toContainText('zoo')

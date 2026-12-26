@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { Rich } from '../text/rich.ts'
 import { useStore } from './store.ts'
 
-/** A question as a link: it can be tapped, opened in a new tab or copied. */
+/** One of the app's own questions as a link: it can be tapped, opened in a new tab or copied. */
 export function Ask({ question, className, children }: { question: string; className?: string; children?: ReactNode }) {
   const store = useStore()
   return (
@@ -15,7 +15,7 @@ export function Ask({ question, className, children }: { question: string; class
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
-        store.ask(question)
+        store.ask(question, { offered: true })
       }}
     >
       {children ?? question}

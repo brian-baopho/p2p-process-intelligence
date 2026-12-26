@@ -5,7 +5,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MODEL } from '../src/ai/model.ts'
-import { MAX_FACTS, planMessages, SCHEMA, STYLES, WHAT, writeMessages, type Earlier, type Style, type What } from '../src/ai/prompt.ts'
+import { MAX_FACTS, MAX_OWN, planMessages, schemaFor, STYLES, WHAT, writeMessages, type Earlier, type Style, type What } from '../src/ai/prompt.ts'
 import type { Lang } from '../src/text/format.ts'
 
 export const MAX_QUESTION = 600
@@ -18,7 +18,7 @@ const PATIENCE = { plan: 15_000, write: 30_000 }
 const OVERTAKE = 4_500
 
 export type Task =
-  | { task: 'plan'; question: string; lang: Lang; before?: Earlier; heard: What[] }
+  | { task: 'plan'; question: string; lang: Lang; before?: Earlier; heard: What[]; own?: string }
   | { task: 'write'; question: string; lang: Lang; facts: string[]; style: Style }
 
 /** Only what the app itself sends gets through. */
@@ -33,7 +33,7 @@ export function checkTask(body: unknown): Task {
   if (b.task === 'plan') {
     const last = b.before as Partial<Earlier> | undefined
     const heard = Array.isArray(b.heard) ? WHAT.filter((w) => (b.heard as unknown[]).includes(w)) : []
-    return { task: 'plan', question, lang, heard, ...(last ? { before: { question: text(last.question, MAX_QUESTION), reading: text(last.reading, 400) } } : {}) }
+    return { task: 'plan', question, lang, heard, ...(last ? { before: { question: text(last.question, MAX_QUESTION), reading: text(last.reading, 400) } } : {}), ...(b.own === undefined ? {} : { own: text(b.own, MAX_OWN) }) }
   }
   if (b.task !== 'write' || !Array.isArray(b.facts) || !b.facts.length || b.facts.length > 60) throw new Error('task')
   const facts = b.facts.map((x) => text(x, 2000))
@@ -140,7 +140,7 @@ export function createAsk({ account, token, perDay = PER_DAY, overtake = OVERTAK
       body: JSON.stringify({
         chat_template_kwargs: { enable_thinking: false },
         ...(t.task === 'plan'
-          ? { messages: planMessages(t.question, t.lang, t.before, t.heard), max_tokens: 450, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: SCHEMA } } }
+          ? { messages: planMessages(t.question, t.lang, t.before, t.heard, t.own), max_tokens: 450, temperature: 0, response_format: { type: 'json_schema', json_schema: { name: 'plan', schema: schemaFor(!!t.own) } } }
           : { messages: writeMessages(t.question, t.lang, t.facts, t.style), max_tokens: 600, temperature: 0.3, stream: true }),
       }),
     })

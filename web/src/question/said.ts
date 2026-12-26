@@ -39,9 +39,13 @@ const ABOUT_SKILL = / (?:he|she|they|you|bao|er|sie|du|author|autor|entwickler|p
 const EACH = / (?:per|by|each|every|pro|je|jede[mnrs]?) (?:\w+ )?(?:month|monat|vendor|supplier|lieferant|area|warengruppe|weekday|wochentag) /
 const NOT = rx('(?:not|never|no|nicht|nie|kein|keine|keinen|keiner|keinerlei|without|ohne)')
 
+const THAN = '(?:more|less|fewer|better|worse|higher|lower|faster|slower|longer|shorter|mehr|weniger|besser|schlechter|hoeher|niedriger|schneller|langsamer|laenger|kuerzer)'
+/** "Is it higher or lower than elsewhere?" cannot be answered with yes or no. */
+const EITHER = new RegExp(` ${THAN} (?:or|oder) ${THAN} `)
+
 export function read(clause: string, names: Name[]): Said {
   let text = clause
-  const out: Said = { measures: [], groups: [], flags: new Map(), names, amounts: { text: '' }, beyond: [], topics: [], terms: [], define: false, who: false, yesNo: YESNO.test(clause), lost: [] }
+  const out: Said = { measures: [], groups: [], flags: new Map(), names, amounts: { text: '' }, beyond: [], topics: [], terms: [], define: false, who: false, yesNo: YESNO.test(clause) && !EITHER.test(clause), lost: [] }
   const hide = (s: string) => ` ${'#'.repeat(s.length - 1)}`
   /** Runs a rule; every hit is reported and its words are used up. */
   const take = (re: RegExp, hit: (at: number, words: string) => void, keep = false) => {

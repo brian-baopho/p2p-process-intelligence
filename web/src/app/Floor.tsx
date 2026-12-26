@@ -108,8 +108,8 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
     if (text.trim()) ask(text)
   }
   /** A question that may not leave the device yet stays in the field until the visitor has decided. */
-  const ask = (question: string) => {
-    store.ask(question)
+  const ask = (question: string, offered = false) => {
+    store.ask(question, { offered })
     if (store.get().pending) return
     leave()
   }
@@ -145,7 +145,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
               </b>
               <small>{ui('instant', lang)}</small>
             </p>
-          ) : peek && !peek.sure && settled === text && text.trim().split(/\s+/).length > 2 ? (
+          ) : peek && !peek.alone && settled === text && text.trim().split(/\s+/).length > 2 ? (
             <p className="peek" aria-live="polite">
               <small>{ui(!store.canThink() ? 'hardOff' : ai === 'on' ? 'hardOn' : 'hardAsk', lang)}</small>{' '}
               {ai !== 'none' && !own && (
@@ -157,14 +157,17 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
           ) : (
             !text.trim() && (
               <ul aria-label={ui('tryThese', lang)}>
-                {suggestions.map((q, k) => (
-                  <li key={q}>
-                    <button type="button" onClick={() => ask(q)}>
-                      {q}
-                      {store.canThink() && k === suggestions.length - 1 && <small>{ui('withAi', lang)}</small>}
-                    </button>
-                  </li>
-                ))}
+                {suggestions.map((q, k) => {
+                  const withAi = store.canThink() && k === suggestions.length - 1
+                  return (
+                    <li key={q}>
+                      <button type="button" onClick={() => ask(q, !withAi)}>
+                        {q}
+                        {withAi && <small>{ui('withAi', lang)}</small>}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             )
           )}

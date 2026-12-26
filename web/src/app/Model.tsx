@@ -17,7 +17,7 @@ import { useApp, useStore, type Asked, type Thought } from './store.ts'
 /** Before the first question leaves the device. The answer is kept. */
 export function MayI({ done }: { done(): void }) {
   const store = useStore()
-  const { lang } = useApp()
+  const { lang, pending } = useApp()
   const yes = useRef<HTMLButtonElement>(null)
   useEffect(() => yes.current?.focus(), [])
   const say = (x: boolean) => {
@@ -35,7 +35,7 @@ export function MayI({ done }: { done(): void }) {
       }}
     >
       <h2 id="may">{ui('mayTitle', lang)}</h2>
-      <p>{ui('mayText', lang)}</p>
+      <p>{ui(pending?.writes ? 'mayWrite' : 'mayRead', lang)}</p>
       <p>
         <button type="button" className="solid" ref={yes} onClick={() => say(true)}>
           {ui('mayYes', lang)}
@@ -117,8 +117,8 @@ export function Said({ thought, lang, evidence }: { thought: Thought; lang: Lang
   )
 }
 
-/** Why the app answers alone, and which words it left out. */
-export function Doubts({ show, thought, known }: { show: Asked; thought: Thought | null; known: boolean }) {
+/** Why the app answers alone, and which words it left out. `clueless`: there is no answer at all. */
+export function Doubts({ show, thought, clueless }: { show: Asked; thought: Thought | null; clueless: boolean }) {
   const store = useStore()
   const { lang } = show
   const { trouble } = thought ?? {}
@@ -127,7 +127,7 @@ export function Doubts({ show, thought, known }: { show: Asked; thought: Thought
     const text = thought!.reply === 'numbers' ? ui(trouble === 'limit' ? 'troubleLimit' : trouble === 'unread' ? 'troubleUnread' : 'troubleAway', lang) : `${ui(trouble === 'limit' ? 'troubleLimit' : trouble === 'useless' ? 'troubleUseless' : 'troubleText', lang)} ${ui(own ? 'troubleOwnDraft' : 'troubleEvidence', lang)}`
     return <p className="doubt">{text}</p>
   }
-  if (show.sure || !known) return null
+  if (show.known || clueless) return null
   const lost = asWritten(show.question, show.lost)
   const can = store.canAskModel()
   if (!lost.length && !can) return null
@@ -185,8 +185,8 @@ export function PrivacySheet() {
         <>
           <p>
             {de
-              ? `Die meisten Fragen beantwortet die App auf Ihrem Gerät. Nur wenn sie nicht sicher ist, was gemeint ist, hilft ${MODEL.name}, ein offenes KI-Modell von ${MODEL.maker}, das bei ${MODEL.host} läuft.`
-              : `The app answers most questions on your device. Only when it is not sure what you mean does ${MODEL.name} help, an open AI model by ${MODEL.maker} that runs at ${MODEL.host}.`}
+              ? `Fragen, die sie kennt, beantwortet die App auf Ihrem Gerät. Bei allen anderen hilft ${MODEL.name}, ein offenes KI-Modell von ${MODEL.maker}, das bei ${MODEL.host} läuft, aber erst, wenn Sie es erlauben.`
+              : `Questions it knows are answered on your device. With all others ${MODEL.name} helps, an open AI model by ${MODEL.maker} that runs at ${MODEL.host}, but only once you allow it.`}
           </p>
           <p>
             {de

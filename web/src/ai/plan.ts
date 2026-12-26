@@ -10,6 +10,7 @@ import { isPercentile, isShare, isSpan, type Measure, type Stat } from '../engin
 import type { Condition, Filter } from '../engine/select.ts'
 import type { Fix } from '../engine/whatif.ts'
 import { normal } from '../question/normal.ts'
+import { shapeOf } from '../question/known.ts'
 import { worst } from '../question/understand.ts'
 import { REPLY, type By, type Reply, type What, type WireFilter, type WirePlan, type WireStep } from './prompt.ts'
 
@@ -101,6 +102,8 @@ function conditionOf(said: string, items: Items, m: Measure): Condition | null {
   const text = said.replace(/^(?:not|without|except|no) /i, '').trim()
   const not = except ? { not: true } : {}
   const month = text.match(MONTHS)
+  // The rest of the year cannot be written as one stretch of time; the comparison knows what is meant.
+  if (month && except) return null
   if (month) return { ordered: [`${month[1]}-${month[2]}`, `${month[3] ?? month[1]}-${month[4] ?? month[2]}`] }
   const waited = text.toLowerCase().match(WAITED)
   if (waited) return { took: 'order_goods', days: /over|more/.test(waited[1]) ? [+waited[2], Infinity] : [0, +waited[2]] }
@@ -161,10 +164,34 @@ const SUM = / (?:add\w*|sum\w*|total\w*|summ\w*|ergeb\w*|ergib\w*|addier\w*|zusa
 /** Questions about somebody, not about a place in the data. */
 const SOMEBODY = / (?:which|what|who|whose|name|names|best|worst|welche[rsnm]?|wer|wessen|namen?|beste[rsn]?|schlechteste[rsn]?) (?:[a-z']+ ){0,3}(?:buyers?|purchasers?|employees?|colleagues?|clerks?|staff|coworkers?|einkaeufer(?:in|innen|s|n)?|mitarbeiter(?:in|innen|s|n)?|kolleg(?:e|en|in|innen)|sachbearbeiter(?:in|innen|s|n)?|beschaeftigten?) /
 
+/** "at_least 80%" among the conditions is a limit for the groups, not a condition for the items. */
+const LIMIT = /^(at[_ ]least|over|above|more than|min(?:imum)?|under|below|less than|at[_ ]most|max(?:imum)?)[_ ]*(\d+(?:\.\d+)?) *(%|percent|items)?$/i
+function limits(w: WireStep): WireStep {
+  if (!Array.isArray(w.where)) return w
+  const out = { ...w, where: [...w.where] }
+  for (const word of w.where) {
+    const m = LIMIT.exec(String(word).trim())
+    if (!m || !m[3]) continue
+    out.where.splice(out.where.indexOf(word), 1)
+    const low = /^(?:under|below|less|at[_ ]most|max)/i.test(m[1])
+    if (/items/i.test(m[3]) && w.what !== 'items') low || (out.at_least ??= +m[2])
+    else if (low) out.under ??= +m[2]
+    else out.over ??= +m[2]
+  }
+  return out
+}
+/** "Who has the most ...?" counts cases, "who is worst?" compares rates. */
+const MOST = / (?:most|biggest number|meisten?|am (?:haeufigsten|oeftesten)|how many|wie viele) /
+const RATE = / (?:rates?|shares?|percent\w*|quoten?|anteile?|prozent\w*|highest|hoechsten?|likely|prone) /
+/** The claim of "more mistakes than usual?" */
+const MORE = / (?:more|higher|worse|mehr|hoeher|oefter|haeufiger|schlechter|schlimmer) /
+const LESS = / (?:less|fewer|lower|better|weniger|niedriger|seltener|besser) /
+
 type Checked = Extract<Condition, { check: unknown }>
 const isCheck = (x: Condition): x is Checked => 'check' in x
 
-function stepOf(w: WireStep, items: Items, asked: string): Step[] {
+function stepOf(said: WireStep, items: Items, asked: string): Step[] {
+  const w = limits(said)
   if (w.what && !Object.hasOwn(WHAT, w.what)) throw new Unknown(w.what)
   let m: Measure = WHAT[w.what ?? 'any_problem']
   let where = filterOf(w.where, items, m)
@@ -172,7 +199,7 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
   const named = where.filter((x): x is Checked => isCheck(x) && !x.not && x.check !== 'any')
   // Two problems at once: one answer for each.
   if (m === 'problem' && named.length === 2 && (w.do === 'why' || w.do === 'count')) return named.flatMap((x) => stepOf({ ...w, what: whatOf(x.check as Check), where: w.where!.filter((y) => !Object.hasOwn(PROBLEMS, y)) }, items, asked))
-  if (m === 'problem' && named.length === 1 && w.do !== 'compare' && w.do !== 'profile' && w.do !== 'usual_paths') m = named[0].check as Check
+  if (m === 'problem' && named.length === 1 && !['compare', 'profile', 'usual_paths', 'example', 'steps_per_item'].includes(w.do)) m = named[0].check as Check
   // "Share of reworked items among the reworked items" is always 100%.
   where = where.filter((x) => !(isCheck(x) && (x.check === m || (x.check === 'any' && m === 'problem'))) && !('step' in x && m === `step:${x.step}`))
   // A changed price is rework by definition: what is asked for is the number of these items.
@@ -185,8 +212,10 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
     case 'rank': {
       const by = BY[w.by as By] ?? (/vendor|supplier|lieferant|kreditor/i.test(asked) ? 'vendor' : /month|monat/i.test(asked) ? 'month' : 'area')
       const top = w.top && w.top > 1 ? { top: Math.min(20, w.top) } : {}
+      // "Above 20 percent" is a limit for the rate, not for the number of items.
+      if (w.at_least && w.over === undefined && new RegExp(` ${w.at_least} (?:percent|prozent|%) `).test(asked)) [w.over, w.at_least] = [w.at_least, undefined]
       const min = w.at_least && w.at_least > 1 ? { min: w.at_least } : {}
-      const how = m === 'items' ? 'count' : stat()
+      const how = m === 'items' ? 'count' : stat(w.as ?? (MOST.test(asked) && !RATE.test(asked) && w.over === undefined && w.under === undefined ? 'count' : 'share'))
       // A limit is said in percent, in days or in items.
       const limit = (x?: number) => (typeof x === 'number' && x > 0 ? (how === 'share' ? Math.min(1, x > 1 || Number.isInteger(x) ? x / 100 : x) : x) : undefined)
       const [over, under] = [limit(w.over), limit(w.under)]
@@ -207,6 +236,8 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
     }
     case 'compare': {
       const other = filterOf(w.against, items, m)
+      // An item with a changed price always counts as a problem, so that says nothing. How long it took does.
+      if (m === 'problem' && [...where, ...other].some((x) => 'step' in x && /^(?:Change|Cancel|Delete)/.test(x.step))) m = 'order_paid'
       // Two problems next to each other are a ranking of problems, not two groups of items.
       const kinds = [...where, ...other].filter(isCheck)
       if (m === 'problem' && kinds.length > 1 && where.some(isCheck) && other.some(isCheck)) return [{ kind: 'rank', by: 'check', measure: 'problem', stat: 'count', where: where.filter((x) => !isCheck(x)) }]
@@ -217,6 +248,9 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
       if (!other.length && pair) return [{ kind: 'compare', measures: [m], sides: pair.is.slice(0, 4).map((name): Filter => [{ by: pair.by, is: [name] }]), where: where.filter((x) => x !== pair) }]
       // "The busiest month against the others" names no group, but it is about months.
       if (!where.length && !other.length) return /month/i.test(JSON.stringify([w.where, w.against])) ? [{ kind: 'rank', by: 'month', measure: m, stat: stat(), where }] : [{ kind: 'count', measure: m, stat: stat(), where }]
+      // "More mistakes in March than usual?"
+      const [month] = where.length ? where : other
+      if ((!other.length || !where.length) && month && 'ordered' in month && isShare(m)) return MORE.test(asked) || LESS.test(asked) ? [{ kind: 'count', measure: m, stat: 'share', where: [month], yesNo: true, versus: LESS.test(asked) ? 'less' : 'more' }] : [{ kind: 'profile', where: [month] }]
       if (!other.length || !where.length) {
         // "Rework among the items paid too early, against all others"
         const [only, more] = where.length ? where : other
@@ -277,6 +311,7 @@ function stepOf(w: WireStep, items: Items, asked: string): Step[] {
     case 'about':
       return w.topic && w.topic in ABOUT ? [{ kind: 'about', topic: w.topic }] : w.topic && w.topic in MISSING ? [{ kind: 'missing', topic: w.topic }] : []
     case 'cannot':
+      if (w.topic && !(w.topic in MISSING) && w.topic in ABOUT) return [{ kind: 'about', topic: w.topic }]
       return [{ kind: 'missing', topic: w.topic && w.topic in MISSING ? w.topic : 'outside', where }]
     default:
       return []
@@ -294,9 +329,46 @@ export interface Planned {
   reply: Reply
 }
 
-/** Checks the model's reply word by word. Null when it is not a plan this data can follow. */
-export function readPlan(raw: unknown, items: Items, question = ''): Planned | null {
+/** Which items a plan is about: "vendorID_0197", "in March", "with a changed price". */
+const conditionsOf = (steps: Step[]): Condition[] =>
+  steps.flatMap((s) => [
+    ...('where' in s ? (s.where ?? []) : []),
+    ...(s.kind === 'compare' ? s.sides.flat() : s.kind === 'gap' ? [...s.high, ...s.low] : s.kind === 'fix' ? s.fixes.flatMap((x) => x.where) : []),
+  ])
+const measuresOf = (steps: Step[]): string[] => steps.flatMap((s): (string | undefined)[] => (s.kind === 'compare' ? s.measures : 'measure' in s ? [s.measure] : [])).map((m) => (m === 'blocked' ? 'step:Remove Payment Block' : `${m}`))
+const nameOf = (x: Condition) => ('step' in x ? `step:${x.step}` : JSON.stringify(x))
+const about = (steps: Step[]) => steps.flatMap((s) => (s.kind === 'about' ? [s.topic] : []))
+
+/**
+ * Two readings of one question. The model knows better what is meant, the app knows its names:
+ * a vendor, a month or a change that it found in the question may not get lost.
+ */
+function settle(own: Step[], theirs: Step[]): Step[] {
+  if (theirs.every((s) => s.kind === 'compare' || s.kind === 'fix' || ('where' in s && s.kind !== 'missing'))) {
+    const there = new Set([...conditionsOf(theirs).map(nameOf), ...measuresOf(theirs)])
+    if (conditionsOf(own).some((x) => ('step' in x || 'ordered' in x || ('by' in x && x.by === 'vendor')) && !there.has(nameOf(x)))) return own
+  }
+  // The same kind of answer: the model may add a limit or a condition the app has missed.
+  if (shapeOf({ steps: own }) === shapeOf({ steps: theirs })) return theirs.map((s, k) => ({ ...own[k], ...s }) as Step)
+  // "Can one hire this person?" is not about the staff in the data, and "how good is their
+  // German?" is a better reading than "about the author".
+  const [mine, other] = [about(own), about(theirs)]
+  if (mine.length && theirs.every((s) => (s.kind === 'missing' && s.topic === 'people') || (s.kind === 'about' && (s.topic === 'author' || s.topic === 'app'))) && !mine.some((t) => other.includes(t))) return own
+  return theirs
+}
+
+/** Answers that need no explaining. */
+const PLAIN = ['about', 'missing', 'sql', 'item', 'example']
+
+/**
+ * Checks the model's reply word by word. Null when it is not a plan this data can follow.
+ * `own`: the plan of the app itself, if its answer went along to be checked.
+ */
+export function readPlan(raw: unknown, items: Items, question = '', own?: Plan): Planned | null {
   const w = raw as Partial<WirePlan> | null
+  const reading = typeof w?.reading === 'string' ? w.reading.trim().slice(0, 160) : ''
+  const said = reading ? { reading } : {}
+  if (own && w?.fits === true) return { plan: { steps: own.steps, ...said }, reply: 'numbers' }
   if (!w || !Array.isArray(w.steps)) return null
   const asked = normal(question)
   const steps = w.steps.slice(0, 4).flatMap((s) => {
@@ -322,6 +394,7 @@ export function readPlan(raw: unknown, items: Items, question = ''): Planned | n
   if (!once.length) return null
   // "Which of my buyers is slowest?" gets a ranking of areas, but first the reason why nobody is named.
   if (SOMEBODY.test(asked) && !once.some((s) => s.kind === 'missing' && s.topic === 'people')) once = [{ kind: 'missing', topic: 'people' }, ...once.filter((s) => s.kind !== 'about')].slice(0, 4) as Step[]
-  const reading = typeof w.reading === 'string' ? w.reading.trim().slice(0, 160) : ''
-  return { plan: { steps: once, ...(reading ? { reading } : {}) }, reply: REPLY.includes(w.reply as Reply) ? (w.reply as Reply) : 'numbers' }
+  if (own) once = settle(own.steps, once)
+  const reply = REPLY.includes(w.reply as Reply) ? (w.reply as Reply) : 'numbers'
+  return { plan: { steps: once, ...said }, reply: reply === 'explain' && once.every((s) => PLAIN.includes(s.kind)) ? 'numbers' : reply }
 }

@@ -30,13 +30,17 @@ export const UI = {
   instant: ['Worked out on your device. Enter shows the evidence.', 'Auf Ihrem Gerät ausgerechnet. Enter zeigt die Belege.'],
 
   withAi: ['with AI', 'mit KI'],
-  hardOn: ['The app cannot do this on its own. Enter sends it to Gemma 4, an AI model at Cloudflare.', 'Allein kann die App das nicht. Enter schickt es an Gemma 4, ein KI-Modell bei Cloudflare.'],
-  hardAsk: ['The app cannot do this on its own. An AI model can; you decide whether it may.', 'Allein kann die App das nicht. Ein KI-Modell kann es; ob es darf, entscheiden Sie.'],
+  hardOn: ['This question is new to the app. Enter sends it to Gemma 4, an AI model at Cloudflare, to be read properly.', 'Diese Frage kennt die App noch nicht. Mit Enter liest Gemma 4 sie mit, ein KI-Modell bei Cloudflare.'],
+  hardAsk: ['This question is new to the app. An AI model can help to read it; you decide whether it may.', 'Diese Frage kennt die App noch nicht. Ein KI-Modell kann helfen, sie zu verstehen; ob es darf, entscheiden Sie.'],
   hardOff: ['The app is not sure what you mean. Enter shows its best guess.', 'Die App ist nicht sicher, was gemeint ist. Enter zeigt, wie sie es am ehesten versteht.'],
-  mayTitle: ['This is one for Gemma 4', 'Das ist eine Aufgabe für Gemma 4'],
-  mayText: [
-    'The app cannot do it on its own. Gemma 4 is an open AI model that runs at Cloudflare. It gets your question and the numbers the app has counted, nothing about you.',
-    'Allein kann die App das nicht. Gemma 4 ist ein offenes KI-Modell, das bei Cloudflare läuft. Es bekommt Ihre Frage und die Zahlen, die die App gezählt hat, aber nichts über Sie.',
+  mayTitle: ['May Gemma 4 help with this?', 'Darf Gemma 4 dabei helfen?'],
+  mayRead: [
+    'This question is new to the app. Gemma 4, an open AI model at Cloudflare, can work out what you mean. It gets your question and what the app has counted, nothing about you. Every number still comes from the app.',
+    'Diese Frage kennt die App noch nicht. Gemma 4, ein offenes KI-Modell bei Cloudflare, kann erkennen, was Sie meinen. Es bekommt Ihre Frage und das, was die App gezählt hat, aber nichts über Sie. Die Zahlen kommen weiterhin alle von der App.',
+  ],
+  mayWrite: [
+    'Gemma 4, an open AI model at Cloudflare, can put this into words. It gets your question and what the app has counted, nothing about you. The app checks every number in the text.',
+    'Gemma 4, ein offenes KI-Modell bei Cloudflare, kann das in Worte fassen. Es bekommt Ihre Frage und das, was die App gezählt hat, aber nichts über Sie. Die App prüft jede Zahl im Text.',
   ],
   mayYes: ['Send it to Gemma 4', 'An Gemma 4 senden'],
   mayNo: ['Keep it on my device', 'Auf meinem Gerät lassen'],
@@ -64,7 +68,7 @@ export const UI = {
   mayShort: ['An AI model at Cloudflare. It gets your question, nothing about you.', 'Ein KI-Modell bei Cloudflare. Es bekommt Ihre Frage, nichts über Sie.'],
   simply: ['Explain it simply', 'Einfach erklären'],
   privacy: ['Your questions and files', 'Ihre Fragen und Dateien'],
-  switch: ['Gemma 4 may help with hard questions', 'Gemma 4 darf bei schweren Fragen helfen'],
+  switch: ['Gemma 4 may help with questions the app does not know', 'Gemma 4 darf bei Fragen helfen, die die App nicht kennt'],
   asked: ['You asked', 'Ihre Frage'],
   readAs: ['Read as', 'Verstanden als'],
   next: ['Ask next', 'Weiter fragen'],

@@ -3,7 +3,8 @@
 // language model gets these lines as facts, and its text is checked against them (src/ai/write.ts).
 
 import type { Check } from '../data/items.ts'
-import { groups, property, rate, share, type ShareId } from '../engine/measure.ts'
+import { groups, property, rate, share, type ShareId, type SpanId } from '../engine/measure.ts'
+import { run } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
 import { concentration, drivers, outliers } from '../engine/why.ts'
@@ -363,8 +364,10 @@ function mail(c: Ctx, s: Write): Text {
     prepaid: ['Payments before the goods arrive', 'Zahlungen vor dem Wareneingang'],
   }
   const kinds = m === 'changed' ? kindsOf(c, own).slice(0, 2) : []
-  const wait = items.times ? shown(c, 'order_goods', 'median', own) : null
-  const gap = m === 'early' && items.times ? shown(c, 'bill_order', 'median', [...own, { check: 'early' }]) : null
+  /** Nothing if no item got that far. */
+  const median = (measure: SpanId, where: Filter) => (items.times && Number.isFinite(run(items, { measure, stat: 'median', where })) ? shown(c, measure, 'median', where) : null)
+  const wait = median('order_goods', own)
+  const gap = m === 'early' ? median('bill_order', [...own, { check: 'early' }]) : null
   const from = period(c).of
   const what: Rich = (
     {

@@ -69,6 +69,8 @@ export interface WireStep {
 }
 export interface WirePlan {
   reading: string
+  /** The app's own answer is the one asked for; then there are no steps. */
+  fits?: boolean
   steps: WireStep[]
   reply: Reply
 }
@@ -84,36 +86,44 @@ export const AREAS = [
 
 const filter = { type: 'array', items: { type: 'string', maxLength: 60 }, maxItems: 5 }
 const shape = (properties: object, required: string[]) => ({ type: 'object', properties, required, additionalProperties: false })
-/** The shape the model's reply is forced into. */
-export const SCHEMA = shape(
+const reading = { type: 'string', maxLength: 140 }
+const reply = { enum: REPLY }
+const counting = shape(
   {
-    reading: { type: 'string', maxLength: 140 },
-    steps: {
-      type: 'array',
-      minItems: 1,
-      maxItems: 4,
-      items: {
-        anyOf: [
-          shape({ do: { enum: COUNTS }, what: { enum: WHAT }, as: { enum: AS }, by: { enum: BY }, least: { type: 'boolean' }, top: { type: 'integer' }, at_least: { type: 'integer' }, over: { type: 'number' }, under: { type: 'number' }, where: filter, against: filter }, ['do', 'what']),
-          shape(
-            {
-              do: { enum: OTHERS },
-              where: filter,
-              measures: { type: 'array', maxItems: 4, items: shape({ stop: { enum: PROBLEMS }, where: filter, cut: { anyOf: [{ type: 'integer' }, { enum: ['average'] }] } }, ['stop']) },
-              solve: { type: 'boolean' },
-              several: { type: 'boolean' },
-              term: { enum: TERMS },
-              topic: { enum: [...TOPICS, ...CANNOT] },
-            },
-            ['do'],
-          ),
-        ],
-      },
-    },
-    reply: { enum: REPLY },
+    do: { enum: COUNTS },
+    what: { enum: WHAT },
+    as: { enum: AS },
+    by: { enum: BY },
+    least: { type: 'boolean' },
+    top: { type: 'integer' },
+    at_least: { type: 'integer' },
+    over: { type: 'number' },
+    under: { type: 'number' },
+    where: filter,
+    against: filter,
   },
-  ['reading', 'steps', 'reply'],
+  ['do', 'what'],
 )
+const other = shape(
+  {
+    do: { enum: OTHERS },
+    where: filter,
+    measures: { type: 'array', maxItems: 4, items: shape({ stop: { enum: PROBLEMS }, where: filter, cut: { anyOf: [{ type: 'integer' }, { enum: ['average'] }] } }, ['stop']) },
+    solve: { type: 'boolean' },
+    several: { type: 'boolean' },
+    term: { enum: TERMS },
+    topic: { enum: [...TOPICS, ...CANNOT] },
+  },
+  ['do'],
+)
+const steps = (least: number) => ({ type: 'array', minItems: least, maxItems: 4, items: { anyOf: [counting, other] } })
+
+/**
+ * The shape the model's reply is forced into. When it has an answer of the app to check, it first
+ * says what is asked, then whether the answer fits, and only if not, what to do instead.
+ */
+export const schemaFor = (checks: boolean) =>
+  checks ? shape({ reading, fits: { type: 'boolean' }, steps: steps(0), reply }, ['reading', 'fits', 'steps', 'reply']) : shape({ reading, steps: steps(1), reply }, ['reading', 'steps', 'reply'])
 
 const RULES = `You turn a visitor's question into a plan for a program. The program counts and answers; you never answer and never state numbers.
 
@@ -121,9 +131,9 @@ The data: 251,646 purchase order items of an anonymous paint manufacturer, order
 Spend areas: ${AREAS.join(', ')}. Vendors are codes like vendorID_0197. Item types: ${TYPES.join(', ')}. Short forms: PO/BE order, GR/WE goods receipt, IR/RE invoice, BANF/PR requisition, SoD duties, Storno cancelled.
 
 Steps, one for each thing asked. These count something and say it in "what" (items = how many were ordered, paid = the payment was made, unpaid = still open):
-count: how many or what share. as, where
-rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as (mean = average per vendor, area ...), least, top, at_least (items a group must have), over or under (a limit in percent, days or items: "above 20%" is over 20), where
-compare: two groups. where = first group, against = second group. One step for each thing compared. Does one thing slow down or go along with another: where ["price_changed"], against ["not price_changed"]
+count: how many or what share. as, where. Items with two things at once: what = the one, where = the other
+rank: which vendor, area, month ... is highest (or least), or how a rate changes with the waiting time. by, as (count = who has the most, share = who has the highest rate, mean = average per vendor, area ...), least, top, at_least (items a group must have), over or under (a limit in percent, days or items: "above 20%" is over 20), where
+compare: two groups. where = first group, against = second group. One step for each thing compared. What a change, a block or a problem leads to: what = days_order_to_payment or another problem, where ["price_changed"], against ["not price_changed"]
 trend: over the months
 time: how long it takes. what = days_..., as = median, mean, sd (standard deviation, spread), p90, p95 ...
 why: what is behind it, where it concentrates, what goes along with it, whose doing it is
@@ -140,7 +150,7 @@ usual_paths: the usual order of steps
 steps_per_item: how many steps or events an item has. where
 automation: which steps run automatically, which are done by hand, what could be automated
 explain_term: what a word means or how it is counted: ${TERMS.join(', ')}. p2p = the whole process, early = invoice before the order and which dates count, match = two-way or three-way check
-about: this app, its data or its author. topic: source (which data), excluded (rows left out, outliers, bad dates), people (how many people are in the data), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), method, built (technology), code (source code, repository), runs (browser or server, where it is calculated), model (which AI), asked (what happens to questions), privacy, tracked (does anybody see that the visitor was here), price, file (use it with your own data or SAP extract), author, hire (looking for a job), salary, contact, education, languages, experience, skills (what the author can do), sapskill
+about: this app, its data or the person who made it (also called this person, the candidate, he, she, they). topic: source (which data), excluded (rows left out, outliers, bad dates), people (how many people are in the data), company (who the manufacturer is), age, anonymous, gdpr, download, system (is it from SAP), app (what this is), numbers (who calculates), limits (how reliable, what can be wrong), method, built (technology), code (source code, repository), runs (browser or server, where it is calculated), model (which AI), asked (what happens to questions), privacy, tracked (does anybody see that the visitor was here), price, file (use it with your own data or SAP extract), author, hire (looking for a job), salary, contact, education, languages, experience, skills (what the author can do), sapskill
 cannot: the data does not contain it. topic: money (euros, savings, costs), people (who of the staff, names, single buyers), legal (illegal, forbidden, fraud, corruption), effort (working hours, workload), forecast (after January 2019), late (due dates, delays against a promise), price, terms (payment terms, discount, paid too late), reason (true motives), place, quality, customers, period (before 2018), benchmark (other companies), outside (nothing to do with purchasing here)
 
 where: conditions an item must meet, all of them: names ("Packaging", "vendorID_0197", "Service"), months ("2018-04..2018-06"), what happened to it ("rework", "price_changed", "payment_blocked", "goods_receipt_cancelled", "unpaid", "no_goods_receipt", "with_requisition", "without_requisition", "waited over 60 days"), or the biggest and worst ("biggest 5 vendors", "worst 3 vendors"). Each also with not: "not Packaging". Only what the visitor says; leave it out for the whole company.
@@ -149,6 +159,7 @@ reply: "numbers" when the program's figures answer the question; "explain" when 
 For explain and text, choose the 2 to 4 steps whose figures are needed, for example count any_problem, why, best_measures. Fraud and control: one_person_two_jobs, paid_before_goods.
 Never replace something the data does not contain by something else: use cannot, and add a step that comes closest.
 reading: at most twelve words in the visitor's language: what is counted.
+fits: only when the program shows an answer of its own. First say in "reading" what the visitor wants to know, then compare. true = the answer is about exactly that and covers all of it; steps is then []. "The data cannot tell that" is a full answer when it is true. false = it is about something else, or a part, a condition or the kind of answer is missing (a query, an example, a limit, a list, a comparison, two questions at once); steps is then the plan. The numbers are always right; judge only whether they are the ones asked for.
 
 Examples
 "in q4, was packaging worse than sales at changing orders" {"reading":"Rework in Packaging and Sales, ordered October to December 2018","steps":[{"do":"compare","what":"rework","where":["Packaging","2018-10..2018-12"],"against":["Sales","2018-10..2018-12"]}],"reply":"numbers"}
@@ -159,16 +170,19 @@ Examples
 "explain all this as if I were new here" {"reading":"The process, how much goes wrong and why","steps":[{"do":"explain_term","term":"p2p"},{"do":"count","what":"any_problem","as":"share"},{"do":"why","what":"any_problem"}],"reply":"explain"}
 "schreib mir was Nettes fürs Intranet über unseren Einkauf" {"reading":"Ein freundlicher Text über Stärken und Baustellen","steps":[{"do":"count","what":"went_through_without_problem","as":"share"},{"do":"count","what":"any_problem","as":"share"},{"do":"best_measures"}],"reply":"text"}`
 
+/** As much of the app's own answer as the model needs to judge it. */
+export const MAX_OWN = 400
+
 export interface Earlier {
   question: string
   reading: string
 }
-/** `heard`: what a plain word search found in the question, in the words of the plan. */
-export const planMessages = (question: string, lang: Lang, before?: Earlier, heard: What[] = []) => [
+/** `heard`: what a plain word search found in the question, in the words of the plan. `own`: the app's own answer, to be checked. */
+export const planMessages = (question: string, lang: Lang, before?: Earlier, heard: What[] = [], own?: string) => [
   { role: 'system' as const, content: RULES },
   {
     role: 'user' as const,
-    content: `${before ? `Before that the visitor asked: "${before.question}" (${before.reading})\n` : ''}Question: "${question}"${heard.length ? `\nIts words point to: ${heard.join(', ')}` : ''}
+    content: `${before ? `Before that the visitor asked: "${before.question}" (${before.reading})\n` : ''}Question: "${question}"${heard.length ? `\nIts words point to: ${heard.join(', ')}` : ''}${own ? `\nThe program's own answer, to be checked: "${own}"` : ''}
 Write "reading" in ${lang === 'de' ? 'German' : 'English'}.`,
   },
 ]

@@ -2,7 +2,7 @@
 // commas and full stops, and small typing errors corrected against the words the app knows.
 
 /** Slips in words too short for the general correction. */
-const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to' }
+const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to', wot: 'what', wat: 'was', sumthing: 'something', smth: 'something', sth: 'something', ppl: 'people', pls: 'please', plz: 'please', til: 'until', gehts: 'geht es', nervt: 'aergert', thx: 'thanks' }
 
 /** Openings that say nothing about the question, but contain words like "would". */
 const POLITE =
@@ -25,6 +25,8 @@ export function normal(s: string): string {
     // Not the item type "Standard".
     .replace(/\b(?:standard ?deviations?|standardabweichung(?:en)?|std\.? ?dev(?:iation)?|stdev)\b/g, 'stddev')
     .replace(/\bwas is\b/g, 'was ist')
+    .replace(/([a-z]) n (?=[a-z])/g, '$1 and ')
+    .replace(/\b\d+ (?=(?:seconds?|sekunden?|sek|sec) )/g, '')
     .replace(/\bwhen it comes to\b/g, 'for')
     .replace(/\bwenn es um (.{3,40}?) geht\b/g, 'bei $1')
     .replace(/\btop(?=\d)/g, 'top ')

@@ -4,6 +4,17 @@
 import type { Lang } from '../text/format.ts'
 import type { Earlier, Style, What } from './prompt.ts'
 
+export interface ToRead {
+  question: string
+  lang: Lang
+  /** The question before this one. */
+  before?: Earlier
+  /** What the app recognised in the words. */
+  heard: What[]
+  /** The app's own answer, to be checked. */
+  own?: string
+}
+
 /** limit: too many questions or the free allowance is used up; away: no answer. */
 export type Trouble = 'limit' | 'away'
 
@@ -31,8 +42,8 @@ async function send(body: object, signal: AbortSignal): Promise<Response> {
 export const modelThere = () => typeof document !== 'undefined' && document.querySelector('meta[name="p2p-ai"]')?.getAttribute('content') === 'on'
 
 /** How the model reads a question. The result is unchecked; see plan.ts. */
-export async function askPlan(question: string, lang: Lang, before: Earlier | undefined, heard: What[], signal: AbortSignal): Promise<unknown> {
-  const res = await send({ task: 'plan', question, lang, before, heard }, signal)
+export async function askPlan(what: ToRead, signal: AbortSignal): Promise<unknown> {
+  const res = await send({ task: 'plan', ...what }, signal)
   try {
     return ((await res.json()) as { plan: unknown }).plan
   } catch (e) {

@@ -55,7 +55,8 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   const phrase = itemsPhrase(out ? rest : where, lang, { dative: stat === 'share' })
   const amount = stat === 'share' ? shown(c, m, 'share', where) : shown(c, m, 'count', where)
   const did = say(w.did, lang)
-  if (s.versus && where.length) return against(c, s, m)
+  // A file of one month has nothing else to compare that month with.
+  if (s.versus && where.length && share(items, m).base > here.base) return against(c, s, m)
   const yes = s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
   let headline: Rich
   if (de) {

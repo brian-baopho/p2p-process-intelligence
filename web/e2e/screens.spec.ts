@@ -55,6 +55,25 @@ for (const lang of ['en', 'de'] as const)
       })
     })
 
+test('nobody who moves with the Tab key loses sight of where they are', async ({ page }) => {
+  await open(page, `/#ask?q=${encodeURIComponent('Why is rework so high in Trading & End Products and what would happen if we fixed it?')}`)
+  await expect(page.locator('.next a').first()).toBeAttached()
+  const hidden = await page.evaluate(async () => {
+    const lost: string[] = []
+    const all = [...document.querySelectorAll<HTMLElement>('main a, main button, main summary')].filter((e) => e.checkVisibility())
+    for (const e of all) {
+      e.focus()
+      await new Promise(requestAnimationFrame)
+      const r = e.getClientRects()[0]
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      if (!top || !(e.contains(top) || top.contains(e))) lost.push(e.textContent!.trim())
+    }
+    return { count: all.length, lost }
+  })
+  expect(hidden.count).toBeGreaterThan(8)
+  expect(hidden.lost).toEqual([])
+})
+
 test('the first screen reads without any code', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, locale: 'de-DE' })
   const page = await context.newPage()

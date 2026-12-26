@@ -128,7 +128,7 @@ export function App() {
                   {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {told.reading}
                 </p>
               )}
-              {asked && <later.Doubts show={asked} thought={thought} known={!clueless} />}
+              {asked && <later.Doubts show={asked} thought={thought} clueless={clueless} />}
               {onTop && <later.Said thought={said} lang={told.c.lang} evidence={!letter} />}
               {!(onTop && letter) &&
                 told.parts.map((a, k) => (

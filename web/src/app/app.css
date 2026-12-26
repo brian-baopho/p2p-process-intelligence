@@ -76,6 +76,8 @@ html {
   font: 400 18px/1.5 'Schibsted Grotesk', 'Schibsted Stand-in', sans-serif;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Whoever moves with the Tab key never lands behind the question field. */
+  scroll-padding-bottom: calc(var(--floor-h) + 16px);
 }
 body,
 h1,
@@ -1396,6 +1398,9 @@ thead th {
 
 /* Too narrow for two columns: next to switches and long answers the picture stays in sight at the top. */
 @media (max-width: 999px) {
+  html:has(.app[data-layout='split']) {
+    scroll-padding-top: calc(clamp(280px, 42svh, 420px) + 12px);
+  }
   .app[data-layout='split'] .hole {
     display: none;
   }

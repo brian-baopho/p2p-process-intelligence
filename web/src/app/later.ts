@@ -5,6 +5,8 @@
 export { heardAs, readPlan } from '../ai/plan.ts'
 export { factsOf, read as readText } from '../ai/write.ts'
 export { needsOf, tell } from '../answer/answer.ts'
+export { readingOf } from '../answer/reading.ts'
+export { isKnown } from '../question/known.ts'
 export { languageOf } from '../question/language.ts'
 export { normal } from '../question/normal.ts'
 export { understand } from '../question/understand.ts'
