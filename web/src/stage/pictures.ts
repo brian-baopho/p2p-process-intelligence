@@ -31,6 +31,8 @@ export interface Anchor {
   valign?: 'top' | 'middle' | 'bottom'
   /** Width the text may take. */
   max?: number
+  /** The number and the small text side by side instead of one below the other. */
+  flat?: boolean
 }
 
 export interface Picture {
@@ -510,8 +512,8 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
     const r = { x: room.x + label, y, w: long, h: thick }
     stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'across')
     if (room.phone) {
-      anchors.push({ id: b.id, x: room.x, y: y - 4, align: 'left', valign: 'bottom', max: room.w * 0.7 })
-      anchors.push({ id: `${b.id}:value`, x: room.x + room.w, y: y - 4, align: 'right', valign: 'bottom', max: room.w * 0.3 })
+      anchors.push({ id: b.id, x: room.x, y: y - 4, align: 'left', valign: 'bottom', max: room.w * 0.62 })
+      anchors.push({ id: `${b.id}:value`, x: room.x + room.w, y: y - 4, align: 'right', valign: 'bottom', max: room.w * 0.38, flat: true })
     } else {
       anchors.push({ id: b.id, x: room.x, y: y + thick / 2, align: 'left', valign: 'middle', max: label - 20 })
       anchors.push({ id: `${b.id}:value`, x: r.x + long + 14, y: y + thick / 2, align: 'left', valign: 'middle', max: tail })

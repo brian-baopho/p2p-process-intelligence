@@ -1,0 +1,151 @@
+// The first minutes: the app leads through the story on its own until a visitor takes over, and
+// from any number the way goes down to the single item.
+
+import { ask, expect, field, headline, open, test } from './app.ts'
+
+test.describe('with motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+  for (const lang of ['en', 'de'] as const)
+    test(`the page that arrives first is the one that stays (${lang})`, async ({ page }) => {
+      await page.goto(`/?lang=${lang}`)
+      const before = await headline(page).textContent()
+      await page.locator('h1').evaluate((h) => Object.assign(h, { mine: true }))
+      await expect(page.locator('.label').first()).toBeVisible()
+      expect(await headline(page).textContent()).toBe(before)
+      // React took over the heading that was there instead of building a new one.
+      expect(await page.locator('h1').evaluate((h) => 'mine' in h)).toBe(true)
+    })
+
+  test('it goes on by itself, and a key stops it', async ({ page }) => {
+    test.slow()
+    await page.goto('/')
+    await expect(page).toHaveURL(/#where$/, { timeout: 40_000 })
+    await expect(headline(page)).toContainText('has an address')
+    await page.keyboard.press('ArrowRight')
+    await expect(page).toHaveURL(/#why$/)
+    await page.waitForTimeout(12_000)
+    await expect(page).toHaveURL(/#why$/)
+  })
+})
+
+test('steps, arrow keys and the back button', async ({ page }) => {
+  await open(page, '/')
+  await page.getByRole('link', { name: 'What to do' }).click()
+  await expect(page).toHaveURL(/#plan$/)
+  await expect(headline(page)).toContainText('10,054')
+  await page.keyboard.press('ArrowLeft')
+  await expect(page).toHaveURL(/#why$/)
+  await page.goBack()
+  await expect(headline(page)).toContainText('10,054')
+  await page.goBack()
+  await expect(headline(page)).toContainText('one in five')
+})
+
+test('from a number to its definition, its query and one item', async ({ page }) => {
+  await open(page, '/')
+  const number = page.locator('.label[data-id=changed] .num')
+  await expect(number).toHaveText('43,185')
+  await number.click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('43,185')
+  await expect(sheet.locator('pre').first()).toContainText('select count(*)\nfrom fct_items\nwhere in_scope\n  and has_rework')
+  await expect(sheet.locator('tbody tr')).not.toHaveCount(0)
+  const item = await sheet.locator('tbody th').first().textContent()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(number).toBeFocused()
+
+  await ask(page, `What happened to item ${item}?`)
+  await expect(page.locator('main')).toContainText(item!)
+  await page.locator('summary').first().click()
+  await expect(page.locator('main tbody tr').first()).toBeVisible()
+})
+
+test('a dot is a real item', async ({ page }) => {
+  await open(page, '/')
+  const order = (await page.locator('.label[data-id=order]').boundingBox())!
+  const goods = (await page.locator('.label[data-id=goods]').boundingBox())!
+  // The line runs just above the names of the steps.
+  await page.mouse.click((order.x + goods.x) / 2 + 200, order.y - 30)
+  const card = page.locator('.item')
+  await expect(card.locator('li').first()).toContainText(/\d{4}/)
+  await expect(card).toContainText(/vendorID_\d{4}/)
+  await page.keyboard.press('Escape')
+  await expect(card).toBeHidden()
+})
+
+test('measures are counted together, item by item', async ({ page }) => {
+  await open(page, '/#plan')
+  const left = page.locator('.whatif .left b')
+  const switches = page.locator('.whatif [role=switch]')
+  await expect(left).toHaveText('41,642')
+  await expect(page.locator('.more')).toContainText('243 more than one by one')
+  for (const k of [0, 1, 2]) await switches.nth(k).click()
+  await expect(left).toHaveText('51,696')
+  await switches.nth(0).click()
+  await expect(left).toHaveText('46,505')
+
+  await page.locator('.own summary').click()
+  await page.getByLabel('Problem').selectOption({ index: 0 })
+  await page.getByLabel('Where').selectOption('area:Trading & End Products')
+  await page.getByRole('button', { name: 'Count it' }).click()
+  await expect(switches).toHaveCount(4)
+  await expect(left).not.toHaveText('46,505')
+  const after = Number((await left.textContent())!.replace(',', ''))
+  expect(after).toBeGreaterThan(30_000)
+  expect(after).toBeLessThan(46_505)
+})
+
+test('language, colours and the visitor’s choice of them stay', async ({ page }) => {
+  await open(page, '/?lang=de#why')
+  const german = await headline(page).textContent()
+  await page.getByRole('button', { name: 'EN, English' }).click()
+  await expect(headline(page)).not.toHaveText(german!)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('button', { name: 'Switch between light and dark' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.goto('/#where')
+  await expect(headline(page)).toContainText('has an address')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+})
+
+test('everything can be reached with the keyboard', async ({ page }) => {
+  await open(page, '/')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to the question field' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('/')
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.type('who built this?')
+  await page.keyboard.press('Enter')
+  await expect(headline(page)).toContainText('Pho Duc Gia Bao')
+})
+
+test('without a graphics card the same picture is drawn another way', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext as (kind: string, options?: unknown) => RenderingContext | null
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: unknown) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, options)
+    } as never
+  })
+  await open(page, '/#where')
+  const dots = await page.locator('canvas').first().evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    let n = 0
+    for (let i = 3; i < data.length; i += 4) n += +(data[i] > 0)
+    return n / (data.length / 4)
+  })
+  expect(dots).toBeGreaterThan(0.1)
+})
+
+test.describe('when the data cannot be loaded', () => {
+  test.use({ provokes: /core/ })
+  test('the page says so', async ({ page }) => {
+    await page.route(/core.*\.bin/, (r) => r.abort())
+    await page.goto('/')
+    await expect(page.getByRole('alert')).toContainText('could not be loaded')
+  })
+})

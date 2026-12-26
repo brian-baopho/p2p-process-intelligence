@@ -40,11 +40,9 @@ export function Header() {
         )}
       </p>
       <nav>
-        <button type="button" className="plain" lang={other} onClick={() => store.setLang(other)}>
+        <button type="button" className="plain" lang={other} aria-label={`${other.toUpperCase()}, ${ui('otherLanguage', lang)}`} onClick={() => store.setLang(other)}>
           <span className="full">{ui('otherLanguage', lang)}</span>
-          <span className="brief" aria-hidden="true">
-            {other.toUpperCase()}
-          </span>
+          <span className="brief">{other.toUpperCase()}</span>
         </button>
         {/* The style sheet shows the sign that fits, because the finished page does not know the theme yet. */}
         <button type="button" className="icon theme" aria-label={ui('colours', lang)} title={ui('colours', lang)} onClick={() => store.setTheme(theme === 'dark' ? 'light' : 'dark')}>

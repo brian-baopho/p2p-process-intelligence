@@ -220,8 +220,14 @@ main > * {
   line-height: 1.35;
 }
 .brand > :first-child {
+  padding-top: 6px;
+  margin-top: -6px;
   font-weight: 700;
   text-decoration: none;
+}
+.brand > .plain {
+  padding-bottom: 6px;
+  margin-bottom: -6px;
 }
 .cut {
   max-width: 24em;
@@ -681,6 +687,15 @@ thead th {
 .label button {
   pointer-events: auto;
 }
+.label[data-flat] {
+  white-space: nowrap;
+}
+.label[data-flat] :is(b, small) {
+  display: inline;
+}
+.label[data-flat] small {
+  margin-left: 8px;
+}
 .label.big b {
   font-size: 30px;
   line-height: 1;
@@ -698,6 +713,18 @@ thead th {
 }
 .label a {
   text-decoration-color: transparent;
+}
+/* Large enough for a finger: the number reaches up, the words below it reach down. */
+.label b button {
+  padding-top: 8px;
+  margin-top: -8px;
+}
+.label small a {
+  padding-bottom: 8px;
+}
+.label small button {
+  padding: 3px 0;
+  margin: -3px 0;
 }
 .label a:hover {
   text-decoration-color: currentColor;
@@ -1147,7 +1174,7 @@ thead th {
   min-height: 100%;
   padding: 20px 28px 40px;
 }
-.sheet header {
+.sheet-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
