@@ -3,10 +3,12 @@
 
 import { describe, expect, test } from 'vitest'
 import { heardAs, readPlan } from '../src/ai/plan.ts'
+import { settle } from '../src/ai/settle.ts'
 import { faults, factsOf, read } from '../src/ai/write.ts'
 import { context, tell } from '../src/answer/answer.ts'
 import type { Step } from '../src/answer/types.ts'
-import { understand } from '../src/question/understand.ts'
+import type { Condition } from '../src/engine/select.ts'
+import { understand, type Asks } from '../src/question/understand.ts'
 import type { Lang } from '../src/text/format.ts'
 import { plain } from '../src/text/rich.ts'
 import { company } from './data.ts'
@@ -46,8 +48,8 @@ describe('a plan from the model', () => {
 
   test('is weighed against the reading of the app itself', () => {
     const settled = (question: string, raw: object) => {
-      const own = understand(question, items).plan
-      return { own: own.steps, ...readPlan(raw, items, question, own)! }
+      const own = understand(question, items)
+      return { own: own.plan.steps, ...readPlan(raw, items, question, { ...own, shown: own.sure })! }
     }
     // It fits: the app's answer stays, with the model's words for what was asked.
     const fits = settled('How long does it take from order to payment?', { reading: 'Days from order to payment', fits: true, steps: [], reply: 'numbers' })
@@ -58,9 +60,42 @@ describe('a plan from the model', () => {
     // It loses a vendor that is in the question.
     const less = settled('How is vendorID_0197 doing?', { ...plan({ do: 'count', what: 'any_problem' }), fits: false })
     expect(less.plan.steps).toEqual(less.own)
-    // It means something else altogether.
+    // It means something else altogether, but the app could explain every word.
     const other = settled('How long does it take from order to payment?', { ...plan({ do: 'cannot', topic: 'terms' }), fits: false })
-    expect(other.plan.steps).toEqual([{ kind: 'missing', topic: 'terms', where: [] }])
+    expect(other.plan.steps).toEqual(other.own)
+  })
+
+  test('leaves the lead to the app where the app could explain every word', () => {
+    const lead = (question: string, ...theirs: object[]) => {
+      const own = understand(question, items)
+      expect(own.sure, question).toBe(true)
+      return { own: own.plan.steps, steps: readPlan(plan(...theirs), items, question, { ...own, shown: false })!.plan.steps }
+    }
+    // A second step nobody asked for, and a vendor nobody has named.
+    const a = lead('How many items were invoiced before the order?', { do: 'count', what: 'invoice_before_order', where: ['vendorID_0550'] }, { do: 'best_measures' })
+    expect(a.steps).toEqual(a.own)
+    // Names of people come first, whatever else the app has understood.
+    const b = lead('Wie oft hat dieselbe Person bestellt und die Ware angenommen?', { do: 'cannot', topic: 'people' })
+    expect(b.steps).toEqual([{ kind: 'missing', topic: 'people', where: [] }, ...b.own])
+  })
+
+  test('is put right where it contradicts the words of the question', () => {
+    const mended = (question: string, asks: Partial<Asks>, lost: string[], ...theirs: object[]) => {
+      const own = understand(question, items)
+      return { own: own.plan.steps, ...settle({ ...own, sure: false, lost, asks: { text: question, names: [], groups: [], ...asks } }, readPlan(plan(...theirs), items, question)!.plan.steps) }
+    }
+    const packaging: Condition = { by: 'area', is: ['Packaging'] }
+    const two = ['some', 'words']
+    // "Fewest" is read as "most", and areas are ranked where vendors were asked for.
+    expect(mended('Which vendors have the fewest reworked items?', { least: true, groups: ['vendor'] }, two, { do: 'rank', what: 'rework', by: 'spend_area' }).steps[0]).toMatchObject({ kind: 'rank', by: 'vendor', least: true })
+    // A place that is in the question belongs into the plan, but one that was left out on purpose is in it already.
+    expect(mended('Rework in Packaging?', { names: [packaging] }, two, { do: 'count', what: 'rework' }).steps[0]).toMatchObject({ where: [packaging] })
+    expect(mended('Rework without Packaging?', { names: [packaging] }, two, { do: 'count', what: 'rework', where: ['not Packaging'] })).toMatchObject({ steps: [{ where: [{ ...packaging, not: true }] }], open: [] })
+    // "More than 550 items" is a number, not vendorID_0550.
+    expect(mended('Rework at vendors with more than 550 items?', { min: 550, text: 'rework at vendors with more than 550 items' }, two, { do: 'rank', what: 'rework', by: 'vendor', where: ['vendorID_0550'] }).steps[0]).toMatchObject({ where: [], min: 550 })
+    // With a single word left over, such a slip shows that the app has understood more.
+    const one = mended('Which vendors have the fewest reworked items?', { least: true, groups: ['vendor'] }, ['word'], { do: 'rank', what: 'rework', by: 'spend_area' })
+    expect(one).toMatchObject({ steps: one.own, open: ['word'] })
   })
 
   test('gets the words the app recognised as a hint', () => {

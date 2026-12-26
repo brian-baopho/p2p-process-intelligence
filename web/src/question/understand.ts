@@ -29,9 +29,27 @@ const counts = (plan: Plan) => plan.steps.some((s) => 'where' in s && s.kind !==
 /** An answer the way the next question can lean on it. "Who made this?" in between does not make the app forget what it was about. */
 export const leanOn = (plan: Plan, winner?: Before['winner'], from?: Before): Before => ({ plan, winner, ...(from && !counts(plan) ? { counted: counts(from.plan) ? from : from.counted } : {}) })
 
+/** What stands in a question word by word, whatever plan comes out of it. */
+export interface Asks {
+  /** The question in plain letters, see normal.ts. */
+  text: string
+  /** Vendors, areas, months and the like. */
+  names: Filter
+  groups: RankBy[]
+  /** Only "the fewest" was said (true), or only "the most" (false). */
+  least?: boolean
+  top?: number
+  /** "With more than 1,000 items" */
+  min?: number
+  /** "Above 20 percent", "below 5 percent" */
+  over?: number
+  below?: number
+}
+
 export interface Understood {
   /** What the words of the question name, whatever became of them. */
   heard?: Measure[]
+  asks?: Asks
   plan: Plan
   /** True when every word is accounted for and nothing had to be guessed. */
   sure: boolean
@@ -123,6 +141,23 @@ function join(parts: Part[]) {
 
 const sameKind = (a: Condition, b: Condition) => ('by' in a && 'by' in b && a.by === b.by) || ('ordered' in a && 'ordered' in b) || ('step' in a && 'step' in b && a.step === b.step)
 
+function asksOf(text: string, parts: Part[], names: Name[]): Asks {
+  const all = parts.map((p) => p.said)
+  const flag = (...f: string[]) => all.some((s) => f.some((x) => s.flags.has(x)))
+  const number = (k: 'top' | 'min' | 'over' | 'below') => all.map((s) => s.amounts[k]).find((x) => x)
+  const [low, high] = [flag('least', 'shortest'), flag('most', 'longest')]
+  return {
+    text,
+    names: filterOf(names),
+    groups: [...new Set(parts.flatMap((p) => p.groups).flatMap((g) => GROUP_ID[g] ?? []))],
+    ...(low === high ? {} : { least: low }),
+    top: number('top'),
+    min: number('min'),
+    over: number('over'),
+    below: number('below'),
+  }
+}
+
 /** The names as one filter: two areas side by side mean either of them. */
 function filterOf(names: Name[]): Filter {
   const out: Condition[] = []
@@ -207,6 +242,7 @@ export function understand(question: string, items: Items, before?: Before, alia
   })
   join(parts)
   const all = parts.map((p) => p.said)
+  const asks = asksOf(text, parts, named.names)
 
   // ---- Things that settle the whole question
   const claim = CLAIM.exec(named.text)
@@ -223,7 +259,7 @@ export function understand(question: string, items: Items, before?: Before, alia
   PRAISE.lastIndex = 0
   if (praise) return { plan: { steps: [{ kind: 'missing', topic: 'fake', where: filterOf(named.names), measure: all.flatMap((s) => s.measures).map((x) => x.m).find((m) => checkOf(m)) ?? 'problem' }] }, sure: true, lost: [] }
   const whole = settled()
-  if (whole) return { plan: { steps: whole }, sure: true, lost: [], heard: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))] }
+  if (whole) return { plan: { steps: whole }, sure: true, lost: [], heard: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))], asks }
   const write = all.find((s) => s.write)?.write
   // "Explain segregation of duties as if I were ten": the definitions are in plain words already.
   const wanted = all.flatMap((s) => s.measures.map((x) => termOf(x.m)).concat(s.terms))
@@ -342,8 +378,8 @@ export function understand(question: string, items: Items, before?: Before, alia
     // Somebody who used mostly unknown words asked something else than what is left over.
     const words = text.split(' ').filter((w) => /[a-z0-9]/.test(w) && !STOP.has(w))
     const guessed = lost.length > 2 && lost.length >= 0.6 * words.length && steps.every((s) => COUNTED.has(s.kind))
-    if (!steps.length || guessed) return { plan: { steps: [{ kind: 'missing', topic: 'unknown' }] }, sure: false, lost, heard }
-    return { plan: { steps, reading }, sure: sure && lost.length === 0, lost, heard }
+    if (!steps.length || guessed) return { plan: { steps: [{ kind: 'missing', topic: 'unknown' }] }, sure: false, lost, heard, asks }
+    return { plan: { steps, reading }, sure: sure && lost.length === 0, lost, heard, asks }
   }
 
   /** Adds the steps one clause asks for; false when something had to be guessed. */

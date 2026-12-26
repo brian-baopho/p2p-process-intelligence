@@ -10,8 +10,8 @@ import { isPercentile, isShare, isSpan, type Measure, type Stat } from '../engin
 import type { Condition, Filter } from '../engine/select.ts'
 import type { Fix } from '../engine/whatif.ts'
 import { normal } from '../question/normal.ts'
-import { shapeOf } from '../question/known.ts'
 import { worst } from '../question/understand.ts'
+import { settle, type Own } from './settle.ts'
 import { REPLY, type By, type Reply, type What, type WireFilter, type WirePlan, type WireStep } from './prompt.ts'
 
 const WHAT: Record<What, Measure> = {
@@ -342,34 +342,8 @@ export function heardAs(measures: Measure[] = []): What[] {
 export interface Planned {
   plan: Plan
   reply: Reply
-}
-
-/** Which items a plan is about: "vendorID_0197", "in March", "with a changed price". */
-const conditionsOf = (steps: Step[]): Condition[] =>
-  steps.flatMap((s) => [
-    ...('where' in s ? (s.where ?? []) : []),
-    ...(s.kind === 'compare' ? s.sides.flat() : s.kind === 'gap' ? [...s.high, ...s.low] : s.kind === 'fix' ? s.fixes.flatMap((x) => x.where) : []),
-  ])
-const measuresOf = (steps: Step[]): string[] => steps.flatMap((s): (string | undefined)[] => (s.kind === 'compare' ? s.measures : 'measure' in s ? [s.measure] : [])).map((m) => (m === 'blocked' ? 'step:Remove Payment Block' : `${m}`))
-const nameOf = (x: Condition) => ('step' in x ? `step:${x.step}` : JSON.stringify(x))
-const about = (steps: Step[]) => steps.flatMap((s) => (s.kind === 'about' ? [s.topic] : []))
-
-/**
- * Two readings of one question. The model knows better what is meant, the app knows its names:
- * a vendor, a month or a change that it found in the question may not get lost.
- */
-function settle(own: Step[], theirs: Step[]): Step[] {
-  if (theirs.every((s) => s.kind === 'compare' || s.kind === 'fix' || ('where' in s && s.kind !== 'missing'))) {
-    const there = new Set([...conditionsOf(theirs).map(nameOf), ...measuresOf(theirs)])
-    if (conditionsOf(own).some((x) => ('step' in x || 'ordered' in x || ('by' in x && x.by === 'vendor')) && !there.has(nameOf(x)))) return own
-  }
-  // The same kind of answer: the model may add a limit or a condition the app has missed.
-  if (shapeOf({ steps: own }) === shapeOf({ steps: theirs })) return theirs.map((s, k) => ({ ...own[k], ...s }) as Step)
-  // "Can one hire this person?" is not about the staff in the data, and "how good is their
-  // German?" is a better reading than "about the author".
-  const [mine, other] = [about(own), about(theirs)]
-  if (mine.length && theirs.every((s) => (s.kind === 'missing' && s.topic === 'people') || (s.kind === 'about' && (s.topic === 'author' || s.topic === 'app'))) && !mine.some((t) => other.includes(t))) return own
-  return theirs
+  /** Names and words out of the question that the plan leaves out. */
+  open: string[]
 }
 
 /** Answers that need no explaining. */
@@ -377,13 +351,13 @@ const PLAIN = ['about', 'missing', 'sql', 'item', 'example']
 
 /**
  * Checks the model's reply word by word. Null when it is not a plan this data can follow.
- * `own`: the plan of the app itself, if its answer went along to be checked.
+ * `own`: what the app made of the question by itself.
  */
-export function readPlan(raw: unknown, items: Items, question = '', own?: Plan): Planned | null {
+export function readPlan(raw: unknown, items: Items, question = '', own?: Own): Planned | null {
   const w = raw as Partial<WirePlan> | null
   const reading = typeof w?.reading === 'string' ? w.reading.trim().slice(0, 160) : ''
   const said = reading ? { reading } : {}
-  if (own && w?.fits === true) return { plan: { steps: own.steps, ...said }, reply: 'numbers' }
+  if (own?.shown && w?.fits === true) return { plan: { steps: own.plan.steps, ...said }, reply: 'numbers', open: [] }
   if (!w || !Array.isArray(w.steps)) return null
   const asked = normal(question)
   const steps = w.steps.slice(0, 4).flatMap((s) => {
@@ -409,7 +383,7 @@ export function readPlan(raw: unknown, items: Items, question = '', own?: Plan):
   if (!once.length) return null
   // "Which of my buyers is slowest?" gets a ranking of areas, but first the reason why nobody is named.
   if (SOMEBODY.test(asked) && !once.some((s) => s.kind === 'missing' && s.topic === 'people')) once = [{ kind: 'missing', topic: 'people' }, ...once.filter((s) => s.kind !== 'about')].slice(0, 4) as Step[]
-  if (own) once = settle(own.steps, once)
+  const { steps: agreed, open } = own ? settle(own, once) : { steps: once, open: [] }
   const reply = REPLY.includes(w.reply as Reply) ? (w.reply as Reply) : 'numbers'
-  return { plan: { steps: once, ...said }, reply: reply === 'explain' && once.every((s) => PLAIN.includes(s.kind)) ? 'numbers' : reply }
+  return { plan: { steps: agreed, ...said }, reply: reply === 'explain' && agreed.every((s) => PLAIN.includes(s.kind)) ? 'numbers' : reply, open }
 }

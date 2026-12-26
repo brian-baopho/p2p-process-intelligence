@@ -4,15 +4,16 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { askPlan, askText, modelThere, Unanswered, type ToRead, type Trouble } from '../ai/client.ts'
 import { MAX_OWN, type Earlier, type Reply, type Style } from '../ai/prompt.ts'
+import type { Own } from '../ai/settle.ts'
 import type { Written } from '../ai/write.ts'
 import { context } from '../answer/kit.ts'
 import type { Answer, Ctx, Plan } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
-import type { Measure, Part, Query } from '../engine/query.ts'
+import type { Part, Query } from '../engine/query.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { Answers, Built, Note, Opened } from '../file/contract.ts'
-import type { Before } from '../question/understand.ts'
+import type { Before, Understood } from '../question/understand.ts'
 import { line, SCENES, type SceneId } from '../story/opening.ts'
 import type { Lang } from '../text/format.ts'
 import { plain } from '../text/rich.ts'
@@ -325,12 +326,12 @@ export class Store {
     const from = o.how === 'silent' ? {} : this.here
     const old = this.thoughts.get(asked(lang, text, from))
     if (old && !o.plan) return this.display(old.show, o.how, old.thought, from)
-    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : this.hear(text, c.items, from)
+    const u: Understood = o.plan ? { plan: o.plan, sure: true, lost: [] } : this.hear(text, c.items, from)
     const known = !!o.plan || (u.sure && (!!o.offered || this.knows(text, u.plan, c.items, from)))
     const show: Asked = { kind: 'asked', question: text, plan: u.plan, sure: u.sure, known, lost: u.lost, lang }
     if (known || !typed || !this.canThink()) return this.display(show, o.how, null, from)
     if (this.state.ai === 'ask') return this.set({ pending: { question: text, writes: u.plan.steps.some((s) => s.kind === 'write') } })
-    this.think(show, u.heard, from, o.how === 'replace' ? 'replace' : undefined)
+    this.think(show, u, from, o.how === 'replace' ? 'replace' : undefined)
   }
 
   private hear = (question: string, items: Items, { before } = this.here) => this.state.later!.understand(question, items, before, items === this.company?.items)
@@ -382,7 +383,7 @@ export class Store {
   askModel() {
     const { show, later } = this.state
     const c = this.ctx()
-    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, c.items, this.from).heard, this.from, 'replace')
+    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, c.items, this.from), this.from, 'replace')
   }
   /** Puts the answer on the page into simple words. */
   explain() {
@@ -394,7 +395,7 @@ export class Store {
   }
 
   /** Lets the model read the question. The app checks what comes back and does the counting. */
-  private think(show: Asked, heard: Measure[] | undefined, from: Context, how?: 'replace') {
+  private think(show: Asked, own: Understood, from: Context, how?: 'replace') {
     // An order for a text is clear enough: the facts for it are at hand, only the wording is missing.
     if (show.plan.steps.some((s) => s.kind === 'write')) {
       this.display(show, how, { now: 'writing', reply: 'text' }, from)
@@ -402,9 +403,9 @@ export class Store {
     }
     const what: ToRead = { question: show.question, lang: show.lang, before: from.earlier, heard: [], own: this.ownAnswer(show) }
     // Without an answer to check, the words the app recognised are the next best help.
-    if (!what.own) what.heard = this.state.later!.heardAs(heard)
+    if (!what.own) what.heard = this.state.later!.heardAs(own.heard)
     this.display(show, how, { now: 'reading', reply: 'numbers' }, from)
-    void this.readQuestion(show, what)
+    void this.readQuestion(show, what, { ...own, shown: !!what.own })
   }
 
   /** What the app would say by itself, for the model to check. */
@@ -424,7 +425,7 @@ export class Store {
     this.set({ show, thought })
   }
 
-  private async readQuestion(show: Asked, what: ToRead) {
+  private async readQuestion(show: Asked, what: ToRead, own: Own) {
     const stop = (this.thinking = new AbortController())
     const failed = (trouble: Thought['trouble']) => this.done(show, { now: 'done', reply: 'numbers', trouble })
     const later = this.state.later!
@@ -436,9 +437,10 @@ export class Store {
       return
     }
     if (stop.signal.aborted) return
-    const found = later.readPlan(raw, this.company!.items, show.question, what.own ? show.plan : undefined)
+    const found = later.readPlan(raw, this.company!.items, show.question, own)
     if (!found) return failed('unread')
-    const next: Asked = { ...show, plan: found.plan, sure: true, known: true, lost: [], by: 'model' }
+    const all = !found.open.length
+    const next: Asked = { ...show, plan: found.plan, sure: all, known: all, lost: found.open, by: 'model' }
     if (found.reply !== 'numbers') return this.write(next, { now: 'writing', reply: found.reply })
     this.done(next, { now: 'done', reply: 'numbers' })
     await this.need(later.needsOf(next.plan))
