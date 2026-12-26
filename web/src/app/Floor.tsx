@@ -31,7 +31,7 @@ function Tabs({ ms }: { ms: number }) {
             <a
               href={id === 'line' ? '#' : `#${id}`}
               aria-current={k === now ? 'step' : undefined}
-              data-state={k < now ? 'done' : k === now ? (playing ? 'playing' : 'done') : undefined}
+              data-state={k < now ? 'done' : k === now ? (!playing ? 'done' : ms ? 'playing' : undefined) : undefined}
               onClick={(e) => {
                 e.preventDefault()
                 store.set({ playing: false })
@@ -46,18 +46,6 @@ function Tabs({ ms }: { ms: number }) {
       </ol>
     </nav>
   )
-}
-
-function useSmall(): boolean {
-  const [small, setSmall] = useState(false)
-  useEffect(() => {
-    const q = matchMedia('(max-width: 759px)')
-    const read = () => setSmall(q.matches)
-    read()
-    q.addEventListener('change', read)
-    return () => q.removeEventListener('change', read)
-  }, [])
-  return small
 }
 
 /** The text once typing has paused, so that a hint does not flicker with every word. */
@@ -78,7 +66,6 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
   const field = useRef<HTMLTextAreaElement>(null)
   const box = useRef<HTMLElement>(null)
   const own = data?.items.source === 'file'
-  const small = useSmall()
   const slow = useDeferredValue(text)
   const settled = useSettled(text, 500)
   const peek = useMemo(() => (open ? store.peek(slow) : null), [slow, open, have, data, later, lang, store])
@@ -106,7 +93,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
     const f = field.current!
     f.style.height = 'auto'
     f.style.height = `${Math.min(f.scrollHeight, 116)}px`
-  }, [text, typed, small])
+  }, [text, typed])
 
   const suggestions = useMemo(() => {
     const last = told?.parts[told.parts.length - 1]?.next ?? []
@@ -142,6 +129,7 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
     }
   }
 
+  const value = typed || pending?.question || text
   return (
     <footer className="floor" ref={box} data-open={open || undefined}>
       {pending && later ? (
@@ -188,27 +176,35 @@ export function Floor({ told, typed, ms }: { told: Told | null; typed: string; m
           <Clip />
           <span>{ui('ownShort', lang)}</span>
         </button>
-        <textarea
-          id="ask"
-          ref={field}
-          rows={1}
-          maxLength={600}
-          value={typed || pending?.question || text}
-          placeholder={ui(small ? 'askShort' : own ? 'askFile' : 'ask', lang)}
-          aria-label={ui(own ? 'askFile' : 'ask', lang)}
-          enterKeyHint="send"
-          autoComplete="off"
-          onChange={(e) => {
-            if (pending) store.set({ pending: null })
-            setText(e.target.value)
-          }}
-          onKeyDown={keys}
-          onFocus={() => {
-            store.set({ playing: false })
-            setOpen(true)
-          }}
-          onBlur={() => setOpen(false)}
-        />
+        <div className="field">
+          <textarea
+            id="ask"
+            ref={field}
+            rows={1}
+            maxLength={600}
+            value={value}
+            aria-label={ui(own ? 'askFile' : 'ask', lang)}
+            enterKeyHint="send"
+            autoComplete="off"
+            onChange={(e) => {
+              if (pending) store.set({ pending: null })
+              setText(e.target.value)
+            }}
+            onKeyDown={keys}
+            onFocus={() => {
+              store.set({ playing: false })
+              setOpen(true)
+            }}
+            onBlur={() => setOpen(false)}
+          />
+          {/* Not a real placeholder: the style sheet picks the length that fits, before any code runs. */}
+          {!value && (
+            <span className="prompt" aria-hidden="true">
+              <span className="full">{ui(own ? 'askFile' : 'ask', lang)}</span>
+              <span className="brief">{ui('askShort', lang)}</span>
+            </span>
+          )}
+        </div>
         <button type="submit" className="send" aria-label={ui('send', lang)} disabled={!text.trim() && !typed}>
           <Send />
         </button>

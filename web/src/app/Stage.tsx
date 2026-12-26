@@ -2,7 +2,7 @@
 // covers the whole window and the page only leaves a hole for the picture; on phones it is a box
 // that stays at the top while the text scrolls below it.
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import type { PictureSpec } from '../answer/types.ts'
 import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
 import { INK } from '../crowd/formation.ts'
@@ -39,13 +39,16 @@ const place = (a: Anchor): CSSProperties => ({
   transform: `translate(${a.align === 'left' ? 0 : a.align === 'right' ? -100 : -50}%, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
 })
 
-export function Stage({ picture, intro, swift, hole, onOut }: {
+export function Stage({ picture, intro, swift, hole, children, onHere, onOut }: {
   picture: PictureSpec | null
   /** Shown first, for a moment: everybody in line. */
   intro?: PictureSpec | null
   /** Straight and quick, for changes a visitor makes. */
   swift?: boolean
   hole: RefObject<HTMLElement | null>
+  children?: ReactNode
+  /** The first picture has been drawn. */
+  onHere?(): void
   /** The crowd has begun to step out of line. */
   onOut?(): void
 }) {
@@ -109,6 +112,7 @@ export function Stage({ picture, intro, swift, hole, onOut }: {
     const next = picture.build(room)
     let timer = 0
     const reveal = () => setPlaced({ spec: picture, picture: next, room })
+    if (fresh) requestAnimationFrame(() => onHere?.())
     if (fresh && intro && !still) {
       c.show(intro.build(room).formation, { ms: 0 })
       timer = window.setTimeout(() => {
@@ -177,6 +181,7 @@ export function Stage({ picture, intro, swift, hole, onOut }: {
         onPointerDown={(e) => (start.current = at(e))}
         onPointerUp={up}
       />
+      {children}
       {current && (
         <div className="labels" key={current.spec.alt} data-dim={marked >= 0 || undefined}>
           {current.picture.rules?.map((l, k) => (

@@ -31,7 +31,7 @@ const TYPES: Record<string, string> = {
 const HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 }
 /** The page may only talk to this server, so a visitor's file cannot go anywhere else. */
 const policy = (scripts: string) =>

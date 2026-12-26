@@ -239,7 +239,7 @@ main > * {
 .top nav .solid {
   margin-left: 8px;
 }
-.top .short {
+.brief {
   display: none;
 }
 
@@ -288,9 +288,36 @@ main {
   color: var(--soft);
 }
 .hole {
+  position: relative;
   grid-row: 4;
   margin: clamp(12px, 2.6vh, 32px) var(--pad) 34px;
   pointer-events: none;
+}
+/* The line before the crowd has arrived: where lineIn() in stage/pictures.ts puts it. */
+.ghost {
+  position: absolute;
+  inset: calc(44px + 4.1 * (100% - 88px) / 6.35 - 28px) 0 auto;
+  height: 56px;
+  overflow: hidden;
+}
+.ghost[data-gone] {
+  opacity: 0;
+  transition: opacity 0.6s 0.2s;
+}
+.ghost i {
+  position: absolute;
+  inset: 0 0 0 -224px;
+  background: var(--calm-dot);
+  mask: url('./dots.svg') 0 0 / 112px 56px;
+  animation: walk 6s linear infinite;
+}
+@keyframes walk {
+  to {
+    transform: translate(224px);
+  }
+}
+.stage .ghost {
+  display: none;
 }
 .floor {
   grid-row: 1 / -1;
@@ -742,20 +769,29 @@ thead th {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.ask textarea {
+.ask .field {
+  position: relative;
   flex: 1;
   min-width: 0;
+  font-size: 19px;
+  line-height: 26px;
+}
+.ask .prompt {
+  position: absolute;
+  left: 8px;
+  top: 9px;
+  color: var(--field-soft);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ask textarea {
+  display: block;
+  width: 100%;
   padding: 9px 8px;
   border: 0;
   outline: 0;
   resize: none;
   background: none;
-  font-size: 19px;
-  line-height: 26px;
-}
-.ask textarea::placeholder {
-  color: var(--field-soft);
-  opacity: 1;
 }
 .ask .clip {
   display: flex;
@@ -1297,10 +1333,10 @@ thead th {
   .top nav {
     gap: 0;
   }
-  .top .long {
+  .full {
     display: none;
   }
-  .top .short {
+  .brief {
     display: inline;
   }
   .top nav .plain {
@@ -1312,6 +1348,17 @@ thead th {
   }
   .hole {
     display: none;
+  }
+  .stage .ghost {
+    display: block;
+    inset: 58px auto 70px calc(18px + 0.36 * (100% - 36px) - 17px);
+    width: 34px;
+    height: auto;
+  }
+  .stage .ghost i {
+    inset: -204px 0 0;
+    mask: url('./dots-down.svg') 0 0 / 34px 68px;
+    animation-name: walk-down;
   }
   /* One column: headline, picture, details. */
   .app {
@@ -1386,7 +1433,7 @@ thead th {
   .ask .clip {
     padding: 0 10px;
   }
-  .ask textarea {
+  .ask .field {
     font-size: 17px;
   }
   .item {
@@ -1407,6 +1454,11 @@ thead th {
     padding: 18px var(--pad) 32px;
   }
 }
+@keyframes walk-down {
+  to {
+    transform: translateY(204px);
+  }
+}
 @keyframes from-below {
   from {
     transform: translateY(80px);
@@ -1421,5 +1473,8 @@ thead th {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+  }
+  .ghost i {
+    animation: none;
   }
 }

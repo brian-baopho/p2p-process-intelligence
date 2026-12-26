@@ -24,8 +24,8 @@ export function Header() {
           <>
             <b className="cut">{own}</b>
             <button type="button" className="plain" aria-label={ui('leave', lang)} onClick={() => store.use(null)}>
-              <span className="long">{ui('leave', lang)}</span>
-              <span className="short">{ui('leaveShort', lang)}</span>
+              <span className="full">{ui('leave', lang)}</span>
+              <span className="brief">{ui('leaveShort', lang)}</span>
             </button>
           </>
         ) : (
@@ -41,8 +41,8 @@ export function Header() {
       </p>
       <nav>
         <button type="button" className="plain" lang={other} onClick={() => store.setLang(other)}>
-          <span className="long">{ui('otherLanguage', lang)}</span>
-          <span className="short" aria-hidden="true">
+          <span className="full">{ui('otherLanguage', lang)}</span>
+          <span className="brief" aria-hidden="true">
             {other.toUpperCase()}
           </span>
         </button>

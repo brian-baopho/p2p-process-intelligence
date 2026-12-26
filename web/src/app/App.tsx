@@ -25,6 +25,8 @@ export function App() {
   const { typed, ms } = useStory(told)
   const hole = useRef<HTMLDivElement>(null)
   const [out, setOut] = useState(false)
+  /** The crowd has been drawn for the first time; until then a line of plain dots walks in its place. */
+  const [here, setHere] = useState(false)
   /** The picture of the switches; it replaces the one of the answer while it is open. */
   const [live, setLive] = useState<{ id: string; part: number; spec: PictureSpec } | null>(null)
   const scene = show.kind === 'scene' ? show.id : null
@@ -79,6 +81,7 @@ export function App() {
   const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
   const picture = reads ? calm : switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
   const still = !moving
+  const ghost = scene === 'line' && !file && <Ghost gone={here} />
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
@@ -97,7 +100,9 @@ export function App() {
             </h1>
           </div>
         ) : null}
-        <Stage picture={picture} intro={scene === 'line' && !file ? calm : null} swift={switched} hole={hole} onOut={() => setOut(true)} />
+        <Stage picture={picture} intro={scene === 'line' && !file ? calm : null} swift={switched} hole={hole} onHere={() => setHere(true)} onOut={() => setOut(true)}>
+          {ghost}
+        </Stage>
         {reads && asked && later ? (
           <later.Reading question={asked.question} lang={asked.lang} />
         ) : !told || !later ? (
@@ -134,7 +139,9 @@ export function App() {
           )
         )}
       </main>
-      <div className="hole" ref={hole} />
+      <div className="hole" ref={hole}>
+        {ghost}
+      </div>
       {marked >= 0 && c && later && <later.ItemCard i={marked} />}
       <Floor told={told} typed={typed} ms={ms} />
       {failed && <p role="alert">{ui('failed', lang)}</p>}
@@ -150,6 +157,13 @@ export function App() {
     </div>
   )
 }
+
+/** Dots drawn by the style sheet alone, where the crowd will walk. It is there from the first moment. */
+const Ghost = ({ gone }: { gone: boolean }) => (
+  <div className="ghost" data-gone={gone || undefined} aria-hidden="true">
+    <i />
+  </div>
+)
 
 /** Counted answers can be put into simple words; what is said in words already cannot. */
 const COUNTED = ['about', 'write', 'define', 'missing', 'item']
