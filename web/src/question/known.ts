@@ -6,6 +6,7 @@
 import type { Items } from '../data/items.ts'
 import { ASK } from '../answer/questions.ts'
 import type { Plan, Step } from '../answer/types.ts'
+import { everyday } from './everyday.ts'
 import { MEASURES } from './lexicon.ts'
 import { findNames } from './names.ts'
 import { normal } from './normal.ts'
@@ -91,14 +92,16 @@ const EXACT = ['nobody', 'inject', 'fake']
 /** `follows`: there is an answer on the page that the question may refer to. */
 export function isKnown(question: string, plan: Plan, items: Items, follows = false, aliases = true): boolean {
   if (plan.steps.some((s) => s.kind === 'item' || (s.kind === 'missing' && EXACT.includes(s.topic)))) return true
-  const raw = new Set(words(normal(question)))
+  const text = normal(question)
+  if (everyday(text, follows)) return true
+  const raw = new Set(words(text))
   const near = tested()
     .map((t, k) => ({ k, follows: t.follows, s: !follows && t.follows ? 0 : alike(raw, t.words) }))
     .filter((x) => x.s >= 0.2)
     .sort((a, b) => b.s - a.s)
     .slice(0, 8)
   if (!near.length) return false
-  if (near[0].s === 1 && normal(tested()[near[0].k].text) === normal(question)) return true
+  if (near[0].s === 1 && normal(tested()[near[0].k].text) === text) return true
   const mine = gist(question, items, aliases)
   const rated = near.map((x) => ({ ...x, s: alike(mine, readTested(x.k, items, aliases).gist) }))
   const best = Math.max(...rated.map((x) => x.s))

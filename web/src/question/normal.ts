@@ -2,7 +2,7 @@
 // commas and full stops, and small typing errors corrected against the words the app knows.
 
 /** Slips in words too short for the general correction. */
-const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to', wot: 'what', wat: 'was', sumthing: 'something', smth: 'something', sth: 'something', ppl: 'people', pls: 'please', plz: 'please', til: 'until', gehts: 'geht es', nervt: 'aergert', thx: 'thanks' }
+const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to', wot: 'what', wat: 'was', sumthing: 'something', smth: 'something', sth: 'something', ppl: 'people', pls: 'please', plz: 'please', til: 'until', gehts: 'geht es', nervt: 'aerger', thx: 'thanks', fruh: 'frueh', spat: 'spaet', fur: 'fuer', uber: 'ueber', aera: 'area', aeras: 'areas', gabs: 'gab es', dauerts: 'dauert es', gibts: 'gibt es' }
 
 /** Openings that say nothing about the question, but contain words like "would". */
 const POLITE =
@@ -41,7 +41,10 @@ export function normal(s: string): string {
     .replace(/[^a-z0-9_&·,.]+/g, ' ')
     .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
     .trim()
-  return ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+(?:\d+)?/g, (w) => SLIPS[w] ?? w)} `.replace(POLITE, ' ').replace(/ {2,}/g, ' ')
+  const all = ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+(?:\d+)?/g, (w) => SLIPS[w] ?? w)} `
+  const bare = all.replace(POLITE, ' ').replace(/ {2,}/g, ' ')
+  // Somebody who only says "Good morning" still said something.
+  return /[a-z0-9]/.test(bare) ? bare : all
 }
 
 /** Words that were not understood, the way the visitor wrote them. */
@@ -73,7 +76,7 @@ export function distance(a: string, b: string, most: number): number {
 
 /** Corrects words the app does not know, if exactly one known word is close enough. */
 export function spell(text: string, known: (w: string) => boolean, words: readonly string[]): string {
-  return text.replace(/ [a-z]{3,}(?= )/g, (match) => {
+  return text.replace(/ [a-z]{5,}(?= )/g, (match) => {
     const w = match.slice(1)
     if (known(w)) return match
     const most = w.length < 9 ? 1 : 2
@@ -81,8 +84,9 @@ export function spell(text: string, known: (w: string) => boolean, words: readon
     let low = most + 1
     let tie = false
     for (const x of words) {
-      if (x.length < 3 || Math.abs(x.length - w.length) > most) continue
-      // Typing errors rarely touch the first letter; for short words anything else would be guessing.
+      // Short words are too close to each other: "map" is no "mai".
+      if (x.length < 5 || Math.abs(x.length - w.length) > most) continue
+      // Typing errors rarely touch the first letter.
       if (x[0] !== w[0] && !(w.length > 5 && x[1] === w[0])) continue
       const d = distance(w, x, most)
       if (d < low) {

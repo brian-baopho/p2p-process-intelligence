@@ -175,7 +175,7 @@ function gapOf(c: Ctx, s: Step): Gap | null {
       }
       return s.see === 'items' ? null : of(s.see, s.where)
     case 'first':
-      return measureGap(c, 'problem', undefined, [])
+      return of(s.check ?? 'problem', s.where ?? [])
     case 'pairs':
       return filterGap(c, s.where) ?? measureGap(c, 'problem', undefined, s.where) ?? (c.items.checks.length > 1 ? null : NO_CHECKS)
     case 'sql':

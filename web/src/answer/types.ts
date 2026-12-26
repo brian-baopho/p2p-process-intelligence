@@ -1,7 +1,7 @@
 // One shape for everything the app says. The story, the answers to questions and the analysis of
 // a visitor's own file all use it, so a number looks and behaves the same everywhere.
 
-import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
+import type { Check, CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { GroupId, SpanId } from '../engine/measure.ts'
 import type { Measure, Percentile, Stat } from '../engine/query.ts'
@@ -80,7 +80,7 @@ export type Claim = 'more' | 'less'
 /** A question, taken apart. One question can need several steps. */
 export type Step =
   | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
-  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "And the second?": the ones behind the first are the answer. */ after?: true; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
   | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
   | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
@@ -90,7 +90,8 @@ export type Step =
   | { kind: 'time'; where: Filter; span?: SpanId; stat?: 'mean' | 'sd' | Percentile }
   | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean }
   | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean }
-  | { kind: 'first' }
+  /** What to do first; with a `check`, what helps most against that one problem. */
+  | { kind: 'first'; check?: Check; where?: Filter }
   | { kind: 'profile'; where: Filter }
   | { kind: 'orders'; where: Filter }
   | { kind: 'paths'; where: Filter }

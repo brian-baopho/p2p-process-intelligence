@@ -302,7 +302,10 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   let headline: Rich
   const inline = (x: Ranked): Rich => r`${inText(x)} (${x.text})`
   const lead = inText(first)
-  if (s.than) {
+  if (s.after && list.length > 1 && !cut) {
+    const third: Rich = list[2] ? (de ? r`, an dritter ${inline(list[2])}` : r`, third ${inline(list[2])}`) : []
+    headline = de ? r`An zweiter Stelle steht ${inline(list[1])}${third}. Vorn liegt ${inline(first)}${scope}.` : r`Second is ${inline(list[1])}${third}, behind ${inline(first)}${scope}.`
+  } else if (s.than) {
     headline = de
       ? r`${found === 1 ? `Ein${eine(by)} ${one} liegt` : `${cap(f.word(found))} ${many} liegen`} ${s.least ? 'unter' : 'über'} dem Durchschnitt von ${shown(c, m, isSpan(m) ? 'median' : 'share', where)}, allen voran ${inline(first)}.`
       : r`${cap(f.word(found))} ${found === 1 ? `${one} is` : `${many} are`} ${s.least ? 'below' : 'above'} the average of ${shown(c, m, isSpan(m) ? 'median' : 'share', where)}, led by ${inline(first)}.`

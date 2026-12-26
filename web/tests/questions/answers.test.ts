@@ -56,7 +56,12 @@ describe('answers have no gaps and no wrong endings', () => {
   const dative = /\b(?:nach|bei|mit|von|seit|statt|gegenüber|aus|zu|außer) [\d.,]+ Tage\b/
   const broken = /undefined|NaN|Infinity|\[object|\s[.,;:]|\(\)|\s{2,}|\*|—/
   test.concurrent.each(LANGS)('%s', (lang) => {
+    // Many questions ask for the same thing in other words, and their answers are the same.
+    const seen = new Set<string>()
     for (const { question, u } of readAll(items, ctx[lang])) {
+      const key = JSON.stringify(u.plan)
+      if (seen.has(key)) continue
+      seen.add(key)
       const { parts } = tell(ctx[lang], question, u.plan)
       for (const text of parts.flatMap(textOf)) {
         expect(text, `${lang}: ${question}`).not.toMatch(broken)

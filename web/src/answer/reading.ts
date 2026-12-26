@@ -41,6 +41,7 @@ function words(s: Step, lang: Lang): string | null {
       return `${de ? 'was sich ändert ohne' : 'what changes without'} ${f.list([...new Set(s.fixes.map((x) => topic(x.check, lang)))])}${one ? at(one.where.filter((x) => 'by' in x), lang) : ''}`
     }
     case 'first':
+      if (s.check) return `${de ? 'was am meisten hilft gegen' : 'what helps most against'} ${topic(s.check, lang)}${at(s.where ?? [], lang)}`
       return de ? 'was zuerst zu tun ist' : 'what to do first'
     case 'profile':
       return `${scopeName(s.where, lang)} ${de ? 'im Vergleich zum Rest' : 'compared with the rest'}`

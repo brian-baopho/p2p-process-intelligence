@@ -48,7 +48,7 @@ export function make(c: Ctx, s: Step): Piece {
     case 'fix':
       return fix(c, s)
     case 'first':
-      return first(c)
+      return first(c, s)
     case 'profile':
       return profile(c, s)
     case 'orders':

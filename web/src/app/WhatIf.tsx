@@ -104,7 +104,7 @@ export function WhatIf({ c, fixes, tour, still, onPicture }: {
         <b>
           <Count value={outcome.after} show={f.int} still={still} />
         </b>{' '}
-        {de ? `von ${f.int(total)} Positionen ${ui('out', lang)}` : `of ${f.int(total)} items ${ui('out', lang)}`}
+        {`${de ? 'von' : 'of'} ${f.int(total)} ${ui('out', lang)}`}
       </p>
       <ul aria-label={ui('whatIf', lang)}>
         {all.map((x, k) => {

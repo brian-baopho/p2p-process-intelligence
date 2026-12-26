@@ -2,7 +2,7 @@
 // opening has to appear within a second or two on a phone, so nothing heavy is imported here.
 
 import { linePicture } from '../answer/kit.ts'
-import type { Answer, Ctx } from '../answer/types.ts'
+import type { Answer, Ctx, Step } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
 import { format, oneIn, type Lang } from '../text/format.ts'
 
@@ -13,6 +13,8 @@ export interface Scene extends Answer {
   id: SceneId
   /** The question the app asks itself before this scene. */
   question?: string
+  /** The same question the way the app reads it, so that "and why?" typed under a scene works. */
+  reads?: { steps: Step[]; winner?: { by: 'area' | 'vendor'; name: string } }
   /** Wide pictures stand under the text, tall texts stand beside the picture. */
   layout: 'wide' | 'split'
 }

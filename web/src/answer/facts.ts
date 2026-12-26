@@ -452,6 +452,49 @@ export const ABOUT: Record<string, About> = {
       next: asks(c.lang, 'who_made', 'how_made'),
     }
   },
+  whyhire: (c) => ({
+    headline: [c.lang === 'de' ? 'Diese App ist die Arbeitsprobe: Rohdaten, SQL, Analyse und Oberfläche, alles von einer Person.' : 'This app is the work sample: raw data, SQL, analysis and interface, all by one person.'],
+    body: [
+      ...[0, 1, 2].map((k): Rich => [LINE(c, k)]),
+      c.lang === 'de' ? r`${say(AUTHOR.when, 'de')}. Den Rest klärt am besten ein Gespräch: ${AUTHOR.email}.` : r`${say(AUTHOR.when, 'en')}. The rest is best settled in a conversation: ${AUTHOR.email}.`,
+    ],
+    extra: 'author',
+    next: asks(c.lang, 'how_made', 'who_made'),
+  }),
+  cv: (c) => ({
+    headline: [c.lang === 'de' ? 'Der Lebenslauf ist nicht Teil dieser App. Am schnellsten kommt er per E-Mail.' : 'The CV is not part of this app. The quickest way to get it is an email.'],
+    body: [c.lang === 'de' ? r`${AUTHOR.email}. Das Wichtigste vorab: ${say(AUTHOR.study, 'de')}.` : r`${AUTHOR.email}. The short version: ${say(AUTHOR.study, 'en')}.`, ...[2, 1, 0].map((k): Rich => [LINE(c, k)])],
+    extra: 'author',
+    next: asks(c.lang, 'who_made', 'how_made'),
+  }),
+  /** Private things an applicant need not put on a public page. */
+  unlisted: (c, of) => {
+    const de = c.lang === 'de'
+    return {
+      headline:
+        of === 'phone'
+          ? [de ? 'Eine Telefonnummer ist hier nicht angegeben. Am schnellsten geht es per E-Mail oder über LinkedIn.' : 'No phone number is given here. An email or a message on LinkedIn is the quickest way.']
+          : of === 'place'
+            ? de
+              ? r`${AUTHOR.name} studiert an der FAU Erlangen-Nürnberg. Ein Wohnort ist hier nicht angegeben.`
+              : r`${AUTHOR.name} studies at FAU Erlangen-Nürnberg. A home address is not given here.`
+            : [de ? 'Das ist hier nicht angegeben. Am besten fragen Sie direkt.' : 'That is not given here. The best way is to ask directly.'],
+      body: [r`${AUTHOR.email}`, r`${say(AUTHOR.wants, c.lang)}. ${say(AUTHOR.when, c.lang)}.`],
+      extra: 'author',
+      next: asks(c.lang, 'who_made', 'how_made'),
+    }
+  },
+  interview: (c) => ({
+    headline: [c.lang === 'de' ? 'Das ist eine gute Frage für ein Vorstellungsgespräch.' : 'That is a good question for an interview.'],
+    body: [c.lang === 'de' ? r`${AUTHOR.name} antwortet am besten selbst: ${AUTHOR.email} oder LinkedIn. ${say(AUTHOR.when, 'de')}.` : r`${AUTHOR.name} can answer it best: ${AUTHOR.email} or LinkedIn. ${say(AUTHOR.when, 'en')}.`],
+    extra: 'author',
+    next: asks(c.lang, 'who_made', 'how_made'),
+  }),
+  worktime: said(
+    { h: 'How long it took is not given here. What you can see is every single change: the history of the code is public on GitHub.' },
+    { h: 'Wie lange es gedauert hat, ist hier nicht angegeben. Sehen können Sie aber jede einzelne Änderung: Die Geschichte des Codes liegt offen auf GitHub.' },
+    ['how_made', 'who_made'], 'author',
+  ),
   salary: (c) => ({
     headline: [c.lang === 'de' ? 'Ein Gehaltswunsch ist hier nicht angegeben. Am besten fragen Sie direkt.' : 'No salary is given here. The best way is to ask directly.'],
     body: [c.lang === 'de' ? r`${say(AUTHOR.wants, 'de')}. ${say(AUTHOR.when, 'de')}. Am schnellsten geht es per E-Mail an ${AUTHOR.email}.` : r`${say(AUTHOR.wants, 'en')}. ${say(AUTHOR.when, 'en')}. The quickest way is an email to ${AUTHOR.email}.`],
@@ -461,7 +504,7 @@ export const ABOUT: Record<string, About> = {
   code: (c) => ({
     headline: c.lang === 'de' ? r`Der ganze Code liegt offen auf GitHub: ${AUTHOR.repo.replace('https://', '')}` : r`All of the code is public on GitHub: ${AUTHOR.repo.replace('https://', '')}`,
     body: [
-      [c.lang === 'de' ? 'Dort finden Sie die Datenpipeline in Python, die dbt-Modelle mit ihren Tests, die Weboberfläche und den Server. Wer eine Zahl antippt, kommt von dort direkt zu dem Modell, aus dem sie stammt.' : 'It holds the data pipeline in Python, the dbt models with their tests, the web interface and the server. Tap any number and you get a link to the model it comes from.'],
+      [c.lang === 'de' ? 'Dort finden Sie die Datenpipeline in Python, die dbt-Modelle mit ihren Tests, die Weboberfläche und den Server. Wer eine Zahl antippt, kommt von dort direkt zu dem Modell, aus dem sie stammt. Der Code steht unter der MIT-Lizenz.' : 'It holds the data pipeline in Python, the dbt models with their tests, the web interface and the server. Tap any number and you get a link to the model it comes from. The code is under the MIT licence.'],
     ],
     extra: 'author',
     next: asks(c.lang, 'how_made', 'numbers'),
@@ -582,6 +625,26 @@ export const ABOUT: Record<string, About> = {
     { h: 'Die App zählt jede Zahl selbst, Position für Position. Die KI erzeugt keine Zahlen.', b: ['Aus einer Frage wird eine Abfrage, und die läuft in Ihrem Browser über die einzelnen Positionen. Die KI hilft nur, die Frage zu verstehen und längere Texte zu formulieren. Ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter. Dasselbe SQL läuft in den Tests des Projekts gegen die Datenbank.'] },
     ['source', 'privacy'],
   ),
+  tested: said(
+    { h: 'The numbers are worked out twice: by this page and by SQL in the database. Automatic tests compare the two.', b: ['You can check them yourself: tap any number to see its definition, the SQL and the raw rows behind it.', 'What cannot be proved from the data, such as a cause, is marked as a guess.'] },
+    { h: 'Die Zahlen werden zweimal berechnet: von dieser Seite und mit SQL in der Datenbank. Automatische Tests vergleichen beide.', b: ['Prüfen können Sie das selbst: Ein Tipp auf eine Zahl zeigt Definition, SQL und die Zeilen dahinter.', 'Was sich aus den Daten nicht beweisen lässt, etwa eine Ursache, ist als Vermutung gekennzeichnet.'] },
+    ['numbers', 'source'],
+  ),
+  dots: (c) => ({
+    headline: [c.lang === 'de' ? 'Jeder Punkt ist eine Bestellposition. Die Farbe zeigt, warum sie aus der Reihe tanzt.' : 'Every dot is one item on a purchase order. The colour shows why it stepped out of line.'],
+    body: [
+      [c.lang === 'de' ? 'Pink: nach der Bestellung korrigiert. Gelb: Rechnung vor der Bestellung. Blau: eine Person, zwei Aufgaben. Schwarz (auf der dunklen Seite weiß): bezahlt vor dem Wareneingang.' : 'Pink: corrected after ordering. Yellow: invoiced before the order. Blue: one person did two jobs. Black (white on the dark page): paid before the goods arrived.'],
+      [c.lang === 'de' ? 'Graue Punkte sind ohne Problem durchgelaufen, von der Bestellung bis zur Zahlung. Tippen Sie einen Punkt an und sehen Sie, was mit ihm passiert ist.' : 'Grey dots went through without a problem, from the order to the payment. Tap a dot to see what happened to it.'],
+    ],
+    picture: linePicture(c),
+    next: asks(c.lang, 'biggest', 'order'),
+  }),
+  still: said(
+    { h: 'The dots rest when nobody touches the page for a while, to save your battery. Move the pointer and they walk on.', b: ['They also stand still when your device is set to less motion, or when it is too slow to draw them smoothly.'] },
+    { h: 'Die Punkte machen Pause, wenn eine Weile niemand die Seite berührt. Das schont den Akku. Bewegen Sie den Zeiger, und sie laufen weiter.', b: ['Sie stehen auch still, wenn Ihr Gerät auf weniger Bewegung eingestellt ist oder zu langsam ist, um sie flüssig zu zeichnen.'] },
+    ['biggest', 'how_made'],
+  ),
+  next: said({ h: 'What would you like to know next?' }, { h: 'Was möchten Sie als Nächstes wissen?' }, ['biggest', 'first', 'surprise', 'who_made']),
   model: said(
     { h: `${MODEL.name}, an open language model by ${MODEL.maker}, running at ${MODEL.host}. It never produces a number.`, b: ['It helps to understand questions the app cannot read on its own, and to phrase longer texts. Every number is counted by the app; a sentence whose number is not in the data is left out.', 'Questions the app knows well do not need it: the app understands them on your device.'] },
     { h: `${MODEL.name}, ein offenes Sprachmodell von ${MODEL.maker}, betrieben bei ${MODEL.host}. Zahlen erzeugt es nie.`, b: ['Es hilft, Fragen zu verstehen, die die App allein nicht deuten kann, und längere Texte zu formulieren. Jede Zahl zählt die App selbst; ein Satz, dessen Zahl nicht in den Daten steht, fällt weg.', 'Fragen, die die App gut kennt, brauchen es nicht: Die App versteht sie auf Ihrem Gerät.'] },

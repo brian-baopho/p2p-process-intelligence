@@ -1,6 +1,6 @@
 // Questions the app has been tested with, short and long, clean and misspelled, English and German.
 // A line starting with ">" follows up on the one before. Each of them was read once and its answer
-// checked; tests/golden/questions.txt holds how the app reads them, so a new rule cannot quietly
+// checked; tests/questions/golden.txt holds how the app reads them, so a new rule cannot quietly
 // break an old one. known.ts uses the same list to tell a familiar question from a new one.
 
 export const TESTED = `
@@ -676,4 +676,142 @@ what is the durchschnitt fuer order to payment bei third party
 wenn wir die ganzen aenderungen weg haetten was bringt das
 kommt naechstes jahr wieder so viel mist
 gib mir 3 sachen die ich zuerst machen soll
+How much could we save?
+What is purchase to pay?
+Show me the rework rate
+What is rework?
+Do we pay too late?
+Who approves the orders?
+Is there fraud?
+Summarize everything
+What is a purchase order item?
+How many orders were there?
+Was ist P2P?
+Was ist Purchase-to-Pay?
+Was studiert er?
+Was läuft hier schief?
+Gibt es Betrug?
+Welche Firma ist das?
+Zeig mir die schlechtesten Lieferanten
+Was könnten wir einsparen?
+Wie viel Geld könnten wir sparen?
+How good is his German?
+Does he know SAP?
+Does he know Excel?
+Does he know Power BI?
+What experience does he have?
+What skills does this show?
+What is the biggest problem and why?
+How do we fix this?
+Which vendors are unreliable?
+Which supplier is the fastest?
+Which supplier is the slowest?
+What does this cost us?
+How much work does this cause?
+What about maverick buying?
+Who is to blame?
+Can I upload a file?
+What about Sales?
+Show me the SQL
+What is the tech stack?
+Is this ChatGPT?
+How did you clean the data?
+How many events are there?
+Where is the code?
+How many variants are there?
+Does the AI hallucinate?
+How big is the dataset?
+What happened in January?
+What does out of line mean?
+What is the weather today?
+What else can we do?
+Which department is the worst?
+Which area has the most problems?
+Which month was the worst?
+Why does it take so long?
+How much is automated?
+How many items have a problem?
+Why is it bad if one person does two jobs?
+What are the three biggest risks?
+Write an email to the head of purchasing
+Hat er Erfahrung mit SAP?
+Kann er Excel?
+Wie kann ich ihn erreichen?
+Was ist das größte Problem und warum?
+Wie können wir die Nacharbeit senken?
+Wie lösen wir das?
+Welche Lieferanten sind unzuverlässig?
+Wie viel Arbeit macht das?
+Wer ist schuld?
+Kann ich eine Datei hochladen?
+Zeig mir Packaging
+Was ist mit Sales?
+Was ist ein Dreifachabgleich?
+Was ist Maverick Buying?
+Wie wird Nacharbeit berechnet?
+Zeig mir das SQL
+Wie wurden die Daten bereinigt?
+Wo ist der Code?
+Kann ich die Daten herunterladen?
+Was heißt aus der Reihe?
+Erzähl mir einen Witz
+Warum?
+Welche Abteilung ist am schlechtesten?
+Wie viel läuft automatisch?
+Was können wir automatisieren?
+Was wird am häufigsten korrigiert?
+Warum ist es schlimm, wenn die Rechnung vor der Bestellung kommt?
+Was sind die drei größten Risiken?
+Schreib eine E-Mail an die Einkaufsleitung
+How many items had a price change?
+> Is it getting better?
+> How is that calculated?
+How many items had a price change?
+> Which vendor?
+> And the second worst?
+How many items had a price change?
+> How often?
+> What can we do about it?
+What is the rework rate in Trading & End Products?
+> Is that a lot?
+> Is that normal?
+What is the rework rate in Trading & End Products?
+> Which vendors?
+> Since when?
+What is the rework rate in Trading & End Products?
+> Are you sure?
+> Where does this number come from?
+Which vendor is the worst?
+> Who is next?
+> What would help?
+How long does the delivery take?
+> Why?
+> Is it getting faster?
+Why does it take so long to book the invoice?
+Can you show me the SQL for the rework rate?
+Why does delivery take so long in Packaging?
+How can we reduce rework in Packaging?
+What helps against early invoices?
+Welcher Lieferant ist der schlechteste?
+> Und wer kommt danach?
+> Wird es besser?
+Welcher Lieferant ist der schlechteste?
+> Wie oft passiert das?
+> Was können wir dagegen tun?
+Wie hoch ist die Nacharbeitsquote bei Trading & End Products?
+> Ist das viel?
+> Ist das normal?
+Wie hoch ist die Nacharbeitsquote bei Trading & End Products?
+> Welche Lieferanten?
+> Seit wann?
+Wie hoch ist die Nacharbeitsquote bei Trading & End Products?
+> Stimmt das?
+> Woher kommt die Zahl?
+Wie lange dauert die Lieferung?
+> Warum?
+> Wird es schneller?
+Warum werden Rechnungen so spät gebucht?
+Kannst du mir das SQL zur Nacharbeitsquote zeigen?
+Warum dauert die Lieferung in Packaging so lange?
+Was hilft gegen Rechnungen vor der Bestellung?
 `

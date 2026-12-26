@@ -42,6 +42,26 @@ test('steps, arrow keys and the back button', async ({ page }) => {
   await expect(headline(page)).toContainText('one in five')
 })
 
+test('a short question leans on the answer before, also after going back', async ({ page }) => {
+  await open(page, '/')
+  await page.getByRole('link', { name: 'Where', exact: true }).click()
+  await expect(headline(page)).toContainText('Trading & End Products')
+  await ask(page, 'Why?')
+  await expect(headline(page)).toContainText('six vendors')
+  await ask(page, 'How many items had a price change?')
+  await expect(headline(page)).toContainText('11,208')
+  await ask(page, 'How often?')
+  await expect(headline(page)).toContainText('4.5%')
+  await ask(page, 'How many invoices are older than the order?')
+  await expect(headline(page)).toContainText('3,619')
+  await page.goBack()
+  await expect(headline(page)).toContainText('4.5%')
+  await page.goBack()
+  await expect(headline(page)).toContainText('11,208')
+  await ask(page, 'Which vendor?')
+  await expect(headline(page)).toContainText('1,282')
+})
+
 test('from a number to its definition, its query and one item', async ({ page }) => {
   await open(page, '/')
   const number = page.locator('.label[data-id=changed] .num')

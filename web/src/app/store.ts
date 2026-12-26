@@ -82,6 +82,19 @@ export interface State {
   failed: boolean
 }
 
+/** What a question can lean on: the answer that was on the page when it was asked. */
+interface Context {
+  before?: Before
+  /** The same in words, for the language model. */
+  earlier?: Earlier
+}
+/** A page in the browser history. A question such as "and there?" keeps its meaning on the way back. */
+interface Page {
+  show: Show
+  from: Context
+  thought: Thought | null
+}
+
 const PARTS: Part[] = ['paths', 'times', 'values', 'steps']
 /** Which data a scene needs before it can be told. */
 const NEEDS: Record<SceneId, Part[]> = { line: [], where: [], why: ['paths', 'times'], fix: [], author: [] }
@@ -105,15 +118,18 @@ export class Store {
   private company: Data | null = null
   /** The visitor's own file stays open, so that a column can still be changed. */
   file: { opened: Opened; answers: Answers; built: Built } | null = null
-  private before?: Before
-  /** The question before this one, for the language model. */
-  private earlier?: Earlier
+  /** What the question on the page could lean on, and what the next one can. */
+  private from: Context = {}
+  private here: Context = {}
   /** Ends what the language model is working on. */
   private thinking?: AbortController
-  /** What the language model made of earlier questions, for the way back. */
+  /** What the language model made of earlier questions, in case one is asked again. */
   private thoughts = new Map<string, { show: Asked; thought: Thought }>()
+  /** Pages of this visit. The name of the visit keeps them apart from those before a reload. */
+  private pages = new Map<string, Page>()
+  private readonly visitId = Math.random().toString(36).slice(2)
   private contexts?: { data: Data } & Partial<Record<Lang, Ctx>>
-  private cache = new Map<string, Told | null>()
+  private cache = new Map<string, { told: Told | null; here: Context }>()
   private waking?: Promise<Later>
   /** A question asked before the app could answer. */
   private early?: () => void
@@ -185,7 +201,8 @@ export class Store {
     }
     this.cache.clear()
     this.thoughts.clear()
-    this.before = this.earlier = undefined
+    this.pages.clear()
+    this.from = this.here = {}
     const next = data ?? this.company
     const have = new Set(PARTS.filter((p) => (p === 'values' ? next?.items.value : next?.items[p])))
     this.set({ data: next, have, sheet: null, playing: false })
@@ -229,40 +246,52 @@ export class Store {
     const { lang, have, later } = this.state
     // A scene keeps its picture while more data arrives; an answer may use what came in.
     const key = JSON.stringify(show.kind === 'scene' ? [show, lang] : [show, lang, have.has('steps'), have.has('values')])
+    const shown = show === this.state.show
     const old = this.cache.get(key)
-    if (old !== undefined) return old
+    if (old) {
+      if (shown) this.here = old.here
+      return old.told
+    }
     let out: Told | null
+    let here: Context = {}
     if (show.kind === 'scene') {
       const c = this.ctx()!
       const s = show.id === 'line' ? line(c) : later!.scene(show.id, c)
       out = s && { id: `${show.id}:${lang}`, c, question: s.question, parts: [s], layout: s.layout }
+      if (s?.reads && s.question) here = { before: { plan: { steps: s.reads.steps }, winner: s.reads.winner }, earlier: { question: s.question, reading: plain(s.headline).slice(0, 300) } }
     } else {
       const c = this.ctx(show.lang)!
       const t = later!.tell(c, show.question, show.plan)
-      this.before = { plan: show.plan, winner: t.winner }
-      this.earlier = { question: show.question, reading: t.reading ?? plain(t.parts[0].headline).slice(0, 300) }
+      here = { before: later!.leanOn(show.plan, t.winner, this.from.before), earlier: { question: show.question, reading: t.reading ?? plain(t.parts[0].headline).slice(0, 300) } }
       out = { id: key, c, question: show.question, reading: t.reading ?? (show.known ? undefined : later!.readingOf(show.plan, show.lang) || undefined), parts: t.parts, layout: 'split' }
     }
     if (this.cache.size > 60) this.cache.clear()
-    this.cache.set(key, out)
+    this.cache.set(key, { told: out, here })
+    if (shown) this.here = here
     return out
   }
 
   // ---- Moving around
 
-  private display(show: Show, how: 'push' | 'replace' | 'silent' = 'push', thought: Thought | null = null) {
+  private display(show: Show, how: 'push' | 'replace' | 'silent' = 'push', thought: Thought | null = null, from: Context = {}) {
     this.thinking?.abort()
+    this.from = from
+    // Until the answer has been worked out, its plan is all there is to lean on.
+    this.here = show.kind === 'asked' && show.plan.steps.length && this.state.later ? { before: this.state.later.leanOn(show.plan, undefined, from.before) } : {}
     this.set({ show, thought, pending: null, marked: -1, part: 0, sheet: null })
     void this.need(show.kind === 'scene' ? NEEDS[show.id] : (this.state.later?.needsOf(show.plan) ?? [])).catch(() => {})
     if (typeof history === 'undefined' || how === 'silent') return
     const url = `${location.pathname}${location.search}${linkTo(show)}`
-    if (how === 'push') history.pushState(null, '', url)
-    else history.replaceState(null, '', url)
+    const at = `${this.visitId}-${this.pages.size}`
+    this.pages.set(at, { show, from, thought: thought?.now === 'done' ? thought : null })
+    if (how === 'push') history.pushState({ at }, '', url)
+    else history.replaceState({ at }, '', url)
   }
+  /** The page of this visit that the browser stands on. */
+  private page = () => (typeof history === 'undefined' ? undefined : this.pages.get(history.state?.at))
 
   /** Shows a scene. While the story plays, it does not fill the browser history. */
   go(id: SceneId, how: 'push' | 'replace' = 'push') {
-    this.before = this.earlier = undefined
     this.display({ kind: 'scene', id }, how)
   }
 
@@ -284,18 +313,21 @@ export class Store {
       return void this.wake()
     }
     const lang = later.languageOf(later.normal(text)) ?? this.state.lang
-    const old = this.thoughts.get(`${lang}|${text}`)
-    if (old && !o.plan) return this.display(old.show, o.how, old.thought)
-    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : this.hear(text, c.items)
-    const known = !!o.plan || (u.sure && (!!o.offered || this.knows(text, u.plan, c.items)))
+    // What the page says now is what "and there?" points at. A link starts from scratch.
+    this.told()
+    const from = o.how === 'silent' ? {} : this.here
+    const old = this.thoughts.get(asked(lang, text, from))
+    if (old && !o.plan) return this.display(old.show, o.how, old.thought, from)
+    const u = o.plan ? { plan: o.plan, sure: true, lost: [], heard: [] } : this.hear(text, c.items, from)
+    const known = !!o.plan || (u.sure && (!!o.offered || this.knows(text, u.plan, c.items, from)))
     const show: Asked = { kind: 'asked', question: text, plan: u.plan, sure: u.sure, known, lost: u.lost, lang }
-    if (known || !typed || !this.canThink()) return this.display(show, o.how)
+    if (known || !typed || !this.canThink()) return this.display(show, o.how, null, from)
     if (this.state.ai === 'ask') return this.set({ pending: { question: text, writes: u.plan.steps.some((s) => s.kind === 'write') } })
-    this.think(show, u.heard, o.how === 'replace' ? 'replace' : undefined)
+    this.think(show, u.heard, from, o.how === 'replace' ? 'replace' : undefined)
   }
 
-  private hear = (question: string, items: Items) => this.state.later!.understand(question, items, this.before, items === this.company?.items)
-  private knows = (question: string, plan: Plan, items: Items) => this.state.later!.isKnown(question, plan, items, !!this.before, items === this.company?.items)
+  private hear = (question: string, items: Items, { before } = this.here) => this.state.later!.understand(question, items, before, items === this.company?.items)
+  private knows = (question: string, plan: Plan, items: Items, { before } = this.here) => this.state.later!.isKnown(question, plan, items, !!before, items === this.company?.items)
 
   /** What Enter would do with a question that is still being typed. */
   peek(question: string): { alone: boolean; answer?: Answer } | null {
@@ -343,7 +375,7 @@ export class Store {
   askModel() {
     const { show, later } = this.state
     const c = this.ctx()
-    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, c.items).heard, 'replace')
+    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, c.items, this.from).heard, this.from, 'replace')
   }
   /** Puts the answer on the page into simple words. */
   explain() {
@@ -355,17 +387,16 @@ export class Store {
   }
 
   /** Lets the model read the question. The app checks what comes back and does the counting. */
-  private think(show: Asked, heard: Measure[] | undefined, how?: 'replace') {
+  private think(show: Asked, heard: Measure[] | undefined, from: Context, how?: 'replace') {
     // An order for a text is clear enough: the facts for it are at hand, only the wording is missing.
     if (show.plan.steps.some((s) => s.kind === 'write')) {
-      this.display(show, how, { now: 'writing', reply: 'text' })
+      this.display(show, how, { now: 'writing', reply: 'text' }, from)
       return void this.write(show, { now: 'writing', reply: 'text' })
     }
-    const { earlier: before } = this
-    const what: ToRead = { question: show.question, lang: show.lang, before, heard: [], own: this.ownAnswer(show) }
+    const what: ToRead = { question: show.question, lang: show.lang, before: from.earlier, heard: [], own: this.ownAnswer(show) }
     // Without an answer to check, the words the app recognised are the next best help.
     if (!what.own) what.heard = this.state.later!.heardAs(heard)
-    this.display(show, how, { now: 'reading', reply: 'numbers' })
+    this.display(show, how, { now: 'reading', reply: 'numbers' }, from)
     void this.readQuestion(show, what)
   }
 
@@ -378,7 +409,11 @@ export class Store {
 
   private done(show: Asked, thought: Thought) {
     // A model that was busy may have time later, so that is not worth remembering.
-    if (thought.trouble !== 'away' && thought.trouble !== 'limit') this.thoughts.set(`${show.lang}|${show.question}`, { show, thought })
+    if (thought.trouble !== 'away' && thought.trouble !== 'limit') {
+      this.thoughts.set(asked(show.lang, show.question, this.from), { show, thought })
+      const page = this.page()
+      if (page?.show.kind === 'asked' && page.show.question === show.question) Object.assign(page, { show, thought })
+    }
     this.set({ show, thought })
   }
 
@@ -439,7 +474,9 @@ export class Store {
   /** The address bar changed: back, forward or an old link. */
   visit() {
     this.set({ playing: false })
-    this.follow(read(location.hash, this.state.lang))
+    const page = this.page()
+    if (page) this.display(page.show, 'silent', page.thought, page.from)
+    else this.follow(read(location.hash, this.state.lang))
   }
 
   open(sheet: Sheet) {
@@ -456,7 +493,9 @@ export class Store {
     keep('p2p-lang', lang)
     const url = new URL(location.href)
     url.searchParams.delete('lang')
-    history.replaceState(null, '', url)
+    history.replaceState(history.state, '', url)
+    const page = this.page()
+    if (page) Object.assign(page, { show: this.state.show, thought: null })
   }
 
   setTheme(theme: Theme) {
@@ -464,6 +503,9 @@ export class Store {
     keep('p2p-theme', theme)
   }
 }
+
+/** The same words after another answer are another question. */
+const asked = (lang: Lang, text: string, { before }: Context) => `${lang}|${text}|${before ? JSON.stringify([before.plan.steps, before.winner]) : ''}`
 
 /** Whether there is a language model, and what the visitor said about it last time. */
 export function modelState(): State['ai'] {

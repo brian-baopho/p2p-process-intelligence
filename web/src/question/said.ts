@@ -36,6 +36,8 @@ const YESNO = /^ (?:and |und |but |aber |oder |or )?(?:can|could|does|do|did|is|
 const NOUNS = /^(?:goods|waren?|invoices?|bills?|rechnung(?:en)?|payments?|zahlung(?:en)?|deliver(?:y|ies|s|ed|ing)?|lieferung(?:en)?|lieferzeit|liefern?|liefert|geliefert|receipts?|wareneingang|arriv(?:e|es|ed|al|ing)|wait(?:s|ed|ing)?|warten|wartet|gewartet|pay|pays|paid|bezahlt|zahlen|until|bis)$/
 /** "Does the author know SQL?", "kann Bao DAX?" */
 const ABOUT_SKILL = / (?:he|she|they|you|bao|er|sie|du|author|autor|entwickler|person)(?: \S+){0,4} (?:sql|dax)| (?:sql|dax)(?: \S+){0,2} (?:skills?|experience|kenntnisse|erfahrung) | (?:skills?|experience|kenntnisse|erfahrung)(?: \S+){0,3} (?:sql|dax) | (?:wrote|written|built|gebaut|geschrieben|uses?|using|nutzt|tool|tools|technolog\w*)(?: \S+){0,4} (?:sql|dax) /
+/** "Can you show me the SQL?" is about the query, not about what someone can do. */
+const SHOW = / (?:show|see|give|get|print|display|look at|zeig\w*|sehen|anzeigen|geben|gib|gibts|anschauen|ansehen)(?: (?:me|us|mir|uns|bitte|please|mal))*(?: \S+){0,2} (?:sql|quer(?:y|ies)|dax|abfragen?)(?! (?:skills?|kenntnisse)) | (?:sql|abfragen?|dax)(?: \S+){0,4} (?:zeigen|sehen|anzeigen|geben|anschauen|ansehen) /
 const EACH = / (?:per|by|each|every|pro|je|jede[mnrs]?) (?:\w+ )?(?:month|monat|vendor|supplier|lieferant|area|warengruppe|weekday|wochentag) /
 const NOT = rx('(?:not|never|no|nicht|nie|kein|keine|keinen|keiner|keinerlei|without|ohne)')
 
@@ -81,7 +83,7 @@ export function read(clause: string, names: Name[]): Said {
   // "A message to my colleagues" asks for a text, not for single people.
   if (out.write || out.topics.includes('headcount')) out.beyond = out.beyond.filter((x) => x !== 'people')
   // "Does the author know SQL?" is no question about a query.
-  const early = FLAGS.filter(([name]) => FIRST.has(name) && !(name === 'sql' && ABOUT_SKILL.test(clause)))
+  const early = FLAGS.filter(([name]) => FIRST.has(name) && !(name === 'sql' && ABOUT_SKILL.test(clause) && !SHOW.test(clause)))
   for (const [name, re] of early) take(re, (at) => void (out.flags.has(name) || out.flags.set(name, at)))
   const group = ([g, re]: (typeof GROUPS)[number]) => void take(re, (at) => void out.groups.push({ g, at }))
   // "Which pair of problems" is neither a pair of duties nor a list of the four problems.

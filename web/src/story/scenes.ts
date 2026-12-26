@@ -61,6 +61,7 @@ function where(c: Ctx): Scene | null {
   return {
     id: 'where',
     layout: 'wide',
+    reads: { steps: [{ kind: 'rank', by, measure: 'problem', stat: 'share', where: [] }], winner: { by, name: worst.name } },
     question: de ? 'Wo läuft es schief?' : 'Where does it go wrong?',
     headline: [de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`],
     body,
@@ -85,6 +86,7 @@ function why(c: Ctx): Scene | null {
   const de = lang === 'de'
   const w = waiting(c)
   const question = de ? 'Warum müssen so viele Bestellungen korrigiert werden?' : 'Why do so many orders have to be corrected?'
+  const reads: Scene['reads'] = { steps: [{ kind: 'why', measure: 'changed', where: [] }] }
   if (!w) {
     // Without the pattern, or without goods receipts: say what is changed most often.
     if (!share(items, 'changed').hit || !items.paths) return null
@@ -93,6 +95,7 @@ function why(c: Ctx): Scene | null {
     return {
       id: 'why',
       layout: 'split',
+      reads,
       question,
       headline: de ? r`${shown(c, 'changed', 'share')} der Positionen mussten nachgearbeitet werden.` : r`${shown(c, 'changed', 'share')} of the items had to be reworked.`,
       body: [de ? r`Am häufigsten: ${f.list(kinds.map((k) => `${k.name} (${f.int(k.n)})`))}.` : r`Most often: ${f.list(kinds.map((k) => `${k.name} (${f.int(k.n)})`))}.`],
@@ -120,7 +123,7 @@ function why(c: Ctx): Scene | null {
       )
     }
   }
-  return { ...w, id: 'why', layout: 'wide', question, body, next: [...w.next, ...(at.length ? [askWhy('changed', at, lang)] : [])] }
+  return { ...w, id: 'why', layout: 'wide', reads, question, body, next: [...w.next, ...(at.length ? [askWhy('changed', at, lang)] : [])] }
 }
 
 function fix(c: Ctx): Scene | null {
@@ -135,6 +138,7 @@ function fix(c: Ctx): Scene | null {
     ...a,
     id: 'fix',
     layout: 'split',
+    reads: { steps: [{ kind: 'first' }] },
     question: de ? 'Was sollten wir zuerst angehen?' : 'What should we fix first?',
     headline: de
       ? r`${who[0].toUpperCase() + who.slice(1)} bringen ${f.int(o.back)} Positionen zurück in die Reihe.`

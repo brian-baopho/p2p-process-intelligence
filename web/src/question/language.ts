@@ -13,7 +13,7 @@ const GERMAN = new Set(
   monat monate monaten jahr jahre woche wochentag tag tage tagen zeit geld leute mitarbeiter firma unternehmen einkauf einkaeufer verkauf vertrieb verpackung logistik ware waren sache sachen beispiel uebersicht bericht zusammenfassung folie mail
   groesste groessten hoechsten schlimmste schlimmsten beste besten wenigsten haeufig haeufigsten zuerst erstes wichtigste wichtigsten ja nein genau eigentlich ueberhaupt wirklich wozu wofuer womit wodurch worauf
   in an gehts wars ists hats moechte moechten darf duerfen soll sollen wuerdest koenntest kannst bist hast
-  bedeutet heisst kostet spricht sprechen konsignation zahlsperre lohnbearbeitung rahmenbestellung datei daten frage fragen groesste hoechste sucht`.split(/\s+/),
+  er kennt kennen hilfe helft telefonnummer lebenslauf wohnt studiert guten moin servus bedeutet heisst kostet spricht sprechen konsignation zahlsperre lohnbearbeitung rahmenbestellung datei daten frage fragen groesste hoechste sucht`.split(/\s+/),
 )
 const ENGLISH = new Set(
   `the an of and or but if because that whether is are were will would has have had can could should must do does did
@@ -34,7 +34,7 @@ export function languageOf(text: string): Lang | undefined {
   let en = 0
   // "Was" opens a question in both languages: "Was ist ...?" and "Was it ...?"
   const was = /^ (?:und |and )?was (\S+)/.exec(text)
-  if (was) /^(?:the|there|it|this|that|he|she|any\w*|an?|our|all|everything|every)$/.test(was[1]) ? en++ : de++
+  if (was) /^(?:the|there|it|this|that|he|she|any\w*|an?|our|all|everything|every)$/.test(was[1]) ? en++ : (de += /^(?:ist|sind|war|waren|heisst|bedeutet|kann|macht)$/.test(was[1]) ? 2 : 1)
   for (const w of text.split(' ')) {
     // Words both languages share ("in", "was", "die") must not decide on their own.
     if (GERMAN.has(w)) de += ENGLISH.has(w) ? 0.5 : 1

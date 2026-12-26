@@ -1,0 +1,184 @@
+What is this?
+What is this about?
+What am I looking at?
+What can I ask?
+What can you do?
+What should we do?
+hi there
+test
+Why should I hire Bao?
+Can I hire this person?
+When can he start?
+Where do we lose time?
+What are the risks?
+Give me an overview
+What are the pink dots?
+What do the colours mean?
+Was ist das hier?
+Worum geht es hier?
+Was kann ich fragen?
+Was sollen wir tun?
+Hallo
+Guten Tag
+Kann ich ihn einstellen?
+Warum sollte ich Bao einstellen?
+Wann kann er anfangen?
+Welche Risiken gibt es?
+Gib mir einen Überblick
+Fass alles zusammen
+Was bedeuten die Farben?
+Was sind die rosa Punkte?
+Who is behind this?
+Did he do this alone?
+Is this his own work?
+What tools did you use?
+What technology is behind this?
+How long did it take to build?
+What is he looking for?
+Can I see the CV?
+Do you have a CV?
+Where is he based?
+Where does he live?
+Does he speak German?
+Can he use SAP?
+Can he program?
+Has he worked before?
+Is he available full-time?
+Does he need a visa?
+What is the phone number?
+What was the hardest part?
+What did you learn?
+What is this project about?
+Why is this interesting?
+What is the main finding?
+What is the most important insight?
+What did you find out?
+Which supplier should I talk to first?
+Who is responsible for this?
+What is a good rework rate?
+Is 17% a lot?
+Is that bad?
+Does this work with SAP?
+How long would it take to set up?
+Where does this number come from?
+Where does the number 43,185 come from?
+Which AI model do you use?
+Are you a real AI?
+How did you test it?
+Is it open source?
+What is happening here?
+Why are some dots out of line?
+Why do the dots move?
+What does one dot mean?
+What are the blue dots?
+What are the yellow ones?
+What are the grey dots?
+Why does nothing move?
+What do I do now?
+Where should I start?
+Can you help me?
+help
+What is new?
+Tell me something interesting
+Surprise me
+Thanks
+thank you
+ok
+yes
+no
+How?
+And?
+More
+What else?
+Is the process good?
+Is this normal?
+Are we doing well?
+How are we doing?
+What is going well?
+What works well?
+Is it getting better?
+Is it getting worse?
+How can we get faster?
+What takes the longest?
+Where are the bottlenecks?
+Which step takes the longest?
+How many items are fine?
+How many orders have to be corrected?
+Why are orders corrected?
+Why is it bad if the invoice comes first?
+What is the risk?
+How risky is that?
+Explain this to me
+Explain it simply
+Explain that like I am five
+I do not understand
+What does that mean?
+Wer hat das gemacht?
+Hat er das allein gemacht?
+Welche Tools wurden verwendet?
+Was sucht er?
+Kann ich den Lebenslauf sehen?
+Wo wohnt er?
+Spricht er Deutsch?
+Kennt er SAP?
+Kann er programmieren?
+Hat er Berufserfahrung?
+Braucht er ein Visum?
+Telefonnummer?
+Was war am schwierigsten?
+Was hast du dabei gelernt?
+Worum geht es in diesem Projekt?
+Warum ist das interessant?
+Was ist die wichtigste Erkenntnis?
+Was ist das Ergebnis?
+Mit welchem Lieferanten sollte ich zuerst sprechen?
+Wer ist dafür verantwortlich?
+Ist das viel?
+Ist das normal?
+Ist das schlimm?
+Funktioniert das mit SAP?
+Woher kommt diese Zahl?
+Woher kommt die Zahl 43.185?
+Welches KI-Modell ist das?
+Wie wurde das getestet?
+Was ist der häufigste Weg?
+Was passiert hier?
+Warum tanzen manche Punkte aus der Reihe?
+Warum bewegen sich die Punkte?
+Was bedeutet ein Punkt?
+Was sind die blauen Punkte?
+Was sind die gelben?
+Was mache ich jetzt?
+Wo soll ich anfangen?
+Hilfe
+Erzähl mir etwas Interessantes
+Überrasch mich
+Danke
+Was noch?
+Was können wir noch tun?
+Ist der Prozess gut?
+Was läuft gut?
+Wird es besser?
+Wie werden wir schneller?
+Was dauert am längsten?
+Warum werden Bestellungen korrigiert?
+Erklär mir das
+Erklär es einfach
+Das verstehe ich nicht
+Was heißt das?
+How many items had a price change?
+> How?
+> Who is responsible for this?
+> Is it getting better?
+> Is that a lot?
+> Explain that
+Which vendor is the worst?
+> Wer ist dafür verantwortlich?
+> Wird es besser?
+> Was heißt das?
+> Und?
+Who is responsible for this?
+Wer ist dafür verantwortlich?
+Wie werden wir besser?
+How do we get better?
+Warum steht alles still?
