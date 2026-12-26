@@ -3,7 +3,7 @@ import { context, legendOf, fieldPicture } from '../src/answer/kit.ts'
 import { daysPicture } from '../src/answer/times.ts'
 import { INK } from '../src/crowd/formation.ts'
 import { ANY_CHECK, BIT } from '../src/data/items.ts'
-import { oneInk } from '../src/stage/pictures.ts'
+import { oneInk, wordScene } from '../src/stage/pictures.ts'
 import { halve, num, plain, r } from '../src/text/rich.ts'
 import { company } from './data.ts'
 
@@ -31,6 +31,13 @@ test('pictures with one colour need no legend, pictures of all problems have one
   expect(fieldPicture(en, 'changed', []).legend).toBeUndefined()
   expect(fieldPicture(en, 'problem', []).legend).toHaveLength(4)
   expect(daysPicture(en, 'order_goods', [], [], 50).legend).toHaveLength(4)
+})
+
+test('the crowd writes words that can be seen', () => {
+  const { formation } = wordScene(items, { x: 0, y: 0, w: 1000, h: 300, ground: 320, width: 1000, phone: false }, { w: 1000, h: 300, inside: (x) => x % 100 < 50 })
+  let seen = 0
+  for (let i = 0; i < items.n; i++) seen += +(formation.look[4 * i + 3] === 255 && formation.place[4 * i + 1] < 300)
+  expect(seen).toBeGreaterThan(30_000)
 })
 
 test('a long text is cut after its first sentence', () => {

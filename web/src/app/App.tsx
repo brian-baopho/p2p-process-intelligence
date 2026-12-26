@@ -117,7 +117,12 @@ export function App() {
   const switched = live !== null && live.id === id && live.part === part
   /** An answer without a picture of its own leaves the crowd on its way. */
   const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
-  const picture = reads ? calm : switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
+  /** While the model reads, the picture from before stays, a little faded. */
+  const before = useRef<PictureSpec | null>(null)
+  const picture = reads ? (before.current ?? calm) : switched ? live.spec : (told?.parts[part]?.picture ?? told?.parts.find((p) => p.picture)?.picture ?? usual)
+  useEffect(() => {
+    before.current = picture
+  }, [picture])
   const still = !moving
   const ghost = !file && <Ghost gone={here} />
   const layout = told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
@@ -125,7 +130,7 @@ export function App() {
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
-    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'}>
+    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'} data-reads={reads || undefined}>
       <a className="skip" href="#ask" onClick={(e) => (e.preventDefault(), document.getElementById('ask')?.focus())}>
         {ui('skip', lang)}
       </a>

@@ -1811,6 +1811,12 @@ Welche Lieferanten schicken die Rechnung vor dem Wareneingang?
     {"kind":"missing","topic":"ahead","where":[]}
 What would this app do for our company?
     {"kind":"about","topic":"benefit"}
+Which spend area takes the longest between invoice and goods?
+    {"kind":"rank","by":"area","measure":"goods_booked","stat":"median","where":[]}
+Wie lange dauert es zwischen Rechnung und Wareneingang?
+    {"kind":"time","where":[],"span":"goods_booked"}
+Which area has the longest gap between invoice and payment?
+    {"kind":"rank","by":"area","measure":"booked_paid","stat":"median","where":[]}
 What is in it for us?
     {"kind":"about","topic":"benefit"}
 What could he do for our company?

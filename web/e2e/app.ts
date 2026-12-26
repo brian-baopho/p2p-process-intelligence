@@ -25,6 +25,21 @@ export async function open(page: Page, address: string) {
   await expect(page.locator('.label, .author, .text h1, .text h2').first()).toBeVisible()
 }
 
+/** The share of the picture that is covered with colourful dots, as they reach the screen. */
+export async function dots(page: Page) {
+  const shot = await page.locator('.stage').screenshot({ animations: 'allow' })
+  return page.evaluate(async (data) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]))
+    const canvas = new OffscreenCanvas(image.width, image.height)
+    const g = canvas.getContext('2d')!
+    g.drawImage(image, 0, 0)
+    const d = g.getImageData(0, 0, image.width, image.height).data
+    let n = 0
+    for (let i = 0; i < d.length; i += 4) n += +(Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 90)
+    return n / (d.length / 4)
+  }, shot.toString('base64'))
+}
+
 export const field = (page: Page) => page.locator('#ask')
 export async function ask(page: Page, question: string) {
   await field(page).fill(question)

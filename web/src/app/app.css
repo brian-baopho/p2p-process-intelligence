@@ -306,6 +306,13 @@ main {
   margin: clamp(12px, 2.6vh, 32px) var(--pad) 16px;
   pointer-events: none;
 }
+/* The language model is reading: the picture belongs to what was said before. */
+.stage {
+  transition: opacity 0.5s;
+}
+.app[data-reads] .stage {
+  opacity: 0.35;
+}
 /* The line before the crowd has arrived: where lineIn() in stage/pictures.ts puts it. */
 .ghost {
   --unit: min((100% - 100px) / 6.65, (100vw - 2 * var(--pad)) / 7.5);

@@ -21,7 +21,7 @@ const dist = join(web, 'dist')
 const HEAD = {
   en: {
     title: `P2P Process Intelligence, by ${AUTHOR.name}`,
-    image: 'A quarter of a million dots walk a straight line from order to payment. One in five steps out of it, in colour.',
+    image: 'A quarter of a million dots run in a straight line from order to payment. One in five gets out of line, in colour.',
   },
   de: {
     title: `P2P Process Intelligence, von ${AUTHOR.name}`,

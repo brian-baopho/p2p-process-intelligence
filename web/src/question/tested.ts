@@ -879,6 +879,9 @@ Which vendors invoice before the goods receipt?
 How many invoices came before the goods?
 Welche Lieferanten schicken die Rechnung vor dem Wareneingang?
 What would this app do for our company?
+Which spend area takes the longest between invoice and goods?
+Wie lange dauert es zwischen Rechnung und Wareneingang?
+Which area has the longest gap between invoice and payment?
 What is in it for us?
 What could he do for our company?
 Was bringt das unserer Firma?

@@ -1,7 +1,7 @@
 // Small tools shared by all answers: numbers that carry their query, comparisons in words, and
 // the standard pictures.
 
-import { ANY_CHECK, BIT, CHECKS, type Check, type CompanyFacts, type Items, type Sketch } from '../data/items.ts'
+import { ANY_CHECK, BIT, CHECKS, NEVER, type Check, type CompanyFacts, type Items, type Sketch } from '../data/items.ts'
 import { INK } from '../crowd/formation.ts'
 import { property, rate, share, type Groups, type ShareId } from '../engine/measure.ts'
 import { isShare, run, type Measure, type Query, type Stat } from '../engine/query.ts'
@@ -128,6 +128,12 @@ export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only
   const de = c.lang === 'de'
   const labels: Record<string, Label> = {}
   for (const [id, words] of Object.entries(STEP_LABEL)) labels[id] = { text: [say(words, c.lang)] }
+  // A file may leave out a step, for example the payments; the line then says so.
+  if (items.source === 'file' && items.times) {
+    const { goods, bill, booked, paid } = items.times
+    for (const [id, times] of [['goods', [goods]], ['invoice', [bill, booked]], ['payment', [paid]]] as const)
+      if (!times.some((t) => t.some((x) => x !== NEVER))) labels[id].small = [de ? 'nicht in der Datei' : 'not in the file']
+  }
   if (o.out !== false) {
     const bits = o.bits ?? items.bits
     const count = (mask: number) => {

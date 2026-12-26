@@ -1,7 +1,7 @@
 // Every screen in both languages, light and dark, on a computer and on a phone: it opens, nothing
 // sticks out, and it can be used without seeing, with a keyboard and with weak eyes.
 
-import { expect, fits, headline, noBarriers, open, test } from './app.ts'
+import { dots, expect, fits, headline, noBarriers, open, test } from './app.ts'
 
 const SCREENS = {
   opening: { en: ['', /one in five/], de: ['', /jeder fünfte/] },
@@ -31,6 +31,7 @@ for (const lang of ['en', 'de'] as const)
           expect(await page.locator('main').innerText()).not.toMatch(/vendorID_|\d{10}_\d/)
           await fits(page)
           await noBarriers(page)
+          if (!what || what.startsWith('#')) await expect.poll(() => dots(page)).toBeGreaterThan(0.01)
         })
       }
 

@@ -394,6 +394,7 @@ export function wordScene(items: Items, room: Room, word: { w: number; h: number
       f.look[p] = 0
       f.look[p + 1] = oneInk(items.bits[i], i)
       f.look[p + 2] = clamp(pitch * 0.92 * 8, 8, 40)
+      f.look[p + 3] = 255
     }
   }
   return { formation: f, anchors: [{ id: 'under', x: left, y: top + word.h * scale + 10, align: 'left', valign: 'top', max: room.w }] }
