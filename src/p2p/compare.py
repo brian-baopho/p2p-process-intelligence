@@ -1,10 +1,16 @@
-"""Compare two metrics.json files, ignoring the timestamp. Exit 1 if any number differs."""
+"""Compare two metrics.json files, ignoring the timestamp, or two folders with the packed items
+of the web app. Exit 1 if any number differs."""
 
 from __future__ import annotations
 
 import json
 import math
 import sys
+from pathlib import Path
+
+import numpy as np
+
+from p2p import itempack
 
 
 def flatten(x, prefix=""):
@@ -32,9 +38,25 @@ def diff(a: dict, b: dict, rel_tol: float = 1e-9) -> list[str]:
     return problems
 
 
+def diff_packs(a: Path, b: Path) -> list[str]:
+    problems = []
+    for name in itempack.FILES:
+        (head_a, cols_a), (head_b, cols_b) = (
+            itempack.loads((folder / f"{name}.bin").read_bytes()) for folder in (a, b)
+        )
+        problems += [f"{name}: {p}" for p in diff(head_a, head_b)]
+        for key in sorted(set(cols_a) | set(cols_b)):
+            if not np.array_equal(cols_a.get(key), cols_b.get(key)):
+                problems.append(f"{name}: column {key} differs")
+    return problems
+
+
 def main(argv: list[str]) -> int:
-    with open(argv[0]) as fa, open(argv[1]) as fb:
-        problems = diff(json.load(fa), json.load(fb))
+    a, b = map(Path, argv)
+    if a.is_dir():
+        problems = diff_packs(a, b)
+    else:
+        problems = diff(json.loads(a.read_text()), json.loads(b.read_text()))
     for p in problems:
         print(p)
     print("identical" if not problems else f"{len(problems)} differences")

@@ -1,4 +1,4 @@
-"""The web app's data and its reference answers must match what the Python side computes now."""
+"""The reference answers of the web app's tests must match what the Python side computes now."""
 
 from __future__ import annotations
 
@@ -11,8 +11,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_golden  # noqa: E402
-
-from p2p import webdata  # noqa: E402
 
 
 def same(a, b, path: str = "$") -> None:
@@ -33,16 +31,6 @@ def same(a, b, path: str = "$") -> None:
 
 def plain(data: dict) -> dict:
     return json.loads(json.dumps(data))
-
-
-def test_web_data_is_up_to_date():
-    committed = json.loads(webdata.WEB_DATA.read_text(encoding="utf-8"))
-    same(committed, plain(webdata.build(webdata.ROOT / "reports")))
-
-
-def test_web_data_holds_no_events_items_or_users_beyond_the_metrics():
-    text = webdata.WEB_DATA.read_text(encoding="utf-8")
-    assert '"case_id"' not in text and '"po_id"' not in text
 
 
 @pytest.mark.parametrize("name", ["real", "fixture"])

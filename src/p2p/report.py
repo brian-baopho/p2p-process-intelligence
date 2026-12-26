@@ -210,11 +210,12 @@ per rule:
 **Decision:** review the roles of the few users who hold most conflicts, then build the rules
 into role design.
 
-## 4. Rework adds {n0(d["rework_extra_median_days"])} days
+## 4. Reworked items take {n0(d["rework_extra_median_days"])} days longer
 
 {pct(o["rework_rate"])} of items are changed, cancelled or reversed after creation. Their median
 time from order to payment is {n0(o["median_days_po_to_payment_rework"])} days against
-{n0(o["median_days_po_to_payment_no_rework"])} days for the rest.
+{n0(o["median_days_po_to_payment_no_rework"])} days for the rest. Part of the gap is the mix of
+spend areas, so compare within an area before blaming the rework.
 
 {c4}
 

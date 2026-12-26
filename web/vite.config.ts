@@ -1,24 +1,29 @@
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { createAsk } from './server/ask.ts'
+
+/** `npm run dev` answers questions like the real server, if it has a key. */
+function model(): Plugin {
+  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env
+  return {
+    name: 'p2p-model',
+    apply: 'serve',
+    configureServer(server) {
+      if (account && token) server.middlewares.use('/api/ask', createAsk({ account, token }))
+    },
+    transformIndexHtml: () => (account && token ? [{ tag: 'meta', attrs: { name: 'p2p-ai', content: 'on' }, injectTo: 'head' }] : []),
+  }
+}
 
 export default defineConfig({
   // Relative paths, so the build runs from any folder: Cloud Run, GitHub Pages, a USB stick.
   base: './',
-  plugins: [react()],
+  plugins: [react(), model()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 600,
-    // The numbers change with the pipeline and the libraries almost never, so each gets its own file.
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'data', test: /src[\\/]data[\\/]/ },
-            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-          ],
-        },
-      },
-    },
+    // The second part, everything that can wait until the first picture stands, is the largest.
+    chunkSizeWarningLimit: 700,
   },
   worker: { format: 'es' },
   test: { include: ['tests/**/*.test.ts'] },

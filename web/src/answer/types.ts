@@ -1,0 +1,132 @@
+// One shape for everything the app says. The story, the answers to questions and the analysis of
+// a visitor's own file all use it, so a number looks and behaves the same everywhere.
+
+import type { Check, CompanyFacts, Items, Sketch } from '../data/items.ts'
+import type { Fix } from '../engine/whatif.ts'
+import type { GroupId, SpanId } from '../engine/measure.ts'
+import type { Measure, Percentile, Stat } from '../engine/query.ts'
+import type { Filter } from '../engine/select.ts'
+import type { Picture, Room } from '../stage/pictures.ts'
+import type { Format, Lang } from '../text/format.ts'
+import type { Rich } from '../text/rich.ts'
+
+export interface Ctx {
+  items: Items
+  sketch: Sketch
+  /** Totals that cannot be counted from the items in the browser; only for the public data. */
+  facts?: CompanyFacts
+  lang: Lang
+  f: Format
+}
+
+export interface Label {
+  /** The one the picture is about. */
+  big?: boolean
+  /** The name of a station on the line, and whether a visitor's file leaves it out. */
+  stop?: boolean
+  gone?: boolean
+  /** What fits where there is little room, such as under nine bars on a phone. */
+  tiny?: Rich
+  text: Rich
+  /** The number before a change of rules, struck out in front of the new one. */
+  was?: string
+  /** A second, quieter line. */
+  small?: Rich
+  /** Number of the ink the label belongs to (see crowd/formation.ts). */
+  ink?: number
+  /** The question a tap on the label asks. */
+  ask?: string
+}
+
+export interface PictureSpec {
+  /** Places the crowd for a given room; called again whenever the window changes. */
+  build(room: Room): Picture
+  /** Texts for the anchors of the picture, by anchor id. */
+  labels: Record<string, Label>
+  /** What the colours mean, where no label says it. The most frequent comes first. */
+  legend?: { ink: number; text: string; tiny?: string }[]
+  /** What the picture shows, for people who cannot see it. */
+  alt: string
+}
+
+export interface Table {
+  head: string[]
+  rows: Rich[][]
+}
+
+export interface Answer {
+  /** The answer itself, one or two sentences. */
+  headline: Rich
+  /** The evidence, in short paragraphs. */
+  body: Rich[]
+  /** What the data cannot prove. Always shown as a guess, never mixed with the evidence. */
+  guess?: Rich
+  /** What a reader has to know to read the numbers right. */
+  note?: Rich
+  /** The same once more in full sentences, for the language model, where headline and body are written for the eye. */
+  facts?: Rich[]
+  /** A text to copy: summary, email, agenda. */
+  letter?: Rich[]
+  picture?: PictureSpec
+  table?: Table
+  /** The query itself, when somebody asks for it. */
+  code?: string
+  /** Questions that lead on. */
+  next: string[]
+  /** Fixes shown as switches. */
+  fixes?: Fix[]
+  /** The headline follows the switches from the start, not only once a visitor moves one. */
+  live?: true
+  /** Shows how to reach the author, or how to open a file. */
+  extra?: 'author' | 'file'
+}
+
+export type RankBy = GroupId | 'check' | 'rule' | 'step'
+/** What a yes-or-no question claims. */
+export type Claim = 'more' | 'less'
+
+/** A question, taken apart. One question can need several steps. */
+export type Step =
+  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "And the second?": the ones behind the first are the answer. */ after?: true; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
+  | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
+  | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
+  | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
+  /** Order value: who holds most of it (`by`), how few vendors make up a `part` of it (an ABC analysis), or how much `where` holds. */
+  | { kind: 'spend'; by?: GroupId; part?: number; top?: number; least?: boolean; /** "Do we depend on a few?" */ depend?: boolean; /** "Is that an A vendor?" */ as?: string; where: Filter }
+  /** `claim`: "it went up in December, right?" is checked for that `month`. */
+  | { kind: 'trend'; measure: Measure; where: Filter; focus?: 'summer' | 'end'; claim?: Claim; month?: string }
+  /** `stat`: asked for something else than the usual median. */
+  | { kind: 'time'; where: Filter; span?: SpanId; stat?: 'mean' | 'sd' | Percentile }
+  /** `byNumber`: the place was found by counting cases, so its size may be all there is to it. */
+  | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean; byNumber?: boolean }
+  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean; /** The visitor asked for a framework agreement, not for the result. */ means?: 'contract' }
+  /** What to do first; with a `check`, what helps most against that one problem. */
+  | { kind: 'first'; check?: Check; where?: Filter }
+  | { kind: 'profile'; where: Filter }
+  | { kind: 'orders'; where: Filter }
+  | { kind: 'paths'; where: Filter }
+  | { kind: 'item'; name: string }
+  /** "Show me an example": the app looks for one item that is typical, or for the slowest. */
+  | { kind: 'example'; where: Filter; pick?: 'longest' | 'shortest' }
+  /** `sameDay`: what counts when both things happen on one day. */
+  | { kind: 'define'; term: string; sameDay?: boolean }
+  | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
+  /** Which problems come together, which two are worth solving, how many items have several, or why the four rates add up to more. */
+  | { kind: 'pairs'; where: Filter; goal?: 'solve' | 'several' | 'sum' }
+  /** The SQL behind a number. */
+  | { kind: 'sql'; measure: Measure; stat: Stat; where: Filter }
+  /** How many steps an item takes. */
+  | { kind: 'events'; total?: true; where: Filter }
+  /** Which steps are booked by batch jobs, and which by hand. */
+  | { kind: 'automatic' }
+  /** "Show me something interesting." */
+  | { kind: 'surprise' }
+  | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure; /** A vendor that does not exist. */ name?: string }
+  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** "In three sentences." */ lines?: number; /** An email to colleagues or to a manager instead of a vendor. */ to?: 'team' | 'boss' }
+
+export interface Plan {
+  steps: Step[]
+  /** Said when the question can be read in more than one way: "read as: ...". */
+  reading?: string
+}

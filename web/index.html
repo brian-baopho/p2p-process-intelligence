@@ -2,18 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>P2P Process Intelligence</title>
-    <meta
-      name="description"
-      content="Follow 251,646 purchase order items from order to payment: where the process takes detours, why, and what to do first. Works with your own event log, in the browser."
-    />
-    <meta name="theme-color" content="#1c2bb3" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>P2P Process Intelligence, by Pho Duc Gia Bao</title>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181b23" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script>
+      {
+        // Before anything is painted: the colours, and whether the finished page below is the right one.
+        const d = document.documentElement
+        const get = (k) => {
+          try {
+            return localStorage.getItem(k)
+          } catch {}
+        }
+        const t = get('p2p-theme')
+        d.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        const l = new URLSearchParams(location.search).get('lang') ?? get('p2p-lang') ?? navigator.language
+        d.dataset.lang = /^de/i.test(l) ? 'de' : 'en'
+        if (d.dataset.lang !== d.lang) d.dataset.wait = 'all'
+        else if (location.hash.length > 1) d.dataset.wait = 'scene'
+      }
+    </script>
+    <style>
+      [data-wait='all'] #root,
+      [data-wait='scene'] main {
+        visibility: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>This page needs JavaScript to draw the process.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

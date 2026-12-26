@@ -1,4 +1,7 @@
-# 0009: A web app that computes in the browser, finds problems itself and may ask Claude
+# 0009: A web app that computes in the browser, finds problems itself and may ask a language model
+
+> Version 2. [ADR 0010](0010-every-item-in-the-browser.md) replaced the web app described here; the
+> four rules for findings are still used by the tools of ADR 0008.
 
 **Context.** The Streamlit dashboard answers questions for someone who already knows where to
 click. It sleeps on the free tier, needs a Python server for every visitor, and can only show
@@ -44,20 +47,20 @@ because its limits ignore the normal variation between months. No user is named 
 
 **Decision.** The question box works without a language model: a parser for English and German
 picks one of the eleven read-only tools of ADR 0008, and the sentence is built from its result.
-Claude is optional, for questions the parser does not cover:
+A language model is optional, for questions the parser does not cover:
 
-- Claude can only call the same tools. They run in the browser, so only their small results are
+- It can only call the same tools. They run in the browser, so only their small results are
   sent, never the log.
-- Every figure in Claude's answer is compared with the tool results and the question. One that
+- Every figure in its answer is compared with the tool results and the question. One that
   cannot be traced is marked in the text. This catches invented numbers; it does not check
   whether a sentence interprets a correct number well.
 - There are three ways to connect: the visitor's own key (kept in memory until the tab closes),
-  the small server in `web/server`, or the visitor's Claude account when the app is opened
-  inside claude.ai. The server fixes model, rules, tools and answer length, checks the shape of
+  the small server in `web/server`, or an account the visitor already has with the provider. The
+  server fixes model, rules, tools and answer length, checks the shape of
   every request, and has limits per visitor and per day.
-- An own log is only used with Claude after a separate notice, because names from the file can
+- An own log is only used with the model after a separate notice, because names from the file can
   appear in the results.
 
 **Still open.** The loop, the server and the number check are tested with scripted replies.
-Before the Claude mode is offered to a wider audience it needs an evaluation set of real
+Before the language model is offered to a wider audience it needs an evaluation set of real
 questions with expected answers.

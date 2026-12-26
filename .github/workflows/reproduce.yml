@@ -1,8 +1,8 @@
 name: Reproduce results on the real log
 
-# Downloads the 730 MB BPI Challenge 2019 log from 4TU.ResearchData, rebuilds every
-# number, and fails if the result differs from the committed reports/metrics.json.
-# This is how a reader can check that the README numbers come from the code.
+# Downloads the 730 MB BPI Challenge 2019 log from 4TU.ResearchData, rebuilds every number,
+# and fails if the result differs from the committed reports/metrics.json or from the items
+# the web app counts. This is how a reader can check that all numbers come from the code.
 on:
   workflow_dispatch:
   pull_request:
@@ -34,6 +34,14 @@ jobs:
         run: python -m p2p.cli all
       - name: Compare with committed metrics
         run: python -m p2p.compare reports/metrics.json "${{ runner.temp }}/reports/metrics.json"
+      - name: Run the SQL that the app shows
+        run: python -m pytest -q tests/test_sql_trace.py
+      - name: Pack the items for the web app again and compare
+        env:
+          P2P_REPORTS_DIR: ${{ runner.temp }}/reports
+        run: |
+          python -m p2p.itempack "${{ runner.temp }}/pack"
+          python -m p2p.compare web/src/pack "${{ runner.temp }}/pack"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -47,12 +47,12 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - name: Unit tests (numbers equal the Python core and dbt)
+      - name: Unit tests (every number equals dbt and the Python side)
         run: npm test
       - name: Type check and build
         run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Browser tests (every page, both languages, accessibility)
+      - name: Browser tests (every screen in both languages, old links, own files, accessibility)
         run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()

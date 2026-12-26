@@ -1,8 +1,8 @@
 name: Publish the web app on GitHub Pages
 
 # Started by hand (Actions, this workflow, "Run workflow"). Needs Settings, Pages, Source:
-# "GitHub Actions" once. The app is static, so nothing else is needed; the server route for
-# Claude questions only exists on Cloud Run (docs/DEPLOY.md).
+# "GitHub Actions" once. The app is static, so nothing else is needed; the route to the language
+# model only exists on Cloud Run (docs/DEPLOY.md).
 on:
   workflow_dispatch:
 

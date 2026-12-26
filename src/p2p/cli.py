@@ -1,7 +1,8 @@
 """Command line entry point: ``p2p <step>`` or ``python -m p2p.cli <step>``.
 
-Steps: download, ingest, build, export, web, all, demo (runs everything on the small test
-fixture, so the app and the tests work without downloading 700 MB).
+Steps: download, ingest, build, export, all of these, web (packs the items and the sample files
+for the web app) and demo (runs everything on the small test fixture, so the pipeline and its
+tests work without downloading 700 MB).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from pathlib import Path
 from p2p import download as dl
 from p2p import export as ex
 from p2p import ingest as ing
-from p2p import webdata
+from p2p import itempack, samples
 from p2p.paths import DBT_DIR, ROOT, processed_dir, raw_dir, warehouse_path
 
 FIXTURE = ROOT / "tests" / "fixtures" / "mini_bpic2019.xes"
@@ -61,7 +62,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.step in ("export", "all"):
         ex.export(powerbi=args.powerbi)
     if args.step == "web":
-        print(f"Wrote {webdata.write()}")
+        for path in [itempack.write(), *samples.write(warehouse_path())]:
+            print(f"Wrote {path}")
     if args.step == "demo":
         demo_dir = ROOT / "data" / "demo"
         ing.ingest(FIXTURE, demo_dir)

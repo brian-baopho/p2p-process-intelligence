@@ -1,6 +1,8 @@
-# Power BI report (milestone 4)
+# Power BI model
 
-Power BI Desktop runs on Windows only. Everything it needs is produced on any machine:
+The same items as a star schema for Power BI, with the relationships and measures that give the
+same numbers as the app. This folder holds the recipe, not a finished report: a `.pbix` can only be
+made in Power BI Desktop, which runs on Windows. Everything it needs is produced on any machine:
 
 ```bash
 make all       # or: make model, if the warehouse already exists
@@ -83,6 +85,9 @@ Median Days PO to Payment = MEDIAN ( fct_items[days_po_to_first_payment] )
 in `reports/app_data/kpi_by_spend_area.parquet`. Then: with no filters, the card values must equal
 `reports/metrics.json` (for example Straight-Through Rate 82.2%, SoD Conflict Items 9,473).
 
+The app shows a measure like these next to every number (*Definition, SQL and DAX*). A test checks
+that all their columns are in the exported tables; the DAX itself has not been run by a test.
+
 ## 4. Pages
 1. **Overview for the head of procurement:** KPI cards, monthly trend of straight-through
    rate, items by flow, top three findings as text boxes.
@@ -90,5 +95,3 @@ in `reports/app_data/kpi_by_spend_area.parquet`. Then: with no filters, the card
    receipt, SoD matrix of rules × people with drill-through to items.
 3. **Vendors and rework:** rework by activity, vendors by after-the-fact share, cycle time
    distribution.
-
-Save `p2p-process-intelligence.pbix`, a PDF export and three PNG screenshots in this folder.
