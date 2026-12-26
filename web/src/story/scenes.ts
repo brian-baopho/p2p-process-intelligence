@@ -3,7 +3,8 @@
 // same functions as all other answers, so the story also works with a visitor's own file.
 
 import { AUTHOR } from '../author.ts'
-import { first, guessFor, kindsOf, levers, planLine, waiting, whileOpen } from '../answer/causes.ts'
+import { first, guessFor, levers, pattern, planLine, waiting, whileOpen } from '../answer/causes.ts'
+import { count } from '../answer/counts.ts'
 import { legendOf, linePicture, shown } from '../answer/kit.ts'
 import { askAverage, askMost, askWhy, asks } from '../answer/questions.ts'
 import type { Ctx, Label } from '../answer/types.ts'
@@ -26,27 +27,30 @@ function where(c: Ctx): Scene | null {
   const by = areas.names.length > 2 ? ('area' as const) : ('vendor' as const)
   const g = by === 'area' ? areas : groups(items, 'vendor')
   if (g.names.length < 3) return null
-  const worst = outliers(items, 'problem', g, undefined, usual).filter((x) => x.base >= Math.min(200, items.n / 50))[0]
-  if (!worst || rate(worst) < 1.15 * usual) return null
-  const name = valueName(by, worst.name, lang)
-  const here: Filter = [{ by, is: [worst.name] }]
-  const s = standing(items, 'problem', here)
-  const rest: Filter = [{ by, is: [worst.name], not: true }]
+  if (!usual) return null
+  // Clearly above the average, and by more than chance explains.
+  const worst = outliers(items, 'problem', g, undefined, usual).find(
+    (x) => x.base >= Math.min(200, items.n / 50) && rate(x) >= 1.15 * usual && x.extra > 2 * Math.sqrt(usual * (1 - usual) * x.base),
+  )
   const sizes = shareBy(items, 'problem', g).filter((x) => x.base).sort((a, b) => b.base - a.base)
   // The big ones have a tower each, the worst first; the small ones share the last one, or nobody
   // could read their names.
-  const big = sizes.filter((x, k) => x.key === worst.key || (k < 7 && x.base > items.n / 25))
+  const big = sizes.filter((x, k) => x.key === worst?.key || (k < 7 && x.base > items.n / 25))
+  if (!big.length) return null
   const own = [...(sizes.length - big.length > 1 ? big : sizes)].sort((a, b) => rate(b) - rate(a))
   const small = sizes.filter((x) => !own.includes(x))
-  const towers: Tower[] = own.map((x) => ({ id: String(x.key), keys: [x.key], long: valueName(by, x.name, lang).length }))
+  // "vendor 0197" stands below a wide tower, "0197" below a narrow one.
+  const code = (name: string) => /^vendorID_(\d+)$/.exec(name)?.[1]
+  const towers: Tower[] = own.map((x) => ({ id: String(x.key), keys: [x.key], long: valueName(by, x.name, lang).length, short: code(x.name)?.length }))
   const labels: Record<string, Label> = {}
   for (const x of own) {
     const n = shown(c, 'problem', 'share', [{ by, is: [x.name] }], rate(x))
     const title = valueName(by, x.name, lang)
     const ask = by === 'area' && x.name ? (de ? `Wie läuft es in ${x.name}?` : `How is ${x.name} doing?`) : undefined
-    if (x.key === worst.key) labels[x.key] = { big: true, text: [n], small: [title], ask }
+    if (x.key === worst?.key) labels[x.key] = { big: true, text: [n], small: [title], ask }
     else {
-      labels[x.key] = { text: [title], ask }
+      const short = code(x.name)
+      labels[x.key] = { text: [title], tiny: short ? [short] : undefined, ask }
       labels[`${x.key}:value`] = { text: [n] }
     }
   }
@@ -57,34 +61,54 @@ function where(c: Ctx): Scene | null {
     labels.small = { text: [title], ask: by === 'area' ? askAverage('problem', lang) : undefined }
     labels['small:value'] = { text: [shown(c, 'problem', 'share', [{ by, is: names }])] }
   }
-  const biggest = sizes[0]
-  const more = biggest.key !== worst.key && biggest.hit > worst.hit
-  const most = valueName(by, biggest.name, lang)
-  const body: Rich[] = [
-    de
+  const low = { hit: small.reduce((a, x) => a + x.hit, 0), base: small.reduce((a, x) => a + x.base, 0) }
+  let headline: string
+  let text: Rich
+  if (worst) {
+    const name = valueName(by, worst.name, lang)
+    const here: Filter = [{ by, is: [worst.name] }]
+    const rest: Filter = [{ by, is: [worst.name], not: true }]
+    const s = standing(items, 'problem', here)
+    const biggest = sizes[0]
+    const more = biggest.key !== worst.key && biggest.hit > worst.hit
+    const most = valueName(by, biggest.name, lang)
+    headline = de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`
+    text = de
       ? r`Dort geht bei ${shown(c, 'problem', 'share', here, rate(s.inside))} der Positionen etwas schief, überall sonst zusammen bei ${shown(c, 'problem', 'share', rest, rate(s.outside))}.${more ? ` ${most} hat zwar mehr Fälle, bestellt aber auch am meisten.` : ''}`
-      : r`Something goes wrong with ${shown(c, 'problem', 'share', here, rate(s.inside))} of the items there, and with ${shown(c, 'problem', 'share', rest, rate(s.outside))} everywhere else.${more ? ` ${most} has more cases, but only because it orders the most.` : ''}`,
-  ]
+      : r`Something goes wrong with ${shown(c, 'problem', 'share', here, rate(s.inside))} of the items there, and with ${shown(c, 'problem', 'share', rest, rate(s.outside))} everywhere else.${more ? ` ${most} has more cases, but only because it orders the most.` : ''}`
+  } else if (small.length > 1 && rate(low) >= 1.15 * usual) {
+    const many = by === 'area' ? 'Warengruppen' : 'Lieferanten'
+    headline = de ? `Der Ärger steckt in den vielen kleinen ${many}.` : `The trouble sits with the many small ${by === 'area' ? 'spend areas' : 'vendors'}.`
+    text = de
+      ? r`Bei den ${f.int(small.length)} kleineren ${many} zusammen geht bei ${shown(c, 'problem', 'share', [{ by, is: small.map((x) => x.name) }])} der Positionen etwas schief, im ganzen Unternehmen bei ${shown(c, 'problem', 'share')}. ${by === 'area' ? 'Keine einzelne' : 'Kein einzelner'} sticht deutlich heraus.`
+      : r`At the ${f.int(small.length)} smaller ${by === 'area' ? 'spend areas' : 'vendors'} together, something goes wrong with ${shown(c, 'problem', 'share', [{ by, is: small.map((x) => x.name) }])} of the items, in the whole company with ${shown(c, 'problem', 'share')}. No single one clearly stands out.`
+  } else {
+    // Nobody stands out. That is a finding too: the problem is everywhere.
+    headline = de ? 'Der Ärger hat hier keine einzelne Adresse.' : 'The trouble has no single address here.'
+    text = de
+      ? r`${by === 'area' ? 'Keine der größeren Warengruppen' : 'Keiner der größeren Lieferanten'} liegt deutlich über dem Durchschnitt: Bei ${shown(c, 'problem', 'share')} aller Positionen geht etwas schief.`
+      : r`None of the larger ${by === 'area' ? 'spend areas' : 'vendors'} is clearly above the average: something goes wrong with ${shown(c, 'problem', 'share')} of all items.`
+  }
   return {
     id: 'where',
     layout: 'wide',
-    reads: { steps: [{ kind: 'rank', by, measure: 'problem', stat: 'share', where: [] }], winner: { by, name: worst.name } },
+    reads: { steps: [{ kind: 'rank', by, measure: 'problem', stat: 'share', where: [] }], winner: worst && { by, name: worst.name } },
     question: de ? 'Wo läuft es schief?' : 'Where does it go wrong?',
-    headline: [de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`],
-    body,
+    headline: [headline],
+    body: [text],
     note: de
       ? [`Jeder Turm ist ${by === 'area' ? 'eine Warengruppe' : 'ein Lieferant'}: je breiter, desto mehr wurde dort bestellt, je höher, desto öfter ging etwas schief.`]
       : [`Every tower is ${by === 'area' ? 'a spend area' : 'a vendor'}: the wider, the more was ordered there; the higher, the more often something went wrong.`],
     picture: {
-      build: (room) => towersScene(items, room, g.of, towers, String(worst.key)),
+      build: (room) => towersScene(items, room, g.of, towers, String(worst?.key)),
       labels,
       legend: legendOf(c, (i) => (items.bits[i] & ANY_CHECK) > 0),
       alt: de
-        ? `${f.int(towers.length)} Türme aus Punkten, so hoch wie der Anteil der Positionen mit Problemen. ${name} überragt alle anderen.`
-        : `${f.int(towers.length)} towers made of dots, as high as the share of items with a problem. ${name} stands above all others.`,
+        ? `${f.int(towers.length)} Türme aus Punkten, so hoch wie der Anteil der Positionen mit Problemen. ${headline}`
+        : `${f.int(towers.length)} towers made of dots, as high as the share of items with a problem. ${headline}`,
     },
-    table: { head: [de ? 'Warengruppe' : 'Spend area', de ? 'Positionen' : 'Items', de ? 'Mit Problem' : 'With a problem'], rows: sizes.map((x) => [[valueName(by, x.name, lang)], [f.int(x.base)], [f.pct(rate(x))]]) },
-    next: [askWhy('problem', here, lang), askMost('problem', 'vendor', lang)],
+    table: { head: [by === 'area' ? (de ? 'Warengruppe' : 'Spend area') : de ? 'Lieferant' : 'Vendor', de ? 'Positionen' : 'Items', de ? 'Mit Problem' : 'With a problem'], rows: sizes.map((x) => [[valueName(by, x.name, lang)], [f.int(x.base)], [f.pct(rate(x))]]) },
+    next: [...(worst ? [askWhy('problem', [{ by, is: [worst.name] }], lang)] : []), askMost('problem', 'vendor', lang)],
   }
 }
 
@@ -95,20 +119,22 @@ function why(c: Ctx): Scene | null {
   const question = de ? 'Warum müssen so viele Bestellungen korrigiert werden?' : 'Why do so many orders have to be corrected?'
   const reads: Scene['reads'] = { steps: [{ kind: 'why', measure: 'changed', where: [] }] }
   if (!w) {
-    // Without the pattern, or without goods receipts: say what is changed most often.
-    if (!share(items, 'changed').hit || !items.paths) return null
-    const kinds = kindsOf(c, []).slice(0, 3)
-    if (!kinds.length) return null
+    // Without the pattern, or without goods receipts: say what happens most often, and that the
+    // reason is not in the file. What could be behind it is marked as a guess.
+    const [top] = items.checks.map((k) => ({ k, n: share(items, k).hit })).sort((a, b) => b.n - a.n)
+    if (!top?.n) return null
+    const all = count(c, { kind: 'count', measure: top.k, stat: 'count', where: [] }).headline
+    const more = pattern(c, top.k, [])
     return {
       id: 'why',
       layout: 'split',
-      reads,
-      question,
-      headline: de ? r`${shown(c, 'changed', 'share')} der Positionen mussten nachgearbeitet werden.` : r`${shown(c, 'changed', 'share')} of the items had to be reworked.`,
-      body: [de ? r`Am häufigsten: ${f.list(kinds.map((k) => `${k.name} (${f.int(k.n)})`))}.` : r`Most often: ${f.list(kinds.map((k) => `${k.name} (${f.int(k.n)})`))}.`],
-      guess: guessFor('changed', c),
-      picture: linePicture(c, { only: 'changed' }),
-      next: [askMost('changed', 'vendor', lang)],
+      reads: { steps: [{ kind: 'why', measure: top.k, where: [] }] },
+      question: askWhy(top.k, [], lang),
+      headline: [...all, de ? ' Den Grund nennt die Datei nicht.' : ' The file does not say why.'],
+      body: more.length || top.k !== 'changed' ? more : [[de ? 'Was genau geändert wurde, zeigt erst ein Ereignisprotokoll mit einer Zeile je Schritt.' : 'What exactly was changed takes an event log with one row per step.']],
+      guess: guessFor(top.k, c),
+      picture: linePicture(c, { only: top.k }),
+      next: [askMost(top.k, 'vendor', lang)],
     }
   }
   // The bars already say how much it is in the first week and in the end. Below them stands where
@@ -154,9 +180,13 @@ function fix(c: Ctx): Scene | null {
     live: true,
     body: [],
     note: [
-      de
-        ? 'Das ist nachgezählt, nicht vorhergesagt. Gezählt werden Positionen, kein Geld: Die Beträge in den Daten sind anonymisiert.'
-        : 'This is a recount, not a forecast. It counts items, not money: the amounts in the data are anonymised.',
+      items.source === 'file'
+        ? de
+          ? 'Das ist nachgezählt, nicht vorhergesagt. Gezählt werden Positionen, kein Geld: Was eine Änderung kostet, steht nicht in der Datei.'
+          : 'This is a recount, not a forecast. It counts items, not money: what a change costs is not in the file.'
+        : de
+          ? 'Das ist nachgezählt, nicht vorhergesagt. Gezählt werden Positionen, kein Geld: Die Beträge in den Daten sind anonymisiert.'
+          : 'This is a recount, not a forecast. It counts items, not money: the amounts in the data are anonymised.',
     ],
     next: asks(lang, 'summary', 'biggest'),
   }

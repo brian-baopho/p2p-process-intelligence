@@ -60,7 +60,7 @@ export function striking(c: Ctx, where: Filter): Check {
 }
 
 /** One sentence about the pattern behind a check, as far as the data shows it. */
-function pattern(c: Ctx, m: Measure, where: Filter): Rich[] {
+export function pattern(c: Ctx, m: Measure, where: Filter): Rich[] {
   const { items, lang, f } = c
   const de = lang === 'de'
   const out: Rich[] = []
@@ -77,8 +77,8 @@ function pattern(c: Ctx, m: Measure, where: Filter): Rich[] {
     if (rules.length)
       out.push(
         de
-          ? r`Am häufigsten sind diese Paare in einer Hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[1].replace(/^./, (s) => s.toLowerCase()).replace(/^rechnung/, 'Rechnung')} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`
-          : r`The pairs in one hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[0].toLowerCase()} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`,
+          ? r`${rules.length > 1 ? 'Am häufigsten sind diese Paare' : 'Es geht um dieses Paar'} in einer Hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[1].replace(/^./, (s) => s.toLowerCase()).replace(/^rechnung/, 'Rechnung')} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`
+          : r`The ${rules.length > 1 ? 'pairs' : 'pair'} in one hand: ${joinRich(rules.map((x) => r`${RULES[x.k].name[0].toLowerCase()} (${shown(c, x.m, 'count', where, x.n)})`), c)}.`,
       )
   } else if (m === 'early' && items.times) {
     const gap = run(items, { measure: 'bill_order', stat: 'median', where: [...where, { check: 'early' }] })
@@ -741,21 +741,21 @@ const WITHOUT: Record<Check, [string, string]> = {
   prepaid: ['without payments before the goods receipt', 'ohne Zahlungen vor dem Wareneingang'],
 }
 
-/** What there would be less of, after a German "weniger" or "mit". */
+/** What there would be less of. */
 const LESS: Record<Check, Pair> = {
   changed: ['rework', 'Nacharbeit'],
   early: ['invoices before the order', 'Rechnungen vor der Bestellung'],
-  duties: ['conflicts of duties', 'Verstößen gegen die Funktionstrennung'],
+  duties: ['conflicts of duties', 'Verstöße gegen die Funktionstrennung'],
   prepaid: ['payments before the goods receipt', 'Zahlungen vor dem Wareneingang'],
 }
-/** "half as much rework at six vendors", "rework at six vendors down to average". */
-function lessPhrase(c: Ctx, x: Fix, at = ''): string {
+/** "half as much rework at six vendors", "rework at six vendors down to average". `mit`: it stands after a German "mit". */
+function lessPhrase(c: Ctx, x: Fix, at = '', mit = false): string {
   const { lang, f } = c
   const de = lang === 'de'
-  const what = say(LESS[x.check], lang)
+  const what = mit && x.check === 'duties' && de ? 'Verstößen gegen die Funktionstrennung' : say(LESS[x.check], lang)
   const mass = x.check === 'changed'
   if (x.part === 'usual') return de ? `${what}${at} auf Durchschnittsniveau` : `${what}${at} down to average`
-  if (x.part === 0.5) return (de ? `halb so ${mass ? 'viel' : 'vielen'} ` : `half as ${mass ? 'much' : 'many'} `) + what + at
+  if (x.part === 0.5) return (de ? `halb so ${mass ? 'viel' : mit ? 'vielen' : 'viele'} ` : `half as ${mass ? 'much' : 'many'} `) + what + at
   return (de ? `${f.pct(x.part as number, 0)} weniger ` : `${f.pct(x.part as number, 0)} ${mass ? 'less' : 'fewer'} `) + what + at
 }
 
@@ -766,7 +766,7 @@ export function fixPhrase(c: Ctx, x: Fix, place = true): string {
   const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
   const at = !x.where.length || !place ? '' : (vendors?.is.length ?? 0) > 1 ? (de ? ` bei ${f.word(vendors!.is.length)} Lieferanten` : ` at ${f.word(vendors!.is.length)} vendors`) : ` ${inScope(x.where, lang)}`
   if (x.steps?.length) return `${de ? 'ohne' : 'without'} ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}${at}`
-  if (x.part === 'usual' || (typeof x.part === 'number' && x.part < 1)) return `${de ? 'mit' : 'with'} ${lessPhrase(c, x, at)}`
+  if (x.part === 'usual' || (typeof x.part === 'number' && x.part < 1)) return `${de ? 'mit' : 'with'} ${lessPhrase(c, x, at, true)}`
   return `${say(WITHOUT[x.check], lang)}${at}`
 }
 
@@ -1055,7 +1055,9 @@ export function first(c: Ctx, s: Extract<Step, { kind: 'first' }> = { kind: 'fir
         ? [onlyTogether(c, o.together, o.back - o.together)]
         : []),
     ],
-    note: [de ? 'Sortiert nach Positionen, nicht nach Geld: Die Beträge sind anonymisiert, und was die Umstellung kostet, weiß nur der Einkauf.' : 'Ordered by items, not by money: the amounts are anonymised, and only the purchasing team knows what the change would cost.'],
+    note: items.source === 'file'
+      ? [de ? 'Sortiert nach Positionen, nicht nach Geld: Was die Umstellung kostet, steht nicht in der Datei.' : 'Ordered by items, not by money: what the change would cost is not in the file.']
+      : [de ? 'Sortiert nach Positionen, nicht nach Geld: Die Beträge sind anonymisiert, und was die Umstellung kostet, weiß nur der Einkauf.' : 'Ordered by items, not by money: the amounts are anonymised, and only the purchasing team knows what the change would cost.'],
     fixes,
     picture: linePicture(c, { after: o }),
     next: [askFix('changed', [], lang), ...asks(lang, 'summary')],

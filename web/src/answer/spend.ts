@@ -39,7 +39,8 @@ function holders(c: Ctx, by: GroupId, where: Filter): { list: Holder[]; all: num
   return { list: list.sort((a, b) => b.value - a.value || (a.name < b.name ? -1 : 1)), all }
 }
 
-const shares = (c: Ctx): Rich => [c.lang === 'de' ? 'Die Beträge in den Daten sind verfremdet. Verlässlich sind nur Anteile.' : 'The amounts in the data are disguised. Only shares can be relied on.']
+const shares = (c: Ctx): Rich | undefined =>
+  c.items.source === 'file' ? undefined : [c.lang === 'de' ? 'Die Beträge in den Daten sind verfremdet. Verlässlich sind nur Anteile.' : 'The amounts in the data are disguised. Only shares can be relied on.']
 const filterFor = (by: GroupId, names: string[]): Filter => [by === 'month' ? { ordered: [names[0], names[0]] } : { by: by as 'vendor', is: names }]
 
 /** "Which vendors are the largest by order value?" */

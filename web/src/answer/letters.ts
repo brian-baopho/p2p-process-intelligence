@@ -431,7 +431,10 @@ function mail(c: Ctx, s: Write): Text {
   return {
     headline: de ? r`Entwurf einer E-Mail an ${name}, mit den Zahlen aus den Daten.` : r`A draft to ${name}, with the numbers from the data.`,
     letter,
-    note: de ? ['Der Name des Lieferanten ist in den Daten anonymisiert. Warum es so läuft, steht nicht in den Daten, deshalb fragt die E-Mail danach und behauptet nichts.'] : ['The vendor’s name is anonymised in the data. Why it happens is not recorded, so the email asks instead of claiming.'],
+    note: [
+      ...(items.source === 'file' ? [] : [de ? 'Der Name des Lieferanten ist in den Daten anonymisiert. ' : 'The vendor’s name is anonymised in the data. ']),
+      de ? 'Warum es so läuft, steht nicht in den Daten, deshalb fragt die E-Mail danach und behauptet nichts.' : 'Why it happens is not recorded, so the email asks instead of claiming.',
+    ],
     picture: fieldPicture(c, m, own),
     next: [askAbout(name, 'vendor', lang), askFix(m, own, lang)],
   }

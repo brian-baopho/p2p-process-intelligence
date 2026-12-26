@@ -67,6 +67,10 @@ export const STEPS: Record<string, StepWords> = {
   'Set Payment Block': step('Payment blocked', 'Zahlung gesperrt', 'a new payment block', 'eine neue Zahlsperre', 'new payment blocks', 'neue Zahlsperren'),
   'Remove Payment Block': step('Payment block lifted', 'Zahlsperre aufgehoben', 'a payment block', 'eine Zahlsperre', 'payment blocks', 'Zahlsperren'),
   'Clear Invoice': step('Invoice paid', 'Rechnung bezahlt', 'a payment', 'eine Zahlung', 'payments', 'Zahlungen'),
+  // Only in a visitor's file: names from file/steps.ts for tables that name no steps themselves.
+  'Change Purchase Order Item': step('Order changed', 'Bestellung geändert', 'a change of the order', 'eine Änderung der Bestellung', 'changes of the order', 'Änderungen der Bestellung'),
+  'Credit Memo or Cancelled Invoice': step('Credit memo or cancelled invoice', 'Gutschrift oder Rechnungsstorno', 'a credit memo or cancelled invoice', 'eine Gutschrift oder stornierte Rechnung', 'credit memos or cancelled invoices', 'Gutschriften oder stornierte Rechnungen'),
+  'Down Payment': step('Down payment', 'Anzahlung', 'a down payment', 'eine Anzahlung', 'down payments', 'Anzahlungen'),
 }
 /** "einen stornierten Wareneingang" after "mit": "einem stornierten Wareneingang". */
 export const withOne = (one: string): string =>

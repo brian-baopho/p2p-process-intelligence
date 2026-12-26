@@ -22,7 +22,8 @@ export default defineConfig({
   plugins: [react(), model()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 600,
+    // The second part, everything that can wait until the first picture stands, is the largest.
+    chunkSizeWarningLimit: 700,
   },
   worker: { format: 'es' },
   test: { include: ['tests/**/*.test.ts'] },

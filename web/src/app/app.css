@@ -791,6 +791,9 @@ thead th {
   background: var(--paper);
   -webkit-text-stroke: 0;
 }
+.label[data-gone] b {
+  color: var(--soft);
+}
 .stop {
   position: absolute;
   width: 3px;
@@ -1746,6 +1749,10 @@ thead th {
   .label,
   .label small {
     font-size: 14px;
+  }
+  /* No room below the line; what is missing also stands in the text above it. */
+  .label.sign small {
+    display: none;
   }
   .legend {
     gap: 0 12px;

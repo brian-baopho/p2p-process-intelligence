@@ -340,8 +340,9 @@ export interface Tower {
   id: string
   /** Numbers of the groups it is built of: one spend area, or all the small ones together. */
   keys: number[]
-  /** Letters in its name, to see whether that fits below it. */
+  /** Letters in its name, to see whether that fits below it, and in the short form if there is one. */
   long?: number
+  short?: number
 }
 
 /**
@@ -373,9 +374,13 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
   const anchors: Anchor[] = []
   const areas: Picture['areas'] = []
   const names: { id: string; x: number; w: number; need: number }[] = []
+  const widths = towers.map((_, k) => base[k] * wide)
+  // One name too long for its tower, and all of them take the short form.
+  const narrow = room.phone || towers.some((t, k) => t.id !== accent && t.short !== undefined && 7.8 * (t.long ?? 0) > widths[k] + gap)
+  const letters = (t: Tower) => (narrow && t.short !== undefined ? t.short : (t.long ?? 0))
   let x = room.x
   towers.forEach((t, k) => {
-    const w = base[k] * wide
+    const w = widths[k]
     areas.push({ id: t.id, x: x - gap / 2, y: room.y, w: w + gap, h: room.h })
     const h = (hit[k] / Math.max(1, base[k])) * high
     stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], { x, y: ground - h, w, h }, (i) => oneInk(items.bits[i], i), 'up', 5)
@@ -384,7 +389,7 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
     if (t.id === accent) anchors.push({ id: t.id, x: k ? middle : x, y: ground - h - 8, align: k ? 'center' : 'left', valign: 'bottom', max: 240 })
     else {
       if (w > 34) anchors.push({ id: `${t.id}:value`, x: middle, y: ground - h - 6, align: 'center', valign: 'bottom' })
-      names.push({ id: t.id, x, w, need: 7.8 * (t.long ?? 0) })
+      names.push({ id: t.id, x, w, need: 7.8 * letters(t) })
     }
     x += w + gap
   })
@@ -398,7 +403,7 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
     else if (!next) anchors.push({ id: t.id, x: t.x + t.w, y, align: 'right', valign: 'top' })
     else if (t.w > 14 && t.x + t.need + 5 < (next.need <= next.w + gap ? next.x + (next.w - next.need) / 2 : next.x)) anchors.push({ id: t.id, x: t.x, y, align: 'left', valign: 'top' })
   })
-  return { formation: f, anchors, areas, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
+  return { formation: f, anchors, areas, narrow, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
 }
 
 /** The crowd writes a few words. `inside` says whether a point of the text field is ink. */

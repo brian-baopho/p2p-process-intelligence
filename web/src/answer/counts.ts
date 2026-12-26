@@ -590,7 +590,9 @@ function problems(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   return {
     headline,
     body,
-    note: [de ? 'Eine Position kann mehrere Probleme haben. Die Beträge in den Daten sind anonymisiert und keine Euro, deshalb stehen hier nur Anteile.' : 'One item can have several problems. The amounts in the data are anonymised and not euros, so only shares are shown.'],
+    note: items.source === 'file'
+      ? [de ? 'Eine Position kann mehrere Probleme haben.' : 'One item can have several problems.']
+      : [de ? 'Eine Position kann mehrere Probleme haben. Die Beträge in den Daten sind anonymisiert und keine Euro, deshalb stehen hier nur Anteile.' : 'One item can have several problems. The amounts in the data are anonymised and not euros, so only shares are shown.'],
     picture: barsPicture(c, rows.map((x) => ({ id: x.id, name: x.name, value: x.value, text: x.text, small: x.small })), (i) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1), 'problem'),
     table: { head: [de ? 'Problem' : 'Problem', de ? 'Positionen' : 'Items', de ? 'Quote' : 'Rate', de ? 'Anteil am Bestellwert' : 'Share of order value'], rows: rows.map((x) => [[x.name], x.text, x.small, [f.pct(byValue.find((v) => `check:${v.k}` === x.id)?.v ?? 0)]]) },
     next: [askWhy(order[0], where, lang), ...asks(lang, 'first')],

@@ -133,7 +133,7 @@ export function linePicture(c: Ctx, o: { out?: boolean; after?: Outcome; only?: 
   if (items.source === 'file' && items.times) {
     const { goods, bill, booked, paid } = items.times
     for (const [id, times] of [['goods', [goods]], ['invoice', [bill, booked]], ['payment', [paid]]] as const)
-      if (!times.some((t) => t.some((x) => x !== NEVER))) labels[id].small = [de ? 'nicht in der Datei' : 'not in the file']
+      if (!times.some((t) => t.some((x) => x !== NEVER))) Object.assign(labels[id], { gone: true, small: [de ? 'nicht in der Datei' : 'not in the file'] })
   }
   const count = (bits: Uint16Array, mask: number) => {
     let n = 0

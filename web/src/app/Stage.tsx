@@ -281,7 +281,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
             if (!l) return null
             const short = current.room.phone || (current.picture.narrow && !a.id.endsWith(':value'))
             return (
-              <div key={a.id} className={l.big ? 'label big' : l.stop ? 'label sign' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} style={place(a, l.stop ? 7 : 0)}>
+              <div key={a.id} className={l.big ? 'label big' : l.stop ? 'label sign' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} data-gone={l.gone} style={place(a, l.stop ? 7 : 0)}>
                 {l.text.length > 0 && (
                   <b>
                     {l.ink !== undefined && <i className="ink" style={{ background: inkVar(l.ink) }} />}

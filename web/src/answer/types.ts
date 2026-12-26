@@ -22,8 +22,9 @@ export interface Ctx {
 export interface Label {
   /** The one the picture is about. */
   big?: boolean
-  /** The name of a station on the line. */
+  /** The name of a station on the line, and whether a visitor's file leaves it out. */
   stop?: boolean
+  gone?: boolean
   /** What fits where there is little room, such as under nine bars on a phone. */
   tiny?: Rich
   text: Rich
