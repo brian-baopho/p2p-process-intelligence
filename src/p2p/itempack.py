@@ -12,7 +12,7 @@ core.bin   spend area, vendor, item type, flow, the four checks, paid    first s
 paths.bin  which path each item took, sub area, document type, company   paths, rework kinds
 times.bin  order, goods, invoice, booking and payment time to the minute  days, months
 values.bin item value (anonymised units, not euros)                      value shares
-steps.bin  day of every event, order number and item number              one item's history
+steps.bin  day of every step, order number and item number               one item's history
 ========== ============================================================= ==================
 
 No user ids are written: the segregation-of-duties result is a flag per item plus a few totals.
@@ -310,17 +310,37 @@ def _variants(con: duckdb.DuckDBPyConnection) -> tuple[list[dict], list[str], li
             "select variant_id, min(case_id) from fct_items where in_scope group by variant_id"
         ).fetchall()
     )
-    by_case = {case: [where[a] for a in seq] for case, seq in sample}
+    # A variant is defined without repeats (A, B, B, C is the same path as A, B, C).
+    by_case = {
+        case: [where[a] for k, a in enumerate(seq) if k == 0 or a != seq[k - 1]]
+        for case, seq in sample
+    }
     names = [r[0] for r in rows]
     return steps, names, [by_case[of_variant[v]] for v in names]
 
 
 def _steps(con: duckdb.DuckDBPyConnection, df) -> bytes:
-    """Day of every event as days since the previous one, in the order of the item's path."""
+    """Day of every step as days since the previous one, in the order of the item's path.
+
+    Like the path, the list has no repeats: twelve goods receipts in a row are one step with the
+    day of the first receipt, and ``repeat`` says that there were twelve.
+    """
     con.register("packed", df[["case_id"]].assign(k=np.arange(len(df))))
     ev = con.execute(
-        "select p.k, epoch(date_trunc('day', e.event_ts))::bigint // 86400 as d"
-        " from fct_events e join packed p using (case_id) order by p.k, e.event_seq"
+        """
+        with events as (
+            select p.k, e.event_seq, epoch(date_trunc('day', e.event_ts))::bigint // 86400 as d,
+                e.activity is distinct from
+                    lag(e.activity) over (partition by p.k order by e.event_seq) as new_step
+            from fct_events e join packed p using (case_id)
+        ),
+        steps as (
+            select *, sum(new_step::int) over (partition by k order by event_seq) as step
+            from events
+        )
+        select k, step, arg_min(d, event_seq) as d, count(*) as n
+        from steps group by k, step order by k, step
+        """
     ).fetchnumpy()
     first = np.r_[True, ev["k"][1:] != ev["k"][:-1]]
     base = int(EPOCH.astype("datetime64[D]").astype(np.int64))
@@ -332,6 +352,7 @@ def _steps(con: duckdb.DuckDBPyConnection, df) -> bytes:
         [
             column("first_day", ev["d"][first] - base),
             column("day_delta", delta, try_delta=False),
+            column("repeat", ev["n"] - 1, try_delta=False),
             column("order", order_no),
             column("item_no", df["item_no"]),
             column("order_ids", orders),

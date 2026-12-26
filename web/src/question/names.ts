@@ -73,6 +73,7 @@ function calendar(items: Items) {
   const size = new Array<number>(g.names.length).fill(0)
   for (let i = 0; i < items.n; i++) if (size[g.of[i]] !== undefined) size[g.of[i]]++
   const all = g.names.map((name, k) => ({ name, n: size[k] })).filter((x) => x.n > 0)
+  if (!all.length) return null
   return { all, first: all[0]?.name, last: all[all.length - 1]?.name }
 }
 

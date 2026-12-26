@@ -51,6 +51,7 @@ export function property(items: Items, id: ShareId): Property {
       for (let i = 0; i < n; i++) hit[i] = (bits[i] & mask) === mask ? 1 : 0
       return { base, hit }
     }
+    const po = items.times?.po
     for (let i = 0; i < n; i++) {
       const b = bits[i]
       const { goods, invoice } = need[flow[i]]
@@ -63,7 +64,8 @@ export function property(items: Items, id: ShareId): Property {
         hit[i] = invoice && b & PAID ? Number(id === 'paid') : Number(invoice && id === 'unpaid')
       } else {
         const check = id as Check
-        if (check === 'early') base[i] = invoice ? 1 : 0
+        // Without an order date nobody can say whether the invoice was early.
+        if (check === 'early') base[i] = invoice && (!po || po[i] !== NEVER) ? 1 : 0
         else if (check === 'prepaid') base[i] = goods && b & PAID ? 1 : 0
         hit[i] = b & BIT[check] ? 1 : 0
       }
@@ -126,6 +128,11 @@ export function groups(items: Items, by: GroupId): Groups {
       let day = -1
       let m = 0
       for (let i = 0; i < items.n; i++) {
+        // A visitor's file may lack the order date; such an item is in no month.
+        if (po[i] === NEVER) {
+          raw[i] = -1
+          continue
+        }
         const d = Math.floor(po[i] / DAY)
         if (d !== day) m = monthIndex(items, d * DAY)
         day = d
@@ -133,7 +140,8 @@ export function groups(items: Items, by: GroupId): Groups {
         if (m < low) low = m
         if (m > high) high = m
       }
-      for (let i = 0; i < items.n; i++) raw[i] -= low
+      if (low > high) return { names: [], of: raw }
+      for (let i = 0; i < items.n; i++) if (raw[i] >= 0) raw[i] -= low
       return { names: Array.from({ length: high - low + 1 }, (_, k) => monthName(low + k)), of: raw }
     })
   }
@@ -151,7 +159,7 @@ export function groups(items: Items, by: GroupId): Groups {
       const { po, goods } = times(items)
       const of = new Int8Array(items.n).fill(-1)
       for (let i = 0; i < items.n; i++) {
-        if (goods[i] === NEVER || goods[i] < po[i]) continue
+        if (po[i] === NEVER || goods[i] === NEVER || goods[i] < po[i]) continue
         const d = (goods[i] - po[i]) / DAY
         let k = 0
         while (d >= WAIT_EDGES[k + 1]) k++

@@ -82,3 +82,32 @@ def test_fixture_round_trip(pipeline, db):
         vendor, *flags = expected[case]
         assert f"vendorID_{head['vendors'][repeat['vendor'][i]]:04d}" == vendor
         assert [bool(repeat["bits"][i] >> b & 1) for b in range(4)] == flags
+
+
+def test_every_step_has_its_own_date(pipeline, db):
+    """Path, day and number of repeats of every item, compared with its events."""
+    pack = itempack.build(pipeline["warehouse"], pipeline["metrics"])
+    head, paths = itempack.loads(pack["paths"])
+    _, steps = itempack.loads(pack["steps"])
+    names = [a["name"] for a in head["activities"]]
+    start = np.r_[0, np.cumsum(paths["variant_length"])]
+    found, at = {}, 0
+    for i, v in enumerate(paths["variant"]):
+        walk = [names[s] for s in paths["variant_steps"][start[v] : start[v + 1]]]
+        days = steps["first_day"][i] + np.cumsum(steps["day_delta"][at : at + len(walk)])
+        times = steps["repeat"][at : at + len(walk)] + 1
+        at += len(walk)
+        item = f"{steps['order_ids'][steps['order'][i]]}_{steps['item_no'][i]:05d}"
+        found[item] = list(zip(walk, days.tolist(), times.tolist(), strict=True))
+    assert at == len(steps["day_delta"])
+    expected: dict[str, list] = {}
+    for item, name, day in db.execute(
+        "select case_id, activity, date_diff('day', date '2017-01-01', event_ts::date)"
+        " from fct_events join fct_items using (case_id) where in_scope order by case_id, event_seq"
+    ).fetchall():
+        seen = expected.setdefault(item, [])
+        if seen and seen[-1][0] == name:
+            seen[-1] = (name, seen[-1][1], seen[-1][2] + 1)
+        else:
+            seen.append((name, day, 1))
+    assert found == expected

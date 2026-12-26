@@ -1,6 +1,6 @@
 // Filters. A filter is a list of conditions that must all hold; the result is one byte per item.
 
-import { ANY_CHECK, BIT, PAID, RULE_SHIFT, type Check, type DimensionId, type Items } from '../data/items.ts'
+import { ANY_CHECK, BIT, NEVER, PAID, RULE_SHIFT, type Check, type DimensionId, type Items } from '../data/items.ts'
 import { days, times, type SpanId } from './spans.ts'
 
 export type Condition =
@@ -90,7 +90,7 @@ export function select(items: Items, filter: Filter, from?: Uint8Array): Uint8Ar
       const [a, b] = c.ordered.map(parseMonth)
       for (let i = 0; i < n; i++) {
         if (!out[i]) continue
-        const m = monthIndex(items, po[i])
+        const m = po[i] === NEVER ? -1 : monthIndex(items, po[i])
         if (m < a || m > b) out[i] = 0
       }
     } else {

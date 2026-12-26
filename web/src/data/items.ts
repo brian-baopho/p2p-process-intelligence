@@ -44,9 +44,11 @@ export interface Paths {
 }
 
 export interface Steps {
-  /** Events of item i are `day[from[i] .. from[i + 1]]`, days since `epoch`. */
+  /** Steps of item i are `day[from[i] .. from[i + 1]]`, days since `epoch`. They match its path. */
   from: Uint32Array
   day: Uint16Array
+  /** How many more times the same step followed right after it: 11 for twelve receipts in a row. */
+  repeat: Uint16Array | Uint8Array
   /** Document number per item (an index into `orders`) and item number, as in the source. */
   order: Uint32Array
   orders: Float64Array | string[]
@@ -234,6 +236,7 @@ export function addSteps(items: Items, buffer: ArrayBuffer): void {
   items.steps = {
     from,
     day,
+    repeat: pack.read('repeat', Uint16Array),
     order: pack.read('order', Uint32Array),
     orders: pack.read('order_ids', Float64Array), // document numbers need 33 bits
     no: pack.read('item_no', Uint16Array),
