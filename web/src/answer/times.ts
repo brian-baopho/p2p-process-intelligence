@@ -48,7 +48,7 @@ export function time(c: Ctx, s: Extract<Step, { kind: 'time' }>): Piece {
   const from = say(w.from, lang)
   const body: Rich[] = []
   let headline = de
-    ? r`${cap(from)} dauert es${scope} im Median ${median}, bei den langsamsten 10 % sind es ${p90} oder mehr.`
+    ? r`${cap(from)} dauert es${scope} im Median ${median}. Die langsamsten 10 % brauchen ${p90} oder mehr.`
     : r`${cap(from)} takes ${median}${scope}; the slowest 10% need ${p90} or more.`
   if (asked && s.stat === 'mean')
     headline = de
@@ -173,8 +173,8 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
       const dip = summer.reduce((a, x) => a + x.value, 0) / summer.length / before - 1
       const real = dip < -0.2
       headline = de
-        ? r`${real ? 'Ja' : 'Nein, höchstens eine kleine Delle'}: ${summer.flatMap((x, k): Rich => [...(k ? [' und '] : []), `im ${month(x)} `, val(x)])} Positionen, von Januar bis Juni waren es im Schnitt rund ${f.int(Math.round(before / 100) * 100)} pro Monat.`
-        : r`${real ? 'Yes' : 'No, a small dip at most'}: ${summer.flatMap((x, k): Rich => [...(k ? [' and '] : []), val(x), ` items in ${month(x)}`])}, against about ${f.int(Math.round(before / 100) * 100)} a month from January to June.`
+        ? r`${real ? 'Ja' : 'Nein, höchstens eine kleine Delle'}. ${summer.flatMap((x, k): Rich => [k ? ' und ' : '', `${k ? 'im' : 'Im'} ${month(x)} ${k ? '' : 'waren es '}`, val(x)])} Positionen, von Januar bis Juni im Schnitt rund ${f.int(Math.round(before / 100) * 100)} pro Monat.`
+        : r`${real ? 'Yes' : 'No, a small dip at most'}. ${summer.flatMap((x, k): Rich => [k ? ' and ' : '', `${month(x)} ${k ? '' : 'had '}`, val(x), k ? '' : ' items'])}, against about ${f.int(Math.round(before / 100) * 100)} a month from January to June.`
       body.push(
         de
           ? r`Am schwächsten waren ${month(low)} (${val(low)}) und ${month(second)} (${val(second)}), nicht der Sommer.`
@@ -205,8 +205,8 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     headline = [
       ...answer,
       de
-        ? 'Das sieht nur besser aus: Viele Bestellungen vom Jahresende sind noch nicht fertig, und was noch schiefgeht, steht nicht mehr in den Daten.'
-        : 'It only looks better: many orders from the end of the year are not finished yet, and what still goes wrong is no longer in the data.',
+        ? 'Das sieht nur besser aus. Viele Bestellungen vom Jahresende sind noch nicht fertig, und was noch schiefgeht, steht nicht mehr in den Daten.'
+        : 'It only looks better. Many orders from the end of the year are not finished yet, and what still goes wrong is no longer in the data.',
     ]
     body.push(
       de
@@ -216,8 +216,8 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   } else if (isSpan(m) && s.focus === 'end') {
     const e = lateOnes.slice(-2)
     headline = de
-      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten: Am Jahresende sind erst die schnellen Bestellungen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
-      : [`That is not a real improvement but an effect of the data: at the end of the year only the fast orders are paid, and only paid ones have a duration.`]
+      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten. Am Jahresende sind erst die schnellen Bestellungen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
+      : [`That is not a real improvement but an effect of the data. At the end of the year only the fast orders are paid, and only paid ones have a duration.`]
     if (e.length)
       body.push(
         de

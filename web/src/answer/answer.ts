@@ -87,7 +87,7 @@ const fill = (where: Filter, w: Piece['winner']): Filter =>
 
 /** A headline says one thing. What a long one adds becomes the first paragraph below it. */
 function brief<T extends Answer>(a: T): T {
-  if (plain(a.headline).length <= 125) return a
+  if (plain(a.headline).length <= 110) return a
   const [first, rest] = halve(a.headline)
   return rest.length ? { ...a, headline: first, body: [rest, ...a.body] } : a
 }

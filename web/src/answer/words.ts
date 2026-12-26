@@ -250,7 +250,7 @@ const M: Record<string, MeasureWords> = {
     cases: ['items with a payment block', 'Positionen mit Zahlsperre'],
     topic: ['payment blocks', 'Zahlsperren'],
     of: ['of the items that expect an invoice', 'der Positionen mit erwarteter Rechnung'],
-    means: ['Not rework, but a check at work: the invoice was blocked for payment, and somebody had to look at it and lift the block.', 'Keine Nacharbeit, sondern eine Kontrolle, die funktioniert: Die Rechnung war zur Zahlung gesperrt, und jemand musste sie prüfen und die Sperre aufheben.'],
+    means: ['Not rework, but a check at work. The invoice was blocked for payment, and somebody had to look at it and lift the block.', 'Keine Nacharbeit, sondern eine Kontrolle, die funktioniert. Die Rechnung war zur Zahlung gesperrt, und jemand musste sie prüfen und die Sperre aufheben.'],
   },
 }
 

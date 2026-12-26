@@ -593,7 +593,7 @@ export const ABOUT: Record<string, About> = {
     const de = c.lang === 'de'
     return {
       headline: de
-        ? r`Ausgeschlossen sind nur ${c.f.int(n)} von ${c.f.int(all)} Positionen: Zu ihnen gehört ein Schritt mit einem unmöglichen Datum, etwa aus dem Jahr 1948 oder 2020.`
+        ? r`Ausgeschlossen sind nur ${c.f.int(n)} von ${c.f.int(all)} Positionen. Zu ihnen gehört ein Schritt mit einem unmöglichen Datum, etwa aus dem Jahr 1948 oder 2020.`
         : r`Only ${c.f.int(n)} of ${c.f.int(all)} items are left out: one of their steps has an impossible date, such as 1948 or 2020.`,
       body: [
         [de ? 'Sonst würde eine Rechnung von 1948 als „70 Jahre zu früh“ zählen. Gültig ist, was zwischen dem 1. Januar 2017 und dem 31. Januar 2019 liegt; alles andere bleibt, wie es ist, auch Ausreißer.' : 'Otherwise an invoice from 1948 would count as “70 years too early”. Dates between 1 January 2017 and 31 January 2019 are valid; everything else stays as it is, outliers included.'],
@@ -659,8 +659,8 @@ export const ABOUT: Record<string, About> = {
     ['source', 'own'],
   ),
   anonymous: said(
-    { h: 'Vendors and people are anonymous: the data only has numbers such as vendorID_0136, and the amounts are scaled by an unknown factor.', b: ['That was done before publication. This app goes one step further and never shows single employees, not even their numbers.'] },
-    { h: 'Lieferanten und Personen sind anonym: In den Daten stehen nur Nummern wie vendorID_0136, und die Beträge sind mit einem unbekannten Faktor skaliert.', b: ['Das ist vor der Veröffentlichung passiert. Die App geht noch einen Schritt weiter und zeigt einzelne Beschäftigte gar nicht, auch nicht als Nummer.'] },
+    { h: 'Vendors and people are anonymous. The data only has numbers such as vendorID_0136, and the amounts are scaled by an unknown factor.', b: ['That was done before publication. This app goes one step further and never shows single employees, not even their numbers.'] },
+    { h: 'Lieferanten und Personen sind anonym. In den Daten stehen nur Nummern wie vendorID_0136, und die Beträge sind mit einem unbekannten Faktor skaliert.', b: ['Das ist vor der Veröffentlichung passiert. Die App geht noch einen Schritt weiter und zeigt einzelne Beschäftigte gar nicht, auch nicht als Nummer.'] },
     ['source', 'euros'],
   ),
   download: (c) => {
@@ -711,8 +711,8 @@ export const ABOUT: Record<string, About> = {
     return {
       headline: big
         ? de
-          ? r`Zufall ist bei ${c.f.int(c.items.n)} Positionen kaum das Problem: Schon ein Prozentpunkt Unterschied zwischen zwei großen Warengruppen ist dafür viel zu viel.`
-          : r`With ${c.f.int(c.items.n)} items, chance is hardly the problem: even one percentage point between two big spend areas is far too much for that.`
+          ? r`Zufall ist bei ${c.f.int(c.items.n)} Positionen kaum das Problem. Schon ein Prozentpunkt Unterschied zwischen zwei großen Warengruppen ist dafür viel zu viel.`
+          : r`With ${c.f.int(c.items.n)} items, chance is hardly the problem. Even one percentage point between two big spend areas is far too much for that.`
         : [de ? 'Das hängt davon ab, wie viele Positionen hinter einer Quote stehen. Bei weniger als 30 ist vieles Zufall.' : 'That depends on how many items stand behind a rate. Below 30, a lot of it is chance.'],
       body: [
         [
@@ -726,8 +726,8 @@ export const ABOUT: Record<string, About> = {
     }
   },
   faster: said(
-    { h: 'Probably, but the data cannot prove it: long waits and corrections go together, and nothing here shows that one causes the other.', b: ['A likely reading is that quantity and price are not settled yet when the order is placed, and a long wait leaves more time for changes. If so, faster delivery would help, and settling both before ordering would help more.'] },
-    { h: 'Vermutlich, beweisen können die Daten es aber nicht: Lange Wartezeiten und Korrekturen treten zusammen auf, dass das eine zum anderen führt, zeigen sie nicht.', b: ['Gut passen würde: Menge und Preis stehen bei der Bestellung noch nicht fest, und je länger die Ware braucht, desto mehr ändert sich noch. Dann würde eine schnellere Lieferung helfen, und noch mehr, beides vor der Bestellung zu klären.'] },
+    { h: 'Probably, but the data cannot prove it. Long waits and corrections go together, and nothing here shows that one causes the other.', b: ['A likely reading is that quantity and price are not settled yet when the order is placed, and a long wait leaves more time for changes. If so, faster delivery would help, and settling both before ordering would help more.'] },
+    { h: 'Vermutlich, beweisen können die Daten es aber nicht. Lange Wartezeiten und Korrekturen treten zusammen auf, dass das eine zum anderen führt, zeigen sie nicht.', b: ['Gut passen würde: Menge und Preis stehen bei der Bestellung noch nicht fest, und je länger die Ware braucht, desto mehr ändert sich noch. Dann würde eine schnellere Lieferung helfen, und noch mehr, beides vor der Bestellung zu klären.'] },
     ['first', 'waiting'],
   ),
   proof: said(
@@ -890,8 +890,8 @@ export const MISSING: Record<string, Missing> = {
     uses: 'problem',
     what: (c) =>
       c.items.source === 'file'
-        ? ['The data cannot tell that in money: what a problem costs is in no order list.', 'In Geld lässt sich das nicht sagen: Was ein Problem kostet, steht in keiner Bestellliste.']
-        : ['The data cannot tell that in money: the amounts were scaled by an unknown factor before publication, so they are not euros.', 'In Geld lässt sich das nicht sagen: Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert und sind keine Euro.'],
+        ? ['The data cannot tell that in money. What a problem costs is in no order list.', 'In Geld lässt sich das nicht sagen. Was ein Problem kostet, steht in keiner Bestellliste.']
+        : ['The data cannot tell that in money. The amounts were scaled by an unknown factor before publication, so they are not euros.', 'In Geld lässt sich das nicht sagen. Die Beträge in den Daten wurden vor der Veröffentlichung mit einem unbekannten Faktor skaliert und sind keine Euro.'],
     instead: (c) => {
       const de = c.lang === 'de'
       const ofValue = c.items.value ? run(c.items, { measure: 'problem', stat: 'value' }) : NaN
@@ -988,7 +988,7 @@ export const MISSING: Record<string, Missing> = {
   },
   effort: {
     uses: 'changed',
-    what: ['How much working time that takes is not in the data: it records when a step was done, not how long somebody worked on it.', 'Wie viel Arbeitszeit das kostet, steht nicht in den Daten: Sie halten fest, wann ein Schritt erledigt wurde, nicht wie lange jemand daran saß.'],
+    what: ['How much working time that takes is not in the data. It records when a step was done, not how long somebody worked on it.', 'Wie viel Arbeitszeit das kostet, steht nicht in den Daten. Sie halten fest, wann ein Schritt erledigt wurde, nicht wie lange jemand daran saß.'],
     instead: (c, where) => [c.lang === 'de' ? r`Zählen lässt sich, wie oft Arbeit doppelt anfiel: Bei ${shown(c, 'changed', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''} wurde nach der Bestellung etwas geändert oder storniert.` : r`What can be counted is how often work was done twice: on ${shown(c, 'changed', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''} something was changed or cancelled after ordering.`],
     next: (c) => [askMost('changed', 'area', c.lang), askFix('changed', [], c.lang)],
   },

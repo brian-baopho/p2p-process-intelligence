@@ -338,8 +338,8 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   } else if (m === 'early') {
     const third = all.hit ? inside.hit / all.hit : 0
     headline = de
-      ? r`${cap(here)} scheint erst gekauft und danach bestellt zu werden: Bei ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen (${inRate}) ist die Rechnung älter als die Bestellung.`
-      : r`It looks as if ${name} is bought from first and ordered from later: on ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items (${inRate}) the invoice is older than the order.`
+      ? r`${cap(here)} scheint erst gekauft und danach bestellt zu werden. Bei ${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen (${inRate}) ist die Rechnung älter als die Bestellung.`
+      : r`It looks as if ${name} is bought from first and ordered from later. On ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items (${inRate}) the invoice is older than the order.`
     body.length = 0
     body.push(
       ...pattern(c, m, where),
@@ -477,8 +477,8 @@ function company(c: Ctx, m: ShareId): Piece {
         headline:
           id === 'problem'
             ? de
-              ? r`Die meisten Probleme sind Nacharbeit, und die nimmt mit der Wartezeit zu: Je länger die Ware braucht, desto öfter wird die Bestellung korrigiert.`
-              : r`Most problems are rework, and rework grows with the waiting time: the longer the goods take, the more often the order is corrected.`
+              ? r`Die meisten Probleme sind Nacharbeit, und die nimmt mit der Wartezeit zu. Je länger die Ware braucht, desto öfter wird die Bestellung korrigiert.`
+              : r`Most problems are rework, and rework grows with the waiting time. The longer the goods take, the more often the order is corrected.`
             : w1.headline,
         body: [...w1.body, r`${spread} ${area[0] ?? ''}`, ...pattern(c, 'changed', [])],
         next: [...(worst ? [askWhy(id, [{ by: 'area', is: [worst.name] }], lang)] : []), ...asks(lang, 'first')],
