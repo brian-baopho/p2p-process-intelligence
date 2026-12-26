@@ -20,6 +20,11 @@ export interface Ctx {
 }
 
 export interface Label {
+  /** The one the picture is about. */
+  big?: boolean
+  /** What fits where there is little room, such as under nine bars on a phone. */
+  tiny?: Rich
+  tinySmall?: Rich
   text: Rich
   /** A second, quieter line. */
   small?: Rich

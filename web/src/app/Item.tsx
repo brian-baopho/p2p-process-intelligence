@@ -1,0 +1,78 @@
+// One item out of a quarter of a million: a name tag under the magnifying glass, and the card
+// with its real dates once a visitor picks it.
+
+import { useEffect } from 'react'
+import { dateOf, history } from '../answer/facts.ts'
+import { checkLabel } from '../answer/kit.ts'
+import { valueName } from '../answer/words.ts'
+import { BIT, itemName } from '../data/items.ts'
+import { useApp, useStore } from './store.ts'
+import { ui } from '../text/ui.ts'
+
+function useItem(i: number) {
+  const store = useStore()
+  const { have } = useApp()
+  const c = store.ctx()!
+  const { items } = c
+  const d = items.dims
+  return {
+    c,
+    vendor: d.vendor.names[d.vendor.of[i]],
+    area: d.area.names.length > 1 ? valueName('area', d.area.names[d.area.of[i]], c.lang) : '',
+    reasons: items.checks.filter((k) => items.bits[i] & BIT[k]),
+    name: have.has('steps') ? itemName(items, i) : '',
+  }
+}
+
+export function ItemHint({ i, x, y, width }: { i: number; x: number; y: number; width: number }) {
+  const { c, vendor, area, reasons } = useItem(i)
+  return (
+    <p className="hint" style={{ left: Math.min(x, width - 270), top: y + 22 }}>
+      <b>{vendor}</b>
+      {area && <>, {area}</>}
+      <br />
+      {reasons.length ? c.f.list(reasons.map((k) => checkLabel(k, c))) : c.lang === 'de' ? 'in der Reihe' : 'in line'}
+    </p>
+  )
+}
+
+export function ItemCard({ i }: { i: number }) {
+  const store = useStore()
+  const { have, lang } = useApp()
+  const { c, vendor, area, reasons, name } = useItem(i)
+  const de = lang === 'de'
+  useEffect(() => {
+    void store.need(['paths', 'times', 'steps'])
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && store.set({ marked: -1 })
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [store])
+  const list = have.has('steps') && have.has('paths') ? history(c.items, i, lang) : []
+  return (
+    <section className="item" aria-label={name}>
+      <header>
+        <h2>{name || '…'}</h2>
+        <button type="button" className="plain" onClick={() => store.set({ marked: -1 })}>
+          {ui('close', lang)}
+        </button>
+      </header>
+      <p>
+        {vendor}
+        {area && <>, {area}</>}
+        <br />
+        <strong>{reasons.length ? c.f.list(reasons.map((k) => checkLabel(k, c))) : de ? 'Ohne Problem durchgelaufen' : 'Went through without a problem'}</strong>
+      </p>
+      <ol>
+        {list.map((e, k) => (
+          <li key={k} data-changes={e.changes || undefined}>
+            <time>{k && list[k - 1].day === e.day ? '' : c.f.date(dateOf(c.items, e.day))}</time>
+            <span>
+              {e.what}
+              {e.times > 1 && <small> {de ? `${e.times}-mal in Folge` : `${e.times} times in a row`}</small>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

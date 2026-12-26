@@ -90,7 +90,7 @@ export function linePicture(c: Ctx, o: { out?: boolean; bits?: Uint16Array; only
       for (let i = 0; i < items.n; i++) if (bits[i] & BIT[k]) count++
       if (!count || (o.only && o.only !== k)) continue
       const n = o.bits ? num(f.int(count)) : shown(c, k, 'count')
-      labels[k] = { text: [n], small: [checkLabel(k, c)], ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
+      labels[k] = { text: [n], small: [checkLabel(k, c)], tinySmall: k === 'early' ? [de ? 'Rechnung zu früh' : 'invoiced too early'] : undefined, ink: BIT[k], ask: o.bits ? undefined : checkQuestion(k, c) }
     }
   }
   const problem = share(items, 'problem')
@@ -140,19 +140,22 @@ export interface Row {
   text: Rich
   small?: Rich
   ask?: string
+  /** A shorter name for narrow screens. */
+  tiny?: string
 }
 
 /** Bars built from the items they count. */
-export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string } = {}): PictureSpec {
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: (i: number) => number, o: { upright?: boolean; alt?: string; axis?: string } = {}): PictureSpec {
   const top = Math.max(1e-9, ...rows.map((x) => x.value))
   const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
   const labels: Record<string, Label> = {}
   for (const x of rows) {
-    labels[x.id] = { text: [x.name], ask: x.ask }
-    labels[`${x.id}:value`] = { text: x.text, small: x.small }
+    labels[x.id] = { text: [x.name], ask: x.ask, tiny: x.tiny ? [x.tiny] : undefined }
+    labels[`${x.id}:value`] = { text: x.text, small: x.small, tiny: x.tiny ? [c.f.pct(x.value, 0)] : undefined }
   }
+  if (o.axis) labels.axis = { text: [], small: [o.axis] }
   return {
-    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, o),
+    build: (room) => barsScene(c.items, c.sketch, room, bars, groupOf, ink, { upright: o.upright, axis: !!o.axis }),
     labels,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
   }

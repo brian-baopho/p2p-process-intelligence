@@ -147,7 +147,7 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
   const g = groups(items, 'wait')
   const { hit } = property(items, id)
   const slot = new Map(p.rows.map((x, k) => [x.key, k]))
-  const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), value: rate(x), text: [val(x)] }))
+  const bars: Row[] = p.rows.map((x) => ({ id: `wait:${x.key}`, name: waitName(x.name, lang), tiny: x.name.replace('-', '–'), value: rate(x), text: [val(x)] }))
   const long = WAIT_EDGES[p.last.key]
   return {
     headline: de ? ['Je länger die Ware auf sich warten lässt, desto öfter muss die Bestellung korrigiert werden.'] : ['The longer the goods take, the more often an order has to be corrected.'],
@@ -157,7 +157,10 @@ export function waiting(c: Ctx, id: ShareId = 'changed'): Piece | null {
         : r`When the goods arrive within a week, ${val(p.first)} of the items are reworked. After ${long} days or more it is ${val(p.last)}.`,
     ],
     guess: guessFor('changed', c),
-    picture: barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), paint(items, id), { upright: true }),
+    picture: barsPicture(c, bars, (i) => (hit[i] ? (slot.get(g.of[i]) ?? -1) : -1), paint(items, id), {
+      upright: true,
+      axis: de ? 'Tage von der Bestellung bis zum Wareneingang' : 'Days from the order to the goods',
+    }),
     next: asks(lang, 'wait', 'kinds'),
   }
 }

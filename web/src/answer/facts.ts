@@ -114,6 +114,8 @@ export interface Event {
   what: string
   name: string
   changes: boolean
+  /** How many times in a row it happened, starting on that day. */
+  times: number
 }
 
 /** The dated history of one item. */
@@ -124,7 +126,7 @@ export function history(items: Items, i: number, lang: Ctx['lang']): Event[] {
   const out: Event[] = []
   for (let k = p.from[v], e = steps.from[i]; k < p.from[v + 1]; k++, e++) {
     const a = p.activities[p.steps[k]]
-    out.push({ day: steps.day[e], what: say(stepWords(a.name).event, lang), name: a.name, changes: a.changes })
+    out.push({ day: steps.day[e], what: say(stepWords(a.name).event, lang), name: a.name, changes: a.changes, times: steps.repeat[e] + 1 })
   }
   return out
 }
@@ -154,7 +156,7 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
   const d = items.dims
   const found = items.checks.filter((k) => items.bits[i] & BIT[k])
   const name = itemName(items, i)
-  const total = t.paid[i] !== NEVER ? (t.paid[i] - t.po[i]) / DAY : NaN
+  const total = t.paid[i] !== NEVER && t.po[i] !== NEVER ? (t.paid[i] - t.po[i]) / DAY : NaN
   const vendor = d.vendor.names[d.vendor.of[i]]
   return {
     headline: found.length
@@ -169,7 +171,7 @@ export function item(c: Ctx, s: Extract<Step, { kind: 'item' }>): Piece {
         ? r`Bestellt bei ${vendor} in der Warengruppe ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, nach ${tagen(f.days(total))} bezahlt` : ', bis zum Ende der Daten nicht bezahlt'}.`
         : r`Ordered from ${vendor} in ${valueName('area', d.area.names[d.area.of[i]], lang)}${total === total ? `, paid after ${f.days(total)}` : ', not paid by the end of the data'}.`,
     ],
-    table: { head: [de ? 'Datum' : 'Date', de ? 'Was geschah' : 'What happened', de ? 'Schritt in den Daten' : 'Step in the data'], rows: list.map((e) => [[f.date(dateOf(items, e.day))], [e.what], [e.name]]) },
+    table: { head: [de ? 'Datum' : 'Date', de ? 'Was geschah' : 'What happened', de ? 'Schritt in den Daten' : 'Step in the data'], rows: list.map((e) => [[f.date(dateOf(items, e.day))], [e.times > 1 ? `${e.what} (${e.times}×)` : e.what], [e.name]]) },
     next: [askAbout(vendor, 'vendor', lang)],
   }
 }

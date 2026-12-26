@@ -2,7 +2,7 @@
 // moves them (WebGL 2, no library). Machines without one get `PaperCrowd`, which draws the same
 // picture with the processor and moves only part of the crowd.
 
-import { dotAt, hash, type Dot, type Formation, type Scene } from './formation.ts'
+import { dotAt, hash, INK, type Dot, type Formation, type Scene } from './formation.ts'
 import { palette, type Palette, type Theme } from './palette.ts'
 import { WALK_GLSL, type Line } from './walk.ts'
 
@@ -26,6 +26,8 @@ export interface CrowdView {
   show(f: Formation, o?: ShowOptions): void
   /** Magnifies the dots around a point; null removes the glass. */
   lens(l: Lens | null): void
+  /** Keeps one item bright and big and fades all others; -1 ends it. */
+  mark(i: number): void
   /** The item under a point, or -1. */
   pick(x: number, y: number, within?: number): number
   /** Where an item is now. */
@@ -47,6 +49,7 @@ layout(location = 3) in uvec4 lb;
 uniform vec2 size;
 uniform vec4 lens;
 uniform float dpr, t, time, swirl, grow;
+uniform int marked;
 uniform sampler2D ink;
 flat out vec4 color;
 flat out float px;
@@ -89,6 +92,14 @@ void main() {
     }
   }
   c *= 1. + (r - .5) * .14;
+  if (marked >= 0) {
+    if (gl_VertexID == marked) {
+      px = max(px, 13. * dpr);
+      seen = 1.;
+      if (b.w * b.z < .5) c = texelFetch(ink, ivec2(${INK.strong}, 0), 0).rgb;
+    }
+    else seen *= .16;
+  }
   // Dots under one device pixel cannot shrink further, so they fade instead.
   if (px < 1.) { seen *= px * px; px = 1.; }
   color = vec4(min(c, 1.), seen);
@@ -129,6 +140,7 @@ abstract class Base implements CrowdView {
   protected height = 1
   protected dpr = 1
   protected glass: Lens | null = null
+  protected marked = -1
   protected colours: Palette = palette('light')
   /** Random order, so that any first part of it is a fair sample. */
   protected order: Uint32Array
@@ -216,6 +228,12 @@ abstract class Base implements CrowdView {
   lens(l: Lens | null) {
     if (!l && !this.glass) return
     this.glass = l
+    this.wake()
+  }
+
+  mark(i: number) {
+    if (i === this.marked) return
+    this.marked = i
     this.wake()
   }
 
@@ -442,7 +460,10 @@ export class GpuCrowd extends Base {
     gl.uniform4f(this.at('lens'), this.glass?.x ?? 0, this.glass?.y ?? 0, this.glass?.radius ?? 0, 5)
     this.setLine('A', s.a.line)
     this.setLine('B', s.b.line)
+    gl.uniform1i(this.at('marked'), this.marked)
     gl.drawElements(gl.POINTS, Math.round(this.n * part), gl.UNSIGNED_INT, 0)
+    // Once more on top, so that nobody walks over the one being followed.
+    if (this.marked >= 0) gl.drawArrays(gl.POINTS, this.marked, 1)
   }
 
   override destroy() {
@@ -515,10 +536,15 @@ export class PaperCrowd extends Base {
     const grow = Math.min(2.2, Math.sqrt(1 / part))
     const count = Math.round(this.n * part)
     const glass = this.glass
-    for (let k = 0; k < count; k++) {
-      dotAt(scene, this.order[k], d)
+    const { marked } = this
+    for (let k = 0; k <= count; k++) {
+      // The marked item comes last, on top of the others.
+      const i = k < count ? this.order[k] : marked
+      if (i < 0) break
+      dotAt(scene, i, d)
+      if (marked >= 0) d.opacity = i === marked ? 1 : d.opacity * 0.16
       if (d.opacity < 0.02 || d.size <= 0) continue
-      let size = d.size * dpr * grow
+      let size = (i === marked ? Math.max(d.size, 13) : d.size) * dpr * grow
       let { x, y } = d
       if (glass) {
         const vx = x - glass.x
@@ -531,7 +557,7 @@ export class PaperCrowd extends Base {
           size *= 1 + 4 * (1 - l) * (1 - l)
         }
       }
-      let c = this.blend(inks[0], inks[d.inkB], d.offB)
+      let c = this.blend(inks[0], inks[i === marked && d.inkB * d.offB < 0.5 ? INK.strong : d.inkB], i === marked ? 1 : d.offB)
       if (d.mix < 1) c = this.blend(this.blend(inks[0], inks[d.inkA], d.offA), c, d.mix)
       if (d.opacity < 0.98) c = this.blend(paper, c, d.opacity)
       const s = Math.max(1, Math.round(size))
@@ -561,7 +587,6 @@ export function createCrowd(canvas: HTMLCanvasElement, n: number, force?: string
       depth: false,
       powerPreference: 'low-power',
       failIfMajorPerformanceCaveat: force !== 'gpu',
-      preserveDrawingBuffer: true,
     }
     try {
       const gl = canvas.getContext('webgl2', options)

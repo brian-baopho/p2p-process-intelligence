@@ -2,18 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>P2P Process Intelligence</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>P2P Process Intelligence, by Pho Duc Gia Bao</title>
     <meta
       name="description"
-      content="Follow 251,646 purchase order items from order to payment: where the process takes detours, why, and what to do first. Works with your own event log, in the browser."
+      content="251,646 real purchase order items on their way from order to payment. One in five steps out of line: see where, why, and what to do about it."
     />
-    <meta name="theme-color" content="#1c2bb3" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181b23" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./data/core.bin" as="fetch" crossorigin />
+    <script>
+      {
+        let t
+        try {
+          t = localStorage.getItem('p2p-theme')
+        } catch {}
+        document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>This page needs JavaScript to draw the process.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

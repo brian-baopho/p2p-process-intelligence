@@ -54,6 +54,7 @@ export function sketchOf(items: Items): Sketch {
   let first = Infinity
   let last = -Infinity
   for (let i = 0; i < items.n; i++) {
+    if (t.po[i] === NEVER) continue
     const day = Math.floor(t.po[i] / DAY)
     first = Math.min(first, day)
     last = Math.max(last, day)
@@ -61,8 +62,9 @@ export function sketchOf(items: Items): Sketch {
     if (t.bill[i] !== NEVER && t.bill[i] < t.po[i]) early[v.of[i]].push((t.po[i] - t.bill[i]) / DAY)
   }
   const middle = (a: number[]) => (a.length ? Math.round(a.sort((x, y) => x - y)[a.length >> 1]) : -1)
-  const perDay = new Uint16Array(Math.max(1, last - first + 1))
-  for (let i = 0; i < items.n; i++) perDay[Math.floor(t.po[i] / DAY) - first]++
+  if (first > last) first = last = 0
+  const perDay = new Uint16Array(last - first + 1)
+  for (let i = 0; i < items.n; i++) if (t.po[i] !== NEVER) perDay[Math.floor(t.po[i] / DAY) - first]++
   return { wait: Int32Array.from(waits, middle), early: Int32Array.from(early, middle), firstDay: first, ordersPerDay: perDay }
 }
 
@@ -72,7 +74,7 @@ function rhythm(items: Items, sketch: Sketch): Float32Array {
   const out = new Float32Array(items.n)
   if (items.times) {
     const { po } = items.times
-    for (let i = 0; i < items.n; i++) out[i] = (po[i] / DAY - sketch.firstDay) / days.length
+    for (let i = 0; i < items.n; i++) out[i] = po[i] === NEVER ? hash(i + 31) : (po[i] / DAY - sketch.firstDay) / days.length
     return out
   }
   // Before the dates arrive: the same number of dots per day, not yet the right ones.
@@ -93,17 +95,21 @@ function rhythm(items: Items, sketch: Sketch): Float32Array {
   return out
 }
 
+/** Height of a label with two lines, and of the big one a picture is about. */
+const LABEL = 44
+const ACCENT = 58
+
 export function lineIn(room: Room, vertical = room.phone): Line {
   if (vertical) {
-    const top = room.y + 10
-    const bottom = room.y + room.h - 10
+    const top = room.y + LABEL + 2
+    const bottom = room.y + room.h - LABEL + 6
     const at = [0, 1 / 3, 2 / 3, 1].map((k) => top + k * (bottom - top)) as Line['at']
     const across = room.x + room.w * 0.36
     return { at, across, thick: 13, unit: (room.x + room.w - across) / 4.35, vertical: true }
   }
-  // Loops need 4.2 units above the line, early invoices about 2 below it.
-  const unit = room.h / 6.8
-  const across = room.y + 4.55 * unit
+  // Loops need 4.1 units above the line, early invoices 2.25 below it, and both ends a label.
+  const unit = (room.h - 2 * LABEL) / 6.35
+  const across = room.y + LABEL + 4.1 * unit
   const at = [0, 1 / 3, 2 / 3, 1].map((k) => room.x + k * room.w) as Line['at']
   return { at, across, thick: clamp(unit * 0.3, 12, 26), unit, vertical: false }
 }
@@ -293,6 +299,95 @@ const inset = (r: Rect, by: number): Rect => {
   return { x: r.x + m / 2, y: r.y + m / 2, w: r.w - m, h: r.h - m }
 }
 
+export interface Block {
+  id: string
+  /** Vendor numbers of this block, biggest first, with their item counts. */
+  tiles: { key: number; n: number }[]
+}
+
+/**
+ * A map of the whole company: every block is a spend area, every tile in it a vendor, every dot
+ * an item. Items out of line keep their colour, so trouble shows where it sits.
+ */
+export function mapScene(items: Items, room: Room, by: ArrayLike<number>, tilesOf: ArrayLike<number>, blocks: Block[], accent?: string): Picture {
+  const f = makeFormation(items.n)
+  const vendors = tilesOf as Uint16Array
+  // Every pair of block and vendor is one slot.
+  const width = 1 + blocks.reduce((m, b) => b.tiles.reduce((x, t) => Math.max(x, t.key), m), 0)
+  const slot = new Int32Array(blocks.length * width).fill(-1)
+  const blockOf = new Map(blocks.map((b, k) => [+b.id, k]))
+  let slots = 0
+  blocks.forEach((b, k) => b.tiles.forEach((t) => (slot[k * width + t.key] = slots++)))
+  const sorted = sortInto(
+    items.n,
+    slots,
+    (i) => {
+      const k = blockOf.get(by[i])
+      return k === undefined ? -1 : slot[k * width + vendors[i]]
+    },
+    (i) => (items.bits[i] & ANY_CHECK ? 16 - (items.bits[i] & ANY_CHECK) : 20),
+  )
+  const gap = room.phone ? 5 : 9
+  const strip = room.phone ? 17 : 24
+  const sizes = blocks.map((b) => b.tiles.reduce((s, t) => s + t.n, 0))
+  let boxes = tiles(sizes, room)
+  const at0 = blocks.findIndex((b) => b.id === accent)
+  if (room.phone && at0 >= 0) {
+    // On a phone the block in question would be tiny, so it stands on its own above all others.
+    const head = ACCENT + 2 * gap
+    const h = head + ((room.h - head) * sizes[at0]) / sizes.reduce((s, n) => s + n, 0)
+    const others = tiles(sizes.filter((_, k) => k !== at0), { ...room, y: room.y + h, h: room.h - h })
+    boxes = sizes.map((_, k) => (k === at0 ? { ...room, h } : others[k > at0 ? k - 1 : k]))
+  }
+  const anchors: Anchor[] = []
+  let at = 0
+  blocks.forEach((b, k) => {
+    const box = inset(boxes[k], gap)
+    const mine = b.id === accent
+    const high = mine ? ACCENT : strip
+    const named = mine || (box.w > (room.phone ? 74 : 116) && box.h > high * 2.6)
+    const inner = named ? { ...box, y: box.y + high, h: box.h - high } : box
+    if (named) anchors.push({ id: b.id, x: box.x, y: box.y + high - (room.phone ? 3 : 5), align: 'left', valign: 'bottom', max: mine ? Math.max(box.w, 150) : box.w })
+    tiles(b.tiles.map((t) => t.n), inner).forEach((r) => {
+      stand(f, sorted.index, sorted.from[at], sorted.from[at + 1], inset(r, room.phone ? 0.8 : 1.6), (i) => items.bits[i] & ANY_CHECK, 'across', 5)
+      if (accent && !mine) for (let j = sorted.from[at]; j < sorted.from[at + 1]; j++) f.look[4 * sorted.index[j] + 3] = 92
+      at++
+    })
+  })
+  return { formation: f, anchors }
+}
+
+/** The crowd writes a few words. `inside` says whether a point of the text field is ink. */
+export function wordScene(items: Items, sketch: Sketch, room: Room, word: { w: number; h: number; inside(x: number, y: number): boolean }): Picture {
+  const f = startGround(items, sketch, room)
+  const writers: number[] = []
+  for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) writers.push(i)
+  // In a fixed random order, so that every letter gets the same mix of colours.
+  writers.sort((a, b) => hash(a + 211) - hash(b + 211))
+  const scale = Math.min(room.w / word.w, room.h / word.h)
+  let area = 0
+  const probe = Math.max(1, Math.round(word.w / 700))
+  for (let y = 0; y < word.h; y += probe) for (let x = 0; x < word.w; x += probe) if (word.inside(x, y)) area += probe * probe
+  const pitch = Math.max(room.phone ? 1.5 : 2, Math.sqrt((area * scale * scale) / Math.max(1, writers.length)))
+  const left = room.x
+  const top = room.y + (room.h - word.h * scale) / 2
+  let k = 0
+  for (let y = pitch / 2, row = 0; y < word.h * scale; y += pitch, row++) {
+    for (let x = pitch / 2 + (row % 2 ? pitch / 2 : 0); x < word.w * scale && k < writers.length; x += pitch) {
+      if (!word.inside(x / scale, y / scale)) continue
+      const i = writers[k++]
+      const p = 4 * i
+      f.place[p] = left + x + (hash(i) - 0.5) * 0.35 * pitch
+      f.place[p + 1] = top + y + (hash(i + 13) - 0.5) * 0.35 * pitch
+      f.place[p + 2] = f.place[p + 3] = 0
+      f.look[p] = 0
+      f.look[p + 1] = items.bits[i] & ANY_CHECK
+      f.look[p + 2] = clamp(pitch * 0.92 * 8, 8, 40)
+    }
+  }
+  return { formation: f, anchors: [{ id: 'under', x: left, y: top + word.h * scale + 10, align: 'left', valign: 'top', max: room.w }] }
+}
+
 export interface Half {
   id: string
   /** Vendor numbers, biggest first. */
@@ -371,13 +466,13 @@ export interface Bar {
  * Bars made of the items themselves. The length is the value; how close the dots stand shows
  * how many items are behind it, so a rate from a handful of items looks as thin as it is.
  */
-export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean } = {}): Picture {
+export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean } = {}): Picture {
   const f = startGround(items, sketch, room)
   const sorted = sortInto(items.n, bars.length, groupOf, inkOf)
   const anchors: Anchor[] = []
   const upright = o.upright && bars.length > 0
   if (upright) {
-    const foot = 30
+    const foot = o.axis ? 52 : 30
     const head = 30
     const gap = clamp(room.w / bars.length / 6, 3, 22)
     const w = (room.w - gap * (bars.length - 1)) / bars.length
@@ -389,6 +484,7 @@ export function barsScene(items: Items, sketch: Sketch, room: Room, bars: Bar[],
       anchors.push({ id: `${b.id}:value`, x: r.x + w / 2, y: r.y - 6, align: 'center', valign: 'bottom', max: w + gap })
       anchors.push({ id: b.id, x: r.x + w / 2, y: room.y + head + h + 8, align: 'center', valign: 'top', max: w + gap })
     })
+    if (o.axis) anchors.push({ id: 'axis', x: room.x, y: room.y + head + h + 29, align: 'left', valign: 'top', max: room.w })
     return { formation: f, anchors, rules: [{ x1: room.x, y1: room.y + head + h + 1, x2: room.x + room.w, y2: room.y + head + h + 1 }] }
   }
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)

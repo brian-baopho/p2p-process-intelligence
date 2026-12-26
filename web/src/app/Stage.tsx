@@ -1,0 +1,206 @@
+// The stage: the crowd on a canvas, with the texts that belong to it on top. On wide screens it
+// covers the whole window and the page only leaves a hole for the picture; on phones it is a box
+// that stays at the top while the text scrolls below it.
+
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
+import type { PictureSpec } from '../answer/types.ts'
+import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
+import { INK } from '../crowd/formation.ts'
+import { ANY_CHECK } from '../data/items.ts'
+import type { Anchor, Picture, Room } from '../stage/pictures.ts'
+import { ItemHint } from './Item.tsx'
+import { RichText } from './Rich.tsx'
+import { useApp, useStore } from './store.ts'
+
+interface Placed {
+  spec: PictureSpec
+  picture: Picture
+  room: Room
+}
+
+const PHONE = 760
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Colour of a label's dot; the CSS variables hold the same inks as the palette of the crowd. */
+export const inkVar = (ink: number): string => {
+  const one = [1, 2, 4, 8].indexOf(ink & ANY_CHECK)
+  return ink < 16 && one >= 0 ? `var(--ink-${one})` : ink === INK.calm ? 'var(--calm-dot)' : 'var(--ink)'
+}
+
+const place = (a: Anchor): CSSProperties => ({
+  left: a.x,
+  top: a.y,
+  maxWidth: a.max,
+  textAlign: a.align,
+  transform: `translate(${a.align === 'left' ? 0 : a.align === 'right' ? -100 : -50}%, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
+})
+
+export function Stage({ picture, intro, swift, hole, onOut }: {
+  picture: PictureSpec | null
+  /** Shown first, for a moment: everybody in line. */
+  intro?: PictureSpec | null
+  /** Straight and quick, for changes a visitor makes. */
+  swift?: boolean
+  hole: RefObject<HTMLElement | null>
+  /** The crowd has begun to step out of line. */
+  onOut?(): void
+}) {
+  const store = useStore()
+  const { data, theme, moving, marked } = useApp()
+  const box = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const crowd = useRef<CrowdView | null>(null)
+  const shown = useRef<{ spec: PictureSpec | null; room: Room | null }>({ spec: null, room: null })
+  const [room, setRoom] = useState<Room | null>(null)
+  const [placed, setPlaced] = useState<Placed | null>(null)
+  const [hint, setHint] = useState<{ i: number; x: number; y: number } | null>(null)
+  const still = !moving || reduced()
+
+  // Where the picture may stand. Read after every change of the page, before it is painted.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const b = box.current!.getBoundingClientRect()
+      const phone = b.width < PHONE
+      const h = hole.current?.getBoundingClientRect()
+      const next: Room =
+        phone || !h
+          ? { x: 18, y: 12, w: b.width - 36, h: b.height - 44, phone, ground: b.height - 12, width: b.width }
+          : { x: h.left - b.left, y: h.top - b.top, w: h.width, h: h.height, phone, ground: Math.min(b.height, h.bottom - b.top + 34), width: b.width }
+      setRoom((r) => (r && (Object.keys(next) as (keyof Room)[]).every((k) => Math.abs(+r[k] - +next[k]) < 1) ? r : next))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box.current!)
+    if (hole.current) watch.observe(hole.current)
+    return () => watch.disconnect()
+  }, [hole, picture])
+
+  // One crowd per data set.
+  const items = data?.items
+  useEffect(() => {
+    if (!items || !canvas.current) return
+    const force = new URLSearchParams(location.search).get('render')
+    const c = createCrowd(canvas.current, items.n, force)
+    crowd.current = c
+    shown.current = { spec: null, room: null }
+    if (import.meta.env.DEV) Object.assign(window, { crowd: c })
+    return () => {
+      c.destroy()
+      crowd.current = null
+    }
+  }, [items])
+
+  useEffect(() => crowd.current?.theme(theme), [theme, items])
+  useEffect(() => crowd.current?.pace(still ? 0 : 1), [still, items])
+  useEffect(() => crowd.current?.mark(marked), [marked, items])
+
+  // The picture itself: move the crowd whenever the picture or the room changes.
+  useEffect(() => {
+    const c = crowd.current
+    if (!c || !room || !picture || room.w < 40 || room.h < 40) return
+    const { clientWidth: w, clientHeight: h } = box.current!
+    const same = shown.current.spec === picture
+    const fresh = shown.current.spec === null
+    c.resize(w, h, Math.min(devicePixelRatio || 1, 2))
+    const next = picture.build(room)
+    let timer = 0
+    const reveal = () => setPlaced({ spec: picture, picture: next, room })
+    if (fresh && intro && !still) {
+      c.show(intro.build(room).formation, { ms: 0 })
+      timer = window.setTimeout(() => {
+        shown.current = { spec: picture, room }
+        c.show(next.formation, { ms: 2600, swirl: 0 })
+        reveal()
+        onOut?.()
+      }, 1100)
+      return () => clearTimeout(timer)
+    }
+    c.show(next.formation, same || fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
+    shown.current = { spec: picture, room }
+    reveal()
+    if (fresh) onOut?.()
+  }, [picture, room, items]) // eslint-disable-line
+
+  // A magnifying glass for the mouse, and the name of the dot in its middle.
+  const rest = useRef(0)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const at = (e: PointerEvent) => {
+    const b = canvas.current!.getBoundingClientRect()
+    return { x: e.clientX - b.left, y: e.clientY - b.top }
+  }
+  const move = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || marked >= 0) return
+    const p = at(e)
+    crowd.current?.lens({ ...p, radius: 70 })
+    setHint(null)
+    clearTimeout(rest.current)
+    rest.current = window.setTimeout(() => {
+      const i = crowd.current?.pick(p.x, p.y, 7) ?? -1
+      if (i >= 0) setHint({ i, ...p })
+    }, 110)
+  }
+  const leave = () => {
+    clearTimeout(rest.current)
+    crowd.current?.lens(null)
+    setHint(null)
+  }
+  const up = (e: PointerEvent) => {
+    const from = start.current
+    start.current = null
+    if (!from) return
+    const p = at(e)
+    const dx = p.x - from.x
+    if (e.pointerType !== 'mouse' && Math.abs(dx) > 60 && Math.abs(p.y - from.y) < 50) {
+      box.current!.dispatchEvent(new CustomEvent('swipe', { detail: dx < 0 ? 1 : -1, bubbles: true }))
+      return
+    }
+    if (Math.hypot(dx, p.y - from.y) > 8) return
+    const i = crowd.current?.pick(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) ?? -1
+    leave()
+    store.set({ marked: i === marked ? -1 : i, playing: false })
+  }
+
+  const current = placed && placed.spec === picture ? placed : null
+  return (
+    <div className="stage" ref={box} data-still={still || undefined}>
+      <canvas
+        key={items ? `${items.title}:${items.n}` : 'none'}
+        ref={canvas}
+        role="img"
+        aria-label={picture?.alt}
+        onPointerMove={move}
+        onPointerLeave={leave}
+        onPointerDown={(e) => (start.current = at(e))}
+        onPointerUp={up}
+      />
+      {current && (
+        <div className="labels" key={current.spec.alt} data-dim={marked >= 0 || undefined}>
+          {current.picture.rules?.map((l, k) => (
+            <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
+          ))}
+          {current.picture.anchors.map((a) => {
+            const l = current.spec.labels[a.id]
+            if (!l) return null
+            const short = current.room.phone
+            return (
+              <div key={a.id} className={l.big ? 'label big' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} style={place(a)}>
+                {l.text.length > 0 && (
+                  <b>
+                    {l.ink !== undefined && <i className="ink" style={{ background: inkVar(l.ink) }} />}
+                    <RichText text={(short && l.tiny) || l.text} ask={l.ask} />
+                  </b>
+                )}
+                {l.small && (
+                  <small>
+                    <RichText text={(short && l.tinySmall) || l.small} ask={l.ask} />
+                  </small>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {hint && marked < 0 && room && <ItemHint {...hint} width={room.width} />}
+    </div>
+  )
+}

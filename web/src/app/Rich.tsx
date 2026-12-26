@@ -1,0 +1,74 @@
+// Text whose numbers can be tapped. Every number that was counted opens the sheet that shows how.
+
+import { Fragment, type ReactNode } from 'react'
+import type { Rich } from '../text/rich.ts'
+import { useStore } from './store.ts'
+
+/** A question as a link: it can be tapped, opened in a new tab or copied. */
+export function Ask({ question, className, children }: { question: string; className?: string; children?: ReactNode }) {
+  const store = useStore()
+  return (
+    <a
+      className={className}
+      href={`#ask?q=${encodeURIComponent(question)}`}
+      title={children === undefined ? undefined : question}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        store.ask(question)
+      }}
+    >
+      {children ?? question}
+    </a>
+  )
+}
+
+/** Brackets and full stops stay on the same line as the number they belong to. */
+function glue(text: Rich): { x: Rich[number]; before?: string; after?: string }[] {
+  const out = text.map((x): { x: Rich[number]; before?: string; after?: string } => ({ x }))
+  out.forEach((o, k) => {
+    if (typeof o.x === 'string' || !o.x.query) return
+    const [last, next] = [out[k - 1], out[k + 1]]
+    if (last && typeof last.x === 'string') {
+      const m = last.x.match(/[^\s]{1,3}$/)
+      if (m) [last.x, o.before] = [last.x.slice(0, m.index), m[0]]
+    }
+    if (next && typeof next.x === 'string') {
+      const m = next.x.match(/^[).,;:!?%“”"]+/)
+      if (m) [next.x, o.after] = [next.x.slice(m[0].length), m[0]]
+    }
+  })
+  return out
+}
+
+/** With `ask`, the words around the numbers lead to that question. */
+export function RichText({ text, ask }: { text: Rich; ask?: string }) {
+  const store = useStore()
+  return glue(text).map(({ x, before, after }, k) => {
+    const words = typeof x === 'string' ? x : x.text
+    if (typeof x !== 'string' && x.query) {
+      const { query } = x
+      const button = (
+        <button key={k} type="button" className="num" aria-haspopup="dialog" onClick={() => store.open({ kind: 'number', text: words, query })}>
+          {words}
+        </button>
+      )
+      return before || after ? (
+        <span key={k} className="whole">
+          {before}
+          {button}
+          {after}
+        </span>
+      ) : (
+        button
+      )
+    }
+    return ask && words.trim() ? (
+      <Ask key={k} question={ask}>
+        {words}
+      </Ask>
+    ) : (
+      <Fragment key={k}>{words}</Fragment>
+    )
+  })
+}
