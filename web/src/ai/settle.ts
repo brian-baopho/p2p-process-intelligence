@@ -57,7 +57,7 @@ function covers(t: Step, s: Step): boolean {
   if (same(t, s)) return true
   if (s.kind === 'compare' || s.kind === 'fix' || s.kind === 'gap') return false
   const [a, b] = [s, t] as unknown as Record<string, unknown>[]
-  for (const key of ['by', 'measure', 'stat', 'span', 'least', 'top', 'over', 'under', 'min', 'than', 'many', 'pick', 'goal', 'part', 'days', 'versus', 'after', 'claim', 'check', 'name']) if (a[key] !== undefined && !same(a[key], b[key])) return false
+  for (const key of ['by', 'measure', 'stat', 'span', 'least', 'top', 'over', 'under', 'min', 'than', 'many', 'pick', 'goal', 'part', 'days', 'versus', 'after', 'claim', 'check', 'name', 'often', 'exactly', 'of', 'n', 'what', 'to']) if (a[key] !== undefined && !same(a[key], b[key])) return false
   // Another direction or another measure is another question, not the same one with more detail.
   if (b.least && !a.least) return false
   return conditionsOf(s).every((x) => has(conditionsOf(t), x))

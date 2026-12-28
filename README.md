@@ -68,7 +68,7 @@ flowchart LR
 | **What-if, item by item.** An item only counts as saved when none of its problems is left, so measures can be combined. | [`whatif.ts`](web/src/engine/whatif.ts) |
 | **Questions.** Rules understand the usual ones in both languages, on the visitor's device. Where the server has a key for it and the visitor agrees, a language model (Gemma 4) reads unusual ones and decides what to count. It never supplies a number. | [`question/`](web/src/question), [`prompt.ts`](web/src/ai/prompt.ts) |
 | **A quarter of a million dots.** WebGL 2 without a library, and the same picture drawn by the processor where there is no graphics card. | [`crowd/`](web/src/crowd) |
-| **Unknown files.** The app finds out what each column means and asks only when it cannot tell. | [`file/`](web/src/file) |
+| **Unknown files.** The app finds out what each column means and asks only when it cannot tell. The whole log as one CSV (142 MB, 1.6 million rows) opens in about four seconds and gives the same counts. | [`file/`](web/src/file) |
 
 The dbt models are described in [`docs/architecture.md`](docs/architecture.md), every measure in
 [`docs/METRICS.md`](docs/METRICS.md), with three worked examples, and the reasons for larger choices

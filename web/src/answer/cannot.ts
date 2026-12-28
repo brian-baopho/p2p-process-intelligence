@@ -187,7 +187,7 @@ function gapOf(c: Ctx, s: Step): Gap | null {
     case 'surprise':
       return measureGap(c, 'problem', undefined, [])
     case 'write':
-      return of(s.measure && !isSpan(s.measure) ? s.measure : 'problem', s.where)
+      return of(s.measure && (s.what === 'summary' || !isSpan(s.measure)) ? s.measure : 'problem', s.where)
     case 'example':
       return s.pick ? of('order_paid', s.where) : filterGap(c, s.where)
     case 'profile':

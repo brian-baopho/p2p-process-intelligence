@@ -127,7 +127,7 @@ function conditionOf(said: string, items: Items, m: Measure): Condition | null {
   }
   // A word of the plan itself in the wrong place narrows nothing down.
   if (/^(?:all|everything|share|count|median|as|by|and|average|at_least|\d{1,2}|company|whole company|vendors?|vendorid|spend areas?|item types?|months?)$/i.test(text) || /^[a-z]+(?:_[a-z0-9]+)+$/.test(text)) return null
-  for (const by of ['area', 'vendor', 'type', 'subarea'] as const) {
+  for (const by of ['area', 'vendor', 'type', 'subarea', 'document'] as const) {
     const name = nameIn(items.dims[by]?.names ?? [], text)
     if (name !== undefined) return { by, is: [name], ...not }
   }
@@ -304,7 +304,8 @@ function stepOf(said: WireStep, items: Items, asked: string): Step[] {
       const gone = w.measures?.length === 1 && only.stop === 'any_problem' && only.cut === undefined ? filterOf(only.where, items) : []
       if (gone.length && gone.every((x) => 'by' in x && x.not)) return [{ kind: 'count', measure: 'problem', stat: 'share', where: gone }]
       const fixes = (w.measures ?? []).flatMap((x): Fix[] => {
-        const at = filterOf(x.where, items)
+        // "The three worst vendors" are the worst in what is being stopped.
+        const at = filterOf(x.where, items, PROBLEMS[x.stop] === 'any' ? 'problem' : ((PROBLEMS[x.stop] as Check | undefined) ?? (x.stop === 'same_person_orders_and_receives' ? 'duties' : 'changed')))
         const part = x.cut === 'average' ? { part: 'usual' as const } : typeof x.cut === 'number' && x.cut > 0 && x.cut < 100 ? { part: x.cut < 1 ? x.cut : x.cut / 100 } : {}
         if (x.stop === 'price_changed' || x.stop === 'quantity_changed') return [{ check: 'changed', where: at, steps: [STATES[x.stop].step], ...part }]
         if (x.stop === 'same_person_orders_and_receives') return [{ check: 'duties', where: [...at, { rule: 1 }], ...part }]

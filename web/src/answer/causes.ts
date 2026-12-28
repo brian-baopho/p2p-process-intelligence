@@ -11,11 +11,11 @@ import { whatIf, type Fix } from '../engine/whatif.ts'
 import { concentration, drivers, LEGS, legs, outliers, type Drivers } from '../engine/why.ts'
 import { r, recount, type Rich } from '../text/rich.ts'
 import type { Piece } from './counts.ts'
-import { half, volume, waitName } from './counts.ts'
+import { half, rank, volume, waitName } from './counts.ts'
 import { barsPicture, dative, fieldPicture, inkOf, isCheck, isVendor, joinRich, linePicture, maskOf, paint, shareInside, shown, tagen, type Row } from './kit.ts'
-import { askAbout, askAverage, askFix, askMail, asks, askSlow, askWhy } from './questions.ts'
+import { askAbout, askAverage, askFix, askMail, askMost, asks, askSlow, askWhy } from './questions.ts'
 import { period } from './period.ts'
-import { happened, inScope, scopeName } from './phrases.ts'
+import { happened, inScope, scopeName, start } from './phrases.ts'
 import { legWhere, time } from './times.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, isMany, measureWords, RULES, say, stepWords, type Pair } from './words.ts'
@@ -64,7 +64,19 @@ export function pattern(c: Ctx, m: Measure, where: Filter): Rich[] {
   const { items, lang, f } = c
   const de = lang === 'de'
   const out: Rich[] = []
-  if (m === 'changed' || m.startsWith('step:')) {
+  if (m.startsWith('step:')) {
+    // One kind of change: who has most of it. The other kinds would not answer the question.
+    const most = (by: 'vendor' | 'area', n: number) =>
+      where.some((x) => 'by' in x && x.by === by && !x.not)
+        ? []
+        : concentration(items, m as ShareId, by, 0.5, where)
+            .groups.filter((x) => x.name)
+            .slice(0, n)
+            .map((x): Rich => r`${x.name} (${shown(c, m, 'count', [...where, { by, is: [x.name] }], x.hit)})`)
+    const [areas, vendors] = [most('area', 2), most('vendor', 3)]
+    if (areas.length > 1) out.push(de ? r`Die meisten Fälle liegen in ${joinRich(areas, c)}.` : r`Most cases are in ${joinRich(areas, c)}.`)
+    if (vendors.length > 1) out.push(de ? r`Bei den Lieferanten liegen ${joinRich(vendors, c)} vorn.` : r`The vendors with the most are ${joinRich(vendors, c)}.`)
+  } else if (m === 'changed') {
     const kinds = kindsOf(c, where).slice(0, 3)
     if (kinds.length)
       out.push(
@@ -105,15 +117,44 @@ const GUESS: Record<Check, [string, string]> = {
     'Der Grund steht nicht in den Daten. Eine mögliche Erklärung: Es wird zuerst gekauft, und die Bestellung wird nachgereicht, damit die Rechnung bezahlt werden kann.',
   ],
   duties: [
-    'Whether this was allowed is not in the data. Small teams could explain it, in which the person who orders is also the one at the door.',
-    'Ob das erlaubt war, steht nicht in den Daten. Denkbar sind kleine Teams, in denen dieselbe Person bestellt und die Ware entgegennimmt.',
+    'Why it is like that, and whether it was allowed, is not in the data. Small teams could explain it, in which the person who orders is also the one at the door.',
+    'Warum das so ist und ob es erlaubt war, steht nicht in den Daten. Denkbar sind kleine Teams, in denen dieselbe Person bestellt und die Ware entgegennimmt.',
   ],
   prepaid: [
     'The data does not say whether a prepayment was agreed. The other explanation would be a goods receipt that was booked too late.',
     'Ob eine Anzahlung vereinbart war, steht nicht in den Daten. Die andere Erklärung wäre ein zu spät gebuchter Wareneingang.',
   ],
 }
-export const guessFor = (m: Measure, c: Ctx): Rich => [say(GUESS[isCheck(m) ? m : m.startsWith('rule:') ? 'duties' : 'changed'], c.lang)]
+/** Reasons that fit one kind of change; the general guess is about quantities. */
+const STEP_GUESS: Record<string, [string, string]> = {
+  'Cancel Invoice Receipt': [
+    'Why an invoice was cancelled is not recorded. A possible explanation: its amount did not match the order or the goods, so it was taken back and booked again.',
+    'Warum eine Rechnung storniert wurde, steht nicht in den Daten. Eine mögliche Erklärung: Der Betrag passte nicht zur Bestellung oder zur Ware, und die Rechnung wurde neu gebucht.',
+  ],
+  'Cancel Goods Receipt': [
+    'Why a goods receipt was cancelled is not recorded. A possible explanation: a wrong quantity was booked, or the goods went back.',
+    'Warum ein Wareneingang storniert wurde, steht nicht in den Daten. Eine mögliche Erklärung: Es war die falsche Menge gebucht, oder die Ware ging zurück.',
+  ],
+  'Change Price': [
+    'Why a price was changed is not recorded. A possible explanation: it was not settled yet when the order was placed, or the price list was out of date.',
+    'Warum ein Preis geändert wurde, steht nicht in den Daten. Eine mögliche Erklärung: Er stand beim Bestellen noch nicht fest, oder die Preisliste war veraltet.',
+  ],
+}
+/** Shopping carts: whoever fills the cart usually confirms the delivery as well. */
+const CART: [string, string] = [
+  'Why it is like that, and whether it was allowed, is not in the data. A possible explanation: these orders come from a shopping cart, and there the person who asked for the goods often also confirms that they have arrived.',
+  'Warum das so ist und ob es erlaubt war, steht nicht in den Daten. Eine mögliche Erklärung: Diese Bestellungen kommen aus einem Einkaufswagen, und dort bestätigt oft dieselbe Person den Empfang, die die Ware angefordert hat.',
+]
+export const guessFor = (m: Measure, c: Ctx, where: Filter = []): Rich => [
+  say(
+    (m === 'duties' || m.startsWith('rule:')) && where.some((x) => 'by' in x && x.by === 'document' && !x.not && x.is.join() === 'EC Purchase order')
+      ? CART
+      : m.startsWith('step:')
+        ? (STEP_GUESS[m.slice(5)] ?? GUESS.changed)
+        : GUESS[isCheck(m) ? m : m.startsWith('rule:') ? 'duties' : 'changed'],
+    c.lang,
+  ),
+]
 
 /** Rates by waiting time, if they really climb. */
 export function waitPattern(c: Ctx, id: ShareId, where: Filter = []) {
@@ -296,6 +337,25 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   const by = vendorScope ? null : drivers(items, m, 'vendor', where)
   const body: Rich[] = [standing]
   const nextFix = askFix(m, where, lang)
+  const [pair] = m === 'duties' ? rulesOf(c, where) : []
+  // Nearly every case is the same pair of jobs: that says more than a list of vendors.
+  if (pair && !vendorScope && pair.n >= 0.9 * inside.hit && rate(inside) > 0.5) {
+    const spread = concentration(items, m, 'vendor', 0.5, where)
+    return {
+      headline: de
+        ? r`Weil dort fast immer dieselbe Person beides macht: „${RULES[pair.k].name[1]}“, bei ${shown(c, pair.m, 'count', where, pair.n)} von ${shown(c, 'items', 'count', where)} Positionen.`
+        : r`Because the same person nearly always does both: "${RULES[pair.k].name[0].toLowerCase()}", on ${shown(c, pair.m, 'count', where, pair.n)} of ${shown(c, 'items', 'count', where)} items.`,
+      body: [
+        standing,
+        ...(spread.groups.length > 1
+          ? [de ? r`An einzelnen Lieferanten liegt es nicht: Die Fälle verteilen sich auf ${f.int(spread.groups.length)}.` : r`It is not down to a few vendors: the cases are spread over ${f.int(spread.groups.length)} of them.`]
+          : []),
+      ],
+      guess: guessFor(m, c, where),
+      picture: fieldPicture(c, m, where),
+      next: [nextFix, askAverage(m, lang)],
+    }
+  }
   if (by && by.few.length && (by.explains || by.covers > 0.5)) {
     const names: Filter = [{ by: 'vendor', is: by.few.map((x) => x.name) }]
     const not: Filter = [...where, { by: 'vendor', is: by.few.map((x) => x.name), not: true }]
@@ -329,7 +389,7 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
     return {
       headline,
       body,
-      guess: guessFor(m, c),
+      guess: guessFor(m, c, where),
       picture: driverPicture(c, m, by, where),
       next: [nextFix, askMail(by.few[0].name, lang)],
     }
@@ -386,7 +446,7 @@ export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   return {
     headline,
     body,
-    guess: guessFor(m, c),
+    guess: guessFor(m, c, where),
     picture: fieldPicture(c, m, where),
     next: vendorScope ? [nextFix, askMail(name, lang)] : [nextFix],
   }
@@ -509,6 +569,16 @@ function company(c: Ctx, m: ShareId): Piece {
   }
   const lead = k.groups[0]
   const alone = lead && lead.hit > 0.25 * k.total
+  if (id.startsWith('step:') && !alone)
+    return {
+      headline: de
+        ? r`${happened(id, r`${shown(c, id, 'count')} von ${shown(c, id, 'base')} Positionen`, lang)} (${shown(c, id, 'share')}). Warum, steht nicht in den Daten, wohl aber, wo es sich häuft.`
+        : r`${start(happened(id, r`${shown(c, id, 'count')} of ${shown(c, id, 'base')} items`, lang))} (${shown(c, id, 'share')}). The data does not say why, but it shows where it piles up.`,
+      body: [...pattern(c, id, []), ...area, spread],
+      guess: guessFor(id, c),
+      picture: rank(c, { kind: 'rank', by: 'area', measure: id, stat: 'count', where: [] }).picture,
+      next: [askMost(id, 'vendor', lang), askMost(id, 'area', lang)],
+    }
   const headline: Rich = alone
     ? de
       ? r`Vor allem wegen eines Lieferanten: ${lead.name} steht für ${shown(c, id, 'count', [{ by: 'vendor', is: [lead.name] }], lead.hit)} von ${shown(c, id, 'count')} Fällen.`
@@ -825,8 +895,10 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
     body.push(de ? r`Beides zusammen brächte ${recount(f.int(o.back), fixes)} Positionen zurück in die Reihe.` : r`Both together would bring ${recount(f.int(o.back), fixes)} items back in line.`)
     body.push(
       ...fixes.map((x): Rich => {
-        const b = share(items, x.check)
-        return de ? r`${cap(say(measureWords(x.check).topic, lang))}: heute ${shown(c, x.check, 'count')} Positionen (${f.pct(rate(b))}).` : r`${cap(say(measureWords(x.check).topic, lang))}: ${shown(c, x.check, 'count')} items today (${f.pct(rate(b))}).`
+        const id = (x.steps ? `step:${x.steps.join('|')}` : x.check) as ShareId
+        const b = share(items, id, maskOf(c, x.where))
+        const name = `${cap(say(measureWords(id).topic, lang))}${x.where.length ? ` ${inScope(x.where, lang)}` : ''}`
+        return de ? r`${name}: heute ${shown(c, id, 'count', x.where, b.hit)} Positionen (${f.pct(rate(b))}).` : r`${name}: ${shown(c, id, 'count', x.where, b.hit)} items today (${f.pct(rate(b))}).`
       }),
     )
   } else if (see !== 'problem' && one && before.hit !== after.hit) {

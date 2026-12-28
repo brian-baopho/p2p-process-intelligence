@@ -2,7 +2,7 @@
 // commas and full stops, and small typing errors corrected against the words the app knows.
 
 /** Slips in words too short for the general correction. */
-const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to', wot: 'what', wat: 'was', sumthing: 'something', smth: 'something', sth: 'something', ppl: 'people', pls: 'please', plz: 'please', til: 'until', gehts: 'geht es', nervt: 'aerger', thx: 'thanks', fruh: 'frueh', spat: 'spaet', fur: 'fuer', uber: 'ueber', aera: 'area', aeras: 'areas', gabs: 'gab es', dauerts: 'dauert es', gibts: 'gibt es', nich: 'nicht', nem: 'einem', wheres: 'where is', hows: 'how is', watis: 'what is', whos: 'who is', lauft: 'laeuft', posten: 'positionen', arive: 'arrive', wuold: 'would', thru: 'through', defintion: 'definition', eigentlcih: 'eigentlich' }
+const SLIPS: Record<string, string> = { hwo: 'how', waht: 'what', wich: 'which', whcih: 'which', teh: 'the', adn: 'and', thier: 'their', wiviel: 'wieviel', wivile: 'wie viele', udn: 'und', dei: 'die', nciht: 'nicht', wei: 'wie', whta: 'what', hte: 'the', fro: 'for', alot: 'a lot', b4: 'before', u: 'you', ur: 'your', nen: 'einen', ne: 'eine', cuz: 'because', coz: 'because', wanna: 'want to', gonna: 'going to', wot: 'what', wat: 'was', sumthing: 'something', smth: 'something', sth: 'something', ppl: 'people', pls: 'please', plz: 'please', til: 'until', gehts: 'geht es', nervt: 'aerger', thx: 'thanks', fruh: 'frueh', spat: 'spaet', fur: 'fuer', uber: 'ueber', aera: 'area', aeras: 'areas', shwo: 'show', hw: 'how', wit: 'with', al: 'all', payd: 'paid', mor: 'more', gabs: 'gab es', dauerts: 'dauert es', gibts: 'gibt es', nich: 'nicht', nem: 'einem', wheres: 'where is', hows: 'how is', watis: 'what is', whos: 'who is', lauft: 'laeuft', posten: 'positionen', arive: 'arrive', wuold: 'would', thru: 'through', defintion: 'definition', eigentlcih: 'eigentlich' }
 
 /** Openings that say nothing about the question, but contain words like "would". */
 const POLITE =
@@ -26,6 +26,8 @@ export function normal(s: string): string {
     .replace(/\b(?:standard ?deviations?|standardabweichung(?:en)?|std\.? ?dev(?:iation)?|stdev)\b/g, 'stddev')
     .replace(/\bwas is\b/g, 'was ist')
     .replace(/([a-z]) n (?=[a-z])/g, '$1 and ')
+    // "more then 5000", but not "what helps more then?"
+    .replace(/\b(more|less|fewer|higher|lower|better|worse|bigger|smaller|longer|shorter|greater|larger|faster|slower|later|earlier|older|other|often) then (?=\d|the |an? |our |average|usual|others?\b|elsewhere|half|one|two|three|five|ten)/g, '$1 than ')
     .replace(/\b\d+ (?=(?:seconds?|sekunden?|sek|sec) )/g, '')
     // "The first with the last quarter" leaves out a word that both sides need.
     .replace(/\b(first|second|third|erste[nsrm]?|zweite[nsrm]?|dritte[nsrm]?) (with|and|to|vs|versus|mit|und|gegen|zum) ((?:the |der |dem |das |den )?(?:last|second|third|fourth|letzte[nsrm]?|zweite[nsrm]?|dritte[nsrm]?|vierte[nsrm]?)) (quarter|quartal|half|halbjahr)\b/g, '$1 $4 $2 $3 $4')

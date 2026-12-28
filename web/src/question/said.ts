@@ -4,7 +4,7 @@
 import type { Measure } from '../engine/query.ts'
 import type { Name } from './names.ts'
 import { findNumbers, type Amounts } from './names.ts'
-import { AHEAD, DEFINE, FLAGS, GROUPS, MEASURES, PHRASES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
+import { AHEAD, ALSO_CHANGED, DEFINE, FLAGS, GROUPS, MEASURES, OPEN_SOURCE, PHRASES, RULE_WORDS, rx, SELF, STOP, TERM_WORDS, TOPICS, WHO, WRITE, WRITE_VERB, type GroupWord } from './lexicon.ts'
 
 export interface Said {
   measures: { m: Measure; at: number; /** "not reworked" */ not?: boolean }[]
@@ -26,7 +26,7 @@ export interface Said {
 }
 
 /** Topics that ask for something outside the data; everything else is about the app. */
-const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms', 'contract', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
+const BEYOND = new Set(['inject', 'legal', 'benchmark', 'money', 'late', 'terms', 'contract', 'direction', 'price', 'people', 'forecast', 'period', 'outside', 'place', 'quality', 'customers', 'blame'])
 /** Only looked at when nothing else explains the clause. */
 const WEAK = new Set(['app', 'hello', 'thanks', 'built', 'code', 'tracked'])
 /** Words that point at an answer before any measure is looked for: "the most unusual vendor" is no "problem". */
@@ -94,6 +94,12 @@ export function read(clause: string, names: Name[]): Said {
   for (const [m, re] of MEASURES) {
     take(re, (at, words) => {
       if (/(?:rate|quote|quota)/.test(words)) out.flags.set('share', at)
+      // "Who is doing the best job?" is a ranking.
+      const job = m === 'problem' ? / (best|better|beste|besten|saubersten|bessere|worst|worse|schlechteste|schlechtesten) /.exec(` ${words} `) : null
+      if (job) out.flags.set(/^(?:be|sa)/.test(job[1]) ? 'least' : 'most', at)
+      // "Where do invoices come before the order least often?": the ranking stands inside the phrase.
+      const rare = / (?:am seltensten|am wenigsten|least often|least frequently|the least) /.test(` ${words} `)
+      if (rare || / (?:am haeufigsten|am oeftesten|am meisten|most often|most frequently|the most) /.test(` ${words} `)) out.flags.set(rare ? 'least' : 'most', at)
       // "Are they doing a good job?" wants a number, not "yes, 51,696 items".
       if (m === 'problem' && / (?:good|bad|well|great|decent|poor|terrible|gut|gute|schlecht|schlechte|schlimm|ordentliche) /.test(` ${words} `)) out.yesNo = false
       const before = text.slice(Math.max(0, at - 24), at + 1)
@@ -116,6 +122,7 @@ export function read(clause: string, names: Name[]): Said {
   take(judge[1], (at) => void out.flags.set('judge', at))
   out.amounts = findNumbers(text)
   text = out.amounts.text
+  take(OPEN_SOURCE, () => void out.topics.push('code'))
   topic(TOPICS.filter(([t]) => !BEYOND.has(t) && !WEAK.has(t) && t !== 'headcount' && t !== 'excluded'))
   const flag = ([name, re]: [string, RegExp]) =>
     void take(re, (at, words) => {
@@ -123,6 +130,7 @@ export function read(clause: string, names: Name[]): Said {
       if (name === 'orders' && / (?:how many|number|count|wie ?viele|anzahl|zahl) /.test(words)) out.flags.set('count', at)
     })
   GROUPS.filter(([g]) => g !== 'check' && g !== 'rule').forEach(group)
+  if (!out.measures.some((x) => x.m === 'changed' || x.m.startsWith('step:'))) take(ALSO_CHANGED, (at) => void out.measures.push({ m: 'changed', at }))
   FLAGS.filter(([name]) => !FIRST.has(name)).forEach(flag)
   take(WHO, () => void (out.who = true))
   topic(TOPICS.filter(([t]) => WEAK.has(t)))

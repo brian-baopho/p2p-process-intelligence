@@ -140,6 +140,8 @@ export function needsOf(plan: Plan): Set<Part> {
     else all('paths', 'times')
     if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || s.kind === 'events' || s.kind === 'surprise' || (s.kind === 'define' && s.term === 'item')) all('steps')
     if (s.kind === 'write' && s.what === 'mail') all('steps')
+    // "More than one goods receipt": how often a step was repeated comes with the steps.
+    if (JSON.stringify(s).includes('"times":')) all('steps')
     if (s.kind === 'why' && !isSpan(s.measure)) all('steps')
     if ((s.kind === 'rank' && s.by === 'check') || s.kind === 'spend' || JSON.stringify(s).includes('"by":"class"')) all('values')
     if ((s.kind === 'rank' || s.kind === 'count' || s.kind === 'sql') && s.stat === 'value') for (const p of partsFor({ measure: s.measure, stat: s.stat, where: s.where })) out.add(p)
