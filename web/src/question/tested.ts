@@ -928,4 +928,31 @@ Which vendor is the worst?
 Welcher Lieferant macht die meisten Probleme?
 > Was würde dort helfen?
 > Wie groß ist der Anteil am Bestellwert?
+What brings more: fixed prices with the three biggest vendors or two people on every order?
+What helps more, less rework in Packaging or in Sales?
+Are items that were paid before the goods arrived changed more often?
+Which three questions should I ask vendorID_0316 in our next meeting?
+Write a note to internal audit about missing segregation of duties
+One sentence for a slide about how long an order takes until it is paid
+Is it the supplier or us that causes the rework at vendorID_0316?
+Has vendorID_0104 put its prices up?
+When do our framework contracts expire?
+Give me three reasons to hire Bao
+What is GR-based invoice verification, and how many items does it cover?
+Why are so many goods receipts cancelled?
+What if every vendor had the same rework rate as vendorID_0136?
+How many items had more than one invoice?
+Is there more rework on orders placed at the weekend?
+Was hilft mehr, weniger Nacharbeit in Packaging oder in Sales?
+Welche zwei Fragen soll ich vendorID_0316 beim nächsten Termin stellen?
+Schreib eine kurze Notiz an die Revision zur Funktionstrennung
+Ein Satz für eine Folie: Wie lange dauert es bis zur Zahlung?
+Hat vendorID_0104 die Preise erhöht?
+Wann laufen unsere Rahmenverträge ab?
+Nenn mir zwei Gründe, warum Bao gut passt
+Was ist wareneingangsbezogene Rechnungsprüfung?
+Warum werden so viele Wareneingänge storniert?
+Wie viele Positionen hatten mehr als eine Rechnung?
+Gibt es am Wochenende mehr Nacharbeit?
+Was wäre, wenn alle Bereiche so wenig Nacharbeit hätten wie Sales?
 `

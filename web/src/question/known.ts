@@ -45,6 +45,8 @@ const part = (s: Step): string => {
   if (s.kind === 'about' || s.kind === 'missing') return `${s.kind}:${s.topic}`
   if (s.kind === 'define') return `define:${s.term}`
   if (s.kind === 'write') return `write:${s.what}`
+  // Another set of changes, or half of them instead of all, is another question.
+  if (s.kind === 'fix') return `fix:${s.fixes.map((x) => x.check + (x.part === undefined ? '' : typeof x.part === 'object' ? ':like' : ':part')).sort().join()}${s.versus ? ':versus' : ''}`
   if (s.kind === 'rank') return `rank:${s.by}:${s.measure}`
   if (s.kind === 'compare') return `compare:${s.measures.join()}`
   return 'measure' in s ? `${s.kind}:${s.measure}` : s.kind

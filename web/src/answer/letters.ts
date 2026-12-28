@@ -3,8 +3,8 @@
 // language model gets these lines as facts, and its text is checked against them (src/ai/write.ts).
 
 import type { Check } from '../data/items.ts'
-import { groups, property, rate, share, type ShareId, type SpanId } from '../engine/measure.ts'
-import { run } from '../engine/query.ts'
+import { groups, property, rate, share, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
+import { isSpan, run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
 import { concentration, drivers, outliers } from '../engine/why.ts'
@@ -14,7 +14,7 @@ import { changes, kindsOf, levers, ordersIn, planPhrase, rulesOf, striking, wait
 import { fieldPicture, isCheck, isVendor, joinRich, linePicture, maskOf, shown } from './kit.ts'
 import { period } from './period.ts'
 import { happened, inScope, scopeName } from './phrases.ts'
-import { askAbout, askFix, askMail, asks, askWhy } from './questions.ts'
+import { askAbout, askFix, askMail, askMost, asks, askSlow, askWhy } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, measureWords, RULES, say, stepWords, type Pair } from './words.ts'
 
@@ -61,6 +61,11 @@ export function risks(c: Ctx, where: Filter, most = 3): Rich[] {
 }
 
 export function write(c: Ctx, s: Write): Piece {
+  // "One sentence about how long we take to pay": times are not cases, so there is always something to say.
+  if (s.measure && isSpan(s.measure) && s.what === 'summary') {
+    const made = howLong(c, s, s.measure)
+    return { ...made, body: made.body ?? [], next: made.next ?? [] }
+  }
   const id: ShareId = s.measure && isCheck(s.measure) ? s.measure : 'problem'
   const { hit, base } = share(c.items, id, maskOf(c, s.where))
   if (!hit && s.what !== 'simple') {
@@ -72,7 +77,7 @@ export function write(c: Ctx, s: Write): Piece {
       next: asks(c.lang, 'biggest'),
     }
   }
-  const made = { summary, mail, agenda, simple }[s.what](c, s)
+  const made = { summary, mail, agenda, simple, questions }[s.what](c, s)
   return { ...made, body: made.body ?? [], next: made.next ?? [] }
 }
 
@@ -158,6 +163,47 @@ function summary(c: Ctx, s: Write): Text {
   }
 }
 
+/** The waiting time in one to four sentences, the first of them good enough for the title of a slide. */
+function howLong(c: Ctx, s: Write, id: SpanId): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const way = say(measureWords(id).topic, lang)
+  const half = shown(c, id, 'median', where)
+  const late = shown(c, id, 'p90', where)
+  const title: Rich = de
+    ? r`${cap(way)} vergehen${scope} im Median ${half}, bei jeder zehnten Position ${late} oder mehr.`
+    : r`It takes ${half}${scope} ${way}, and ${late} or more for one item in ten.`
+  const slowest = (by: 'vendor' | 'area') =>
+    spanBy(items, id, groups(items, by), maskOf(c, where))
+      .filter((x) => x.name && x.n >= 100)
+      .sort((a, b) => b.median - a.median)[0]
+  const at = (by: 'vendor' | 'area', name: string, v: number) => shown(c, id, 'median', [...where, { by, is: [name] }], v)
+  const area = where.some((x) => 'by' in x) ? undefined : slowest('area')
+  const vendor = where.some(isVendor) ? undefined : slowest('vendor')
+  const last = id === 'order_paid' && items.times ? (['order_goods', 'goods_booked', 'booked_paid'] as const).filter((x) => Number.isFinite(run(items, { measure: x, stat: 'median', where }))) : []
+  const longest = last.length ? last.reduce((a, b) => (run(items, { measure: b, stat: 'median', where }) > run(items, { measure: a, stat: 'median', where }) ? b : a)) : undefined
+  const lines: Rich[] = [
+    title,
+    ...(longest ? [de ? r`Am längsten dauert der Abschnitt ${say(measureWords(longest).topic, lang)}: im Median ${shown(c, longest, 'median', where)}.` : r`The longest leg is the one ${say(measureWords(longest).topic, lang)}: ${shown(c, longest, 'median', where)} (median).`] : []),
+    ...(area || vendor
+      ? [
+          de
+            ? r`Am meisten Zeit ${area && vendor ? 'brauchen' : 'braucht'} ${joinRich([...(area ? [r`${area.name} (${at('area', area.name, area.median)})`] : []), ...(vendor ? [r`${vendor.name} (${at('vendor', vendor.name, vendor.median)})`] : [])], c)}.`
+            : r`${joinRich([...(area ? [r`${area.name} (${at('area', area.name, area.median)})`] : []), ...(vendor ? [r`${vendor.name} (${at('vendor', vendor.name, vendor.median)})`] : [])], c)} ${area && vendor ? 'take' : 'takes'} the most time.`,
+        ]
+      : []),
+    [de ? 'Vereinbarte Zahlungsziele und Liefertermine stehen nicht in den Daten, deshalb ist lang nicht automatisch zu spät.' : 'Agreed payment terms and delivery dates are not in the data, so long does not automatically mean late.'],
+  ]
+  const n = Math.min(s.lines ?? 4, lines.length)
+  return {
+    headline: de ? [n === 1 ? 'In einem Satz:' : `In ${f.word(n)} Sätzen, zum Weitergeben:`] : [n === 1 ? 'In one sentence:' : `In ${f.word(n)} sentences, to pass on:`],
+    letter: lines.slice(0, n),
+    next: [askSlow(where, lang), ...asks(lang, 'slowest')],
+  }
+}
+
 /** "In three sentences": the same content, cut down to what fits. */
 function inLines(c: Ctx, s: Write, n: number): Text {
   const { items, lang, f } = c
@@ -225,6 +271,36 @@ function inLines(c: Ctx, s: Write, n: number): Text {
     const one: Rich = de
       ? r`${cap(when)} hatten ${bad} von ${all} Bestellpositionen${scope} ein Problem (${part}), meist eine Korrektur nach der Bestellung${back ? r`; ${few} brächten ${f.int(back)} davon wieder in Ordnung` : ''}.`
       : r`${cap(when)}, ${bad} of ${all} order items${scope} had a problem (${part}), mostly a correction after ordering${back ? r`; ${few} would put ${f.int(back)} of them right` : ''}.`
+    // One place in a few sentences: how it stands, against the whole company.
+    const than = where.length > 0 && share(items, 'problem').base > share(items, 'problem', maskOf(c, where)).base
+    if (than && n > 1) {
+      const whole = (id: ShareId) => shown(c, id, 'share')
+      const here: Rich = de
+        ? r`${cap(when)} hatten ${bad} von ${all} Bestellpositionen${scope} mindestens ein Problem (${part}, im ganzen Unternehmen ${whole('problem')}).`
+        : r`${cap(when)}, ${bad} of ${all} order items${scope} had at least one problem (${part}, against ${whole('problem')} in the whole company).`
+      const k = items.checks.map((x) => ({ x, hit: share(items, x, maskOf(c, where)).hit })).sort((a, b) => b.hit - a.hit)[0].x
+      const paid = items.checks.length === 4 && share(items, 'clean', maskOf(c, where)).base >= 30
+      const days = items.times && Number.isFinite(run(items, { measure: 'order_paid', stat: 'median', where }))
+      const often: Rich = de
+        ? r`Am häufigsten ist ${say(measureWords(k).topic, lang)}: ${shown(c, k, 'share', where)} statt ${whole(k)}${paid ? r`; ohne jedes Problem liefen ${shown(c, 'clean', 'share', where)} der bezahlten Positionen durch, sonst sind es ${whole('clean')}` : ''}.`
+        : r`Most common is ${say(measureWords(k).topic, lang)}: ${shown(c, k, 'share', where)} against ${whole(k)}${paid ? r`; ${shown(c, 'clean', 'share', where)} of the paid items went through without any problem, against ${whole('clean')}` : ''}.`
+      const odd = items.checks
+        .filter((x) => x !== k)
+        .map((x) => ({ x, here: share(items, x, maskOf(c, where)), all: share(items, x) }))
+        .filter((x) => x.here.hit >= 20 && rate(x.here) > 1.15 * rate(x.all))
+        .sort((a, b) => b.here.hit - a.here.hit)[0]
+      const time: Rich = !days ? [] : de ? r`Von der Bestellung bis zur Zahlung vergehen dort im Median ${shown(c, 'order_paid', 'median', where)}, im ganzen Unternehmen ${shown(c, 'order_paid', 'median')}.` : r`From order to payment takes ${shown(c, 'order_paid', 'median', where)} there, ${shown(c, 'order_paid', 'median')} in the whole company (median).`
+      const watch: Rich = odd
+        ? de ? r`Im Auge behalten sollte man ${say(measureWords(odd.x).topic, lang).replace(/^die /, 'die ')}: ${shown(c, odd.x, 'count', where)} Positionen (${shown(c, odd.x, 'share', where)}, sonst ${whole(odd.x)}).` : r`One thing to watch is ${say(measureWords(odd.x).topic, lang)}: ${shown(c, odd.x, 'count', where)} items (${shown(c, odd.x, 'share', where)}, against ${whole(odd.x)}).`
+        : []
+      const told = [here, often, ...(watch.length ? [watch, time] : [time]), sits, limit].filter((x) => x.length)
+      return {
+        headline: de ? [`In ${f.word(Math.min(n, told.length))} Sätzen, zum Weitergeben:`] : [`In ${f.word(Math.min(n, told.length))} sentences, to pass on:`],
+        letter: told.slice(0, n),
+        picture: fieldPicture(c, 'problem', where),
+        next: asks(lang, 'summary', 'first'),
+      }
+    }
     const mostly = items.checks.every((k) => share(items, k, maskOf(c, where)).hit <= share(items, 'changed', maskOf(c, where)).hit)
     lines = n === 1 && mostly ? [one] : n === 2 ? [start, back ? advice : main] : n === 3 ? [start, main, advice] : n === 4 ? [start, main, advice, limit] : [start, main, sits, ...(back ? [advice] : []), limit]
   }
@@ -330,7 +406,133 @@ function note(c: Ctx, s: Write): Text {
   }
 }
 
+/** To internal audit: the facts, where to look, and a request to check. It accuses nobody. */
+function toAudit(c: Ctx, s: Write): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const { where } = s
+  const m: Check = s.measure && isCheck(s.measure) ? s.measure : items.checks.includes('duties') ? 'duties' : where.length ? striking(c, where) : 'changed'
+  const w = measureWords(m)
+  const scope = where.length ? ` ${inScope(where, lang)}` : ''
+  const rules = m === 'duties' ? rulesOf(c, where).slice(0, 2) : []
+  const half = concentration(items, m, 'vendor', 0.5, where)
+  const areas = where.some((x) => 'by' in x && x.by === 'area') ? [] : concentration(items, m, 'area', 0.5, where).groups.filter((x) => x.name).slice(0, 2)
+  const pairs = rules.map((x) => r`${de ? `„${RULES[x.k].name[1]}“` : `"${RULES[x.k].name[0]}"`} (${shown(c, x.m, 'count', where, x.n)})`)
+  const places = areas.map((x) => r`${x.name} (${shown(c, m, 'count', [...where, { by: 'area', is: [x.name] }], x.hit)})`)
+  const facts: Rich = de
+    ? r`in unseren Bestellungen${period(c).of} fällt etwas auf: ${happened(m, r`${shown(c, m, 'count', where)} von ${shown(c, m, 'base', where)} Positionen`, lang, { also: scope })} (${shown(c, m, 'share', where)}).${pairs.length ? r` Am häufigsten ist das Paar ${joinRich(pairs, c)}.` : ''}`
+    : r`Something stands out in our orders${period(c).of}: on ${shown(c, m, 'count', where)} of ${shown(c, m, 'base', where)} items${scope}, ${m === 'duties' ? 'one person did two jobs that belong in different hands' : say(w.topic, lang)} (${shown(c, m, 'share', where)}).${pairs.length ? r` The most common pair is ${joinRich(pairs, c)}.` : ''}`
+  const look: Rich[] = [
+    ...(places.length ? [de ? r`Die meisten Fälle liegen in ${joinRich(places, c)}.` : r`Most cases are in ${joinRich(places, c)}.`] : []),
+    ...(half.groups.length > 1 ? [de ? r`Die Hälfte entfällt auf ${f.int(half.count)} von ${f.int(half.of)} Lieferanten.` : r`Half of them sit with ${f.int(half.count)} of ${f.int(half.of)} vendors.`] : []),
+  ]
+  const letter: Rich[] = de
+    ? [
+        r`Betreff: ${cap(say(w.topic, lang).replace(/^(?:die|der|das) /, ''))}: bitte um Prüfung einer Stichprobe`,
+        ['Guten Tag,'],
+        facts,
+        ...(look.length ? [look.flatMap((x, k): Rich => [...(k ? [' '] : []), ...x])] : []),
+        ['Ob es dafür genehmigte Ausnahmen gab, etwa in kleinen Teams, steht nicht in den Daten. Die Zahlen sind deshalb ein Hinweis und kein Vorwurf.'],
+        ['Meine Bitte: Können Sie eine Stichprobe dieser Fälle ansehen und uns sagen, welche Kontrolle dort fehlt oder welche Ausnahme gilt? Die Liste der Positionen und die Abfrage dazu schicke ich gern mit.'],
+        ['Viele Grüße'],
+        ['[Ihr Name]'],
+      ]
+    : [
+        r`Subject: ${cap(say(w.topic, lang))}: please check a sample`,
+        ['Hello,'],
+        facts,
+        ...(look.length ? [look.flatMap((x, k): Rich => [...(k ? [' '] : []), ...x])] : []),
+        ['Whether there were approved exceptions, for example in small teams, is not in the data. So these numbers are a pointer and not an accusation.'],
+        ['My request: could you look at a sample of these cases and tell us which control is missing there, or which exception applies? I am happy to send the list of items and the query behind it.'],
+        ['Best regards'],
+        ['[Your name]'],
+      ]
+  return {
+    headline: de ? ['Entwurf einer Notiz an die Revision, mit den Zahlen aus den Daten.'] : ['A draft to internal audit, with the numbers from the data.'],
+    letter,
+    picture: where.length ? fieldPicture(c, m, where) : linePicture(c, { only: m }),
+    next: [askMost(m, 'area', lang), askWhy(m, where, lang)],
+  }
+}
+
+/** "Which three questions should I ask vendor X?": each rests on a number of theirs. */
+function questions(c: Ctx, s: Write): Text {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  let where = s.where
+  let vendor = where.find((x) => isVendor(x) && !x.not) as { is: string[] } | undefined
+  if (!vendor) {
+    const top = concentration(items, s.measure && isCheck(s.measure) ? s.measure : 'problem', 'vendor', 0.5, where).groups[0]
+    if (!top) return agenda(c, s)
+    vendor = { is: [top.name] }
+    where = [...where, { by: 'vendor', is: [top.name] }]
+  }
+  const name = vendor.is[0]
+  const own: Filter = [{ by: 'vendor', is: vendor.is }]
+  const at = (m: ShareId) => share(items, m, select(items, own))
+  const median = (id: SpanId, w: Filter = own) => (items.times ? run(items, { measure: id, stat: 'median', where: w }) : NaN)
+  const list: { weight: number; text: Rich }[] = []
+  const add = (weight: number, en: Rich, german: Rich) => list.push({ weight, text: de ? german : en })
+  const has = (m: Check) => items.checks.includes(m) && at(m).hit > 0
+  const n = (m: Measure) => shown(c, m, 'count', own)
+  const all = shown(c, 'items', 'count', own)
+  if (has('changed')) {
+    const [first, second] = kindsOf(c, own)
+    const over = rate(at('changed')) / Math.max(1e-9, rate(share(items, 'changed')))
+    if (first)
+      add(
+        3 * over,
+        r`${n('changed')} of ${all} items were corrected after ordering, on ${shown(c, first.m, 'count', own, first.n)} of them it was ${say(stepWords(first.name).many, lang)}. What do you need to know from us before we order, so that ${first.name === 'Change Price' ? 'the price' : 'the quantity'} is right the first time?`,
+        r`${n('changed')} von ${all} Positionen wurden nach der Bestellung korrigiert, bei ${shown(c, first.m, 'count', own, first.n)} davon ging es um ${say(stepWords(first.name).many, lang)}. Was müssen Sie vor der Bestellung von uns wissen, damit ${first.name === 'Change Price' ? 'der Preis' : 'die Menge'} gleich stimmt?`,
+      )
+    if (second && second.n > 0.1 * at('changed').hit)
+      add(
+        2 * over,
+        r`${cap(say(stepWords(second.name).many, lang))} come up as well (${shown(c, second.m, 'count', own, second.n)} items). Would a framework agreement with fixed prices and call-offs help both of us?`,
+        r`Dazu kommen ${say(stepWords(second.name).many, lang)} (${shown(c, second.m, 'count', own, second.n)} Positionen). Würde ein Rahmenvertrag mit festen Preisen und Abrufen uns beiden helfen?`,
+      )
+  }
+  if (has('early'))
+    add(
+      3 * (rate(at('early')) / Math.max(1e-9, rate(share(items, 'early')))),
+      r`On ${n('early')} items your invoice is dated before our order. How do our orders reach you today, and what has to change so that you get the order number first?`,
+      r`Bei ${n('early')} Positionen ist Ihre Rechnung älter als unsere Bestellung. Wie erreichen Sie unsere Aufträge heute, und was muss sich ändern, damit Sie zuerst die Bestellnummer bekommen?`,
+    )
+  if (has('prepaid'))
+    add(
+      2 * (rate(at('prepaid')) / Math.max(1e-9, rate(share(items, 'prepaid')))),
+      r`We paid for ${n('prepaid')} items before the goods were booked in. Were prepayments agreed, or did our goods receipt come too late?`,
+      r`${n('prepaid')} Positionen haben wir bezahlt, bevor der Wareneingang gebucht war. Waren Anzahlungen vereinbart, oder haben wir den Wareneingang zu spät gebucht?`,
+    )
+  const [wait, usual] = [median('order_goods'), median('order_goods', [])]
+  if (Number.isFinite(wait))
+    add(
+      wait > 1.2 * usual ? 2.5 * (wait / usual) : 0.4,
+      r`From our order to the goods receipt it takes ${shown(c, 'order_goods', 'median', own, wait)} (median), against ${f.days(usual)} in the whole company. Which delivery time can you confirm to us, and what would shorten it?`,
+      r`Von der Bestellung bis zum Wareneingang vergehen im Median ${shown(c, 'order_goods', 'median', own, wait)}, im ganzen Unternehmen ${f.days(usual)}. Welche Lieferzeit können Sie uns zusagen, und was würde sie verkürzen?`,
+    )
+  if (has('duties'))
+    add(
+      1,
+      r`On ${n('duties')} items the same person on our side did two steps. Could you send us the delivery notes, so that we can close the gap in our records?`,
+      r`Bei ${n('duties')} Positionen hat auf unserer Seite dieselbe Person zwei Schritte erledigt. Können Sie uns die Lieferscheine schicken, damit wir die Lücke in unseren Unterlagen schließen?`,
+    )
+  add(0.1, r`What goes wrong most often in our orders from your point of view, and what would you change first?`, r`Was läuft bei unseren Bestellungen aus Ihrer Sicht am häufigsten schief, und was würden Sie als Erstes ändern?`)
+  const best = list.sort((a, b) => b.weight - a.weight).slice(0, s.lines ?? 3)
+  return {
+    headline: de ? r`${cap(f.word(best.length))} ${best.length === 1 ? 'Frage' : 'Fragen'} für das Gespräch mit ${name}, jede mit einer Zahl aus den Daten.` : r`${cap(f.word(best.length))} ${best.length === 1 ? 'question' : 'questions'} for your talk with ${name}, each with a number from the data.`,
+    letter: best.map((x, k) => [`${k + 1}. `, ...x.text]),
+    note: [
+      ...(items.source === 'file' ? [] : [de ? 'Der Name des Lieferanten ist in den Daten anonymisiert. ' : 'The vendor’s name is anonymised in the data. ']),
+      de ? 'Warum etwas geändert wurde, steht nicht in den Daten. Deshalb sind es Fragen und keine Vorwürfe.' : 'Why something was changed is not in the data. That is why these are questions and not accusations.',
+    ],
+    picture: fieldPicture(c, 'problem', own),
+    next: [askMail(name, lang), askAbout(name, 'vendor', lang)],
+  }
+}
+
 function mail(c: Ctx, s: Write): Text {
+  if (s.to === 'audit') return toAudit(c, s)
   if (s.to === 'team') return note(c, s)
   const { items, lang, f } = c
   const de = lang === 'de'

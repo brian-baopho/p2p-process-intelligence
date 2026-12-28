@@ -508,7 +508,7 @@ Warum ist die Nacharbeit bei Subcontracting so hoch?
 Weshalb gibt es im Vertrieb so viele Funktionstrennungsverstöße?
     {"kind":"why","measure":"duties","where":[{"by":"area","is":["Sales"]}]}
 Is it the vendors' fault or ours?
-    {"kind":"missing","topic":"reason","where":[]}
+    {"kind":"missing","topic":"blame","where":[],"measure":"problem"}
     {"kind":"half","measure":"problem","by":"vendor","part":0.5,"where":[]}
 What is the reason for the quantity changes?
     {"kind":"why","measure":"step:Change Quantity","where":[]}
@@ -1190,6 +1190,7 @@ are my suppliers delivering late
     {"kind":"missing","topic":"late","where":[]}
     {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
 what's our maverick buying rate
+    {"kind":"define","term":"maverick"}
     {"kind":"count","measure":"early","stat":"share","where":[]}
 Give me three talking points for my steering committee on Friday.
     {"kind":"write","what":"summary","where":[]}
@@ -1451,7 +1452,7 @@ How much work does this cause?
 What about maverick buying?
     {"kind":"define","term":"maverick"}
 Who is to blame?
-    {"kind":"missing","topic":"reason","where":[]}
+    {"kind":"missing","topic":"blame","where":[],"measure":"problem"}
     {"kind":"half","measure":"problem","by":"vendor","part":0.5,"where":[]}
 Can I upload a file?
     {"kind":"about","topic":"file"}
@@ -1521,7 +1522,7 @@ Welche Lieferanten sind unzuverlässig?
 Wie viel Arbeit macht das?
     {"kind":"missing","topic":"effort","where":[]}
 Wer ist schuld?
-    {"kind":"missing","topic":"reason","where":[]}
+    {"kind":"missing","topic":"blame","where":[],"measure":"problem"}
     {"kind":"half","measure":"problem","by":"vendor","part":0.5,"where":[]}
 Kann ich eine Datei hochladen?
     {"kind":"about","topic":"file"}
@@ -1916,6 +1917,62 @@ Welcher Lieferant macht die meisten Probleme?
     {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"early","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"duties","where":[{"by":"vendor","is":["vendorID_0197"]}]},{"check":"prepaid","where":[{"by":"vendor","is":["vendorID_0197"]}]}],"see":"problem","where":[]}
 > Wie groß ist der Anteil am Bestellwert?
     {"kind":"spend","where":[{"by":"vendor","is":["vendorID_0197"]}]}
+What brings more: fixed prices with the three biggest vendors or two people on every order?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0136","vendorID_0120","vendorID_0104"]}],"steps":["Change Price"]},{"check":"duties","where":[]}],"see":"problem","where":[],"versus":true}
+What helps more, less rework in Packaging or in Sales?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Packaging"]}]},{"check":"changed","where":[{"by":"area","is":["Sales"]}]}],"see":"problem","where":[],"versus":true}
+Are items that were paid before the goods arrived changed more often?
+    {"kind":"count","measure":"changed","stat":"share","where":[{"check":"prepaid"}],"yesNo":true,"versus":"more"}
+Which three questions should I ask vendorID_0316 in our next meeting?
+    {"kind":"write","what":"questions","where":[{"by":"vendor","is":["vendorID_0316"]}],"lines":3}
+Write a note to internal audit about missing segregation of duties
+    {"kind":"write","what":"mail","where":[],"measure":"duties","to":"audit"}
+One sentence for a slide about how long an order takes until it is paid
+    {"kind":"write","what":"summary","where":[],"measure":"order_paid","lines":1}
+Is it the supplier or us that causes the rework at vendorID_0316?
+    {"kind":"missing","topic":"blame","where":[{"by":"vendor","is":["vendorID_0316"]}],"measure":"changed"}
+    {"kind":"why","measure":"changed","where":[{"by":"vendor","is":["vendorID_0316"]}]}
+Has vendorID_0104 put its prices up?
+    {"kind":"missing","topic":"direction","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+When do our framework contracts expire?
+    {"kind":"missing","topic":"contract","where":[{"by":"document","is":["Framework order"]}]}
+Give me three reasons to hire Bao
+    {"kind":"about","topic":"hire","of":"why","n":3}
+What is GR-based invoice verification, and how many items does it cover?   (not sure)
+    {"kind":"define","term":"grbased"}
+    {"kind":"count","measure":"items","stat":"count","where":[{"by":"flow","is":["3-way, invoice after GR"]}]}
+Why are so many goods receipts cancelled?
+    {"kind":"why","measure":"step:Cancel Goods Receipt","where":[]}
+What if every vendor had the same rework rate as vendorID_0136?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"vendor","is":["vendorID_0136"],"not":true}],"part":{"like":[{"by":"vendor","is":["vendorID_0136"]}]}}],"see":"changed","where":[]}
+How many items had more than one invoice?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Invoice Receipt","times":2}]}
+Is there more rework on orders placed at the weekend?
+    {"kind":"count","measure":"changed","stat":"share","where":[{"weekday":["sat","sun"]}],"yesNo":true,"versus":"more"}
+Was hilft mehr, weniger Nacharbeit in Packaging oder in Sales?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Packaging"]}]},{"check":"changed","where":[{"by":"area","is":["Sales"]}]}],"see":"problem","where":[],"versus":true}
+Welche zwei Fragen soll ich vendorID_0316 beim nächsten Termin stellen?
+    {"kind":"write","what":"questions","where":[{"by":"vendor","is":["vendorID_0316"]}],"lines":2}
+Schreib eine kurze Notiz an die Revision zur Funktionstrennung
+    {"kind":"write","what":"mail","where":[],"measure":"duties","to":"audit"}
+Ein Satz für eine Folie: Wie lange dauert es bis zur Zahlung?
+    {"kind":"write","what":"summary","where":[],"measure":"order_paid","lines":1}
+Hat vendorID_0104 die Preise erhöht?
+    {"kind":"missing","topic":"direction","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+Wann laufen unsere Rahmenverträge ab?
+    {"kind":"missing","topic":"contract","where":[{"by":"document","is":["Framework order"]}]}
+Nenn mir zwei Gründe, warum Bao gut passt
+    {"kind":"about","topic":"hire","of":"why","n":2}
+Was ist wareneingangsbezogene Rechnungsprüfung?
+    {"kind":"define","term":"grbased"}
+Warum werden so viele Wareneingänge storniert?
+    {"kind":"why","measure":"step:Cancel Goods Receipt","where":[]}
+Wie viele Positionen hatten mehr als eine Rechnung?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Invoice Receipt","times":2}]}
+Gibt es am Wochenende mehr Nacharbeit?
+    {"kind":"count","measure":"changed","stat":"share","where":[{"weekday":["sat","sun"]}],"yesNo":true,"versus":"more"}
+Was wäre, wenn alle Bereiche so wenig Nacharbeit hätten wie Sales?   (not sure)
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Sales"],"not":true}],"part":{"like":[{"by":"area","is":["Sales"]}]}}],"see":"changed","where":[]}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?

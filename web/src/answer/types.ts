@@ -84,14 +84,17 @@ export interface Answer {
 export type RankBy = GroupId | 'check' | 'rule' | 'step'
 /** What a yes-or-no question claims. */
 export type Claim = 'more' | 'less'
+/** "Is it really all the time?", "does that hardly ever happen?" */
+export type HowOften = 'always' | 'rarely'
 
 /** A question, taken apart. One question can need several steps. */
 export type Step =
-  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim }
-  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "And the second?": the ones behind the first are the answer. */ after?: true; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
+  | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim; often?: HowOften }
+  | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "And the second?": the ones behind the first are the answer. */ after?: true; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** "... never had one", "... have only one item": the groups with exactly so many. */ exactly?: number; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }
   | { kind: 'gap'; measure: Measure; high: Filter; low: Filter }
-  | { kind: 'half'; measure: Measure; by: GroupId; part: number; where: Filter }
+  /** How few groups make up a `part` of the cases, or how much the `top` few hold. */
+  | { kind: 'half'; measure: Measure; by: GroupId; part: number; top?: number; where: Filter }
   /** Order value: who holds most of it (`by`), how few vendors make up a `part` of it (an ABC analysis), or how much `where` holds. */
   | { kind: 'spend'; by?: GroupId; part?: number; top?: number; least?: boolean; /** "Do we depend on a few?" */ depend?: boolean; /** "Is that an A vendor?" */ as?: string; where: Filter }
   /** `claim`: "it went up in December, right?" is checked for that `month`. */
@@ -111,7 +114,7 @@ export type Step =
   | { kind: 'example'; where: Filter; pick?: 'longest' | 'shortest' }
   /** `sameDay`: what counts when both things happen on one day. */
   | { kind: 'define'; term: string; sameDay?: boolean }
-  | { kind: 'about'; topic: string; /** The skill somebody asked about. */ of?: string }
+  | { kind: 'about'; topic: string; /** The skill somebody asked about, or "why" for reasons to hire. */ of?: string; /** "Two reasons." */ n?: number }
   /** Which problems come together, which two are worth solving, how many items have several, or why the four rates add up to more. */
   | { kind: 'pairs'; where: Filter; goal?: 'solve' | 'several' | 'sum' }
   /** The SQL behind a number. */
@@ -123,7 +126,7 @@ export type Step =
   /** "Show me something interesting." */
   | { kind: 'surprise' }
   | { kind: 'missing'; topic: string; where?: Filter; measure?: Measure; /** A vendor that does not exist. */ name?: string }
-  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple'; where: Filter; measure?: Measure; minutes?: number; /** "In three sentences." */ lines?: number; /** An email to colleagues or to a manager instead of a vendor. */ to?: 'team' | 'boss' }
+  | { kind: 'write'; what: 'summary' | 'mail' | 'agenda' | 'simple' | 'questions'; where: Filter; measure?: Measure; minutes?: number; /** "In three sentences." */ lines?: number; /** An email to colleagues, to a manager or to internal audit instead of a vendor. */ to?: 'team' | 'boss' | 'audit' }
 
 export interface Plan {
   steps: Step[]

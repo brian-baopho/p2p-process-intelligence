@@ -37,7 +37,7 @@ function words(s: Step, lang: Lang): string | null {
     case 'time':
       return `${topic(s.span ?? 'order_paid', lang)}${at(s.where, lang)}`
     case 'why':
-      return `${de ? 'Gründe für' : 'the reasons for'} ${topic(s.measure, lang)}${at(s.where, lang)}`
+      return `${de ? `Gründe für${isSpan(s.measure) ? ' die' : ''}` : `the reasons for${isSpan(s.measure) ? ' the' : ''}`} ${topic(s.measure, lang)}${at(s.where, lang)}`
     case 'fix': {
       const [one] = s.fixes
       return `${de ? 'was sich ändert ohne' : 'what changes without'} ${f.list([...new Set(s.fixes.map((x) => topic(x.check, lang)))])}${one ? at(one.where.filter((x) => 'by' in x), lang) : ''}`

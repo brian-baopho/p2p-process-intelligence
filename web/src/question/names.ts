@@ -99,8 +99,8 @@ const QUARTER: [RegExp, number, number][] = [
   [rx(`(?:q2|(?:the )?(?:second|2nd|zweite[nsr]?|2) (?:quarter|quartals?))${YEAR}`), 4, 6],
   [rx(`(?:q3|(?:the )?(?:third|3rd|dritte[nsr]?|3) (?:quarter|quartals?))${YEAR}`), 7, 9],
   [rx(`(?:q4|(?:the )?(?:fourth|last|4th|vierte[nsr]?|letzte[nsr]?|4) (?:quarter|quartals?))${YEAR}`), 10, 12],
-  [rx(`(?:h1|(?:the )?first (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?erste[nsr]? (?:halbjahres?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 1, 6],
-  [rx(`(?:h2|(?:the )?(?:second|last|latter) (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?(?:zweite[nsr]?|letzte[nsr]?) (?:halbjahres?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 7, 12],
+  [rx(`(?:h1|(?:the )?first (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?erste[nsr]? (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 1, 6],
+  [rx(`(?:h2|(?:the )?(?:second|last|latter) (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?(?:zweite[nsr]?|letzte[nsr]?) (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 7, 12],
 ]
 const IN = '(?:(?:in|im|during|of|from|vom|aus|ordered in|bestellt im|for|fuer) )?(?:the )?(?:month of )?'
 
@@ -152,11 +152,42 @@ function findMonths(cal: Calendar, text: string, add: (r: Range, at: number) => 
 // ---- What did or did not happen to an item
 
 const REQUISITION = '(?:(?:purchase )?requisitions?|banf(?:s|en)?|bestellanforderung(?:en)?|bedarfsanforderung(?:en)?)'
-const STATES: [Condition, RegExp][] = [
+type Made = (m: string[]) => Condition | null
+const STATES: [Condition | Made, RegExp][] = [
   [{ step: 'Create Purchase Requisition Item', not: true }, rx(`(?:without|no|ohne|keine?n?)(?: an?| any| a purchase| eine?| vorherige)? ${REQUISITION}`)],
-  [{ step: 'Create Purchase Requisition Item' }, rx(`(?:with|mit|have|had|having)(?: an?| the| einer| vorheriger)? ${REQUISITION}`)],
+  [{ step: 'Create Purchase Requisition Item' }, rx(`(?:with|mit|have|had|having|has|from|via|through|haben|hatten?|hat|aus|ueber)(?: an?| the| any| a purchase| einer?| der| vorheriger?| vorherige)? ${REQUISITION}(?: (?:haben|hatten?|hat|gab|vorlag|vorliegt|dahinter|behind (?:them|it)))?`)],
   [{ step: 'Record Goods Receipt', not: true }, rx('(?:never|not) (?:arrived|delivered|received|turned up|showed up|came)|(?:no|without(?: an?| any)?|missing|zero) (?:goods receipts?|gr|deliver(?:y|ies))|nothing(?: ever)? (?:arrived|came|was delivered)|(?:nie|niemals|nicht|nichts)(?: [a-z]+){0,2} (?:angekommen|geliefert|eingetroffen|angeliefert|gekommen)|(?:ohne|keine?n?) (?:wareneingang|we|lieferung)')],
 ]
+// ---- More than once: "several goods receipts", "delivered in parts", "at least three invoices"
+
+/** Fewer than twenty: "vendors with more than 500 invoices" is about something else. */
+const OFTEN = '(?:(more than|mehr als|over|ueber) (one|a single|eine?n?m?r?|1?\\d|two|three|four|five|zwei|drei|vier|fuenf)|(at least|mindestens|min) (1?\\d|two|three|four|five|zwei|drei|vier|fuenf)|(1?\\d|two|three|zwei|drei) (?:or more|oder mehr)|several|multiple|mehrere[nr]?)'
+/** "Several invoices before the order" is one of the four problems. */
+const PLAIN = '(?! (?:before|vor|bevor|after|nach|without|ohne|cancel\\w*|storn\\w*|per|pro|je|a|im|in) )'
+const REPEATED: [string, string][] = [
+  ['Record Goods Receipt', '(?:goods receipts?|receipts?|gr|(?:partial )?deliver(?:y|ies)|shipments?|wareneing(?:ang|aenge|aengen)|(?:teil|an)?lieferung(?:en)?)'],
+  ['Record Invoice Receipt', '(?:invoices?|bills?|(?:eingangs|teil)?rechnung(?:en)?)'],
+  ['Clear Invoice', '(?:(?:partial )?payments?|(?:teil)?zahlung(?:en)?)'],
+]
+const PARTS = '(?:(?:several|multiple|two|three|many) )?(?:parts|batches|instal?ments|shipments)|(?:mehreren |zwei |drei )?(?:teilen|teillieferungen|raten|etappen)'
+const TWICE = '(?:more than once|several times|multiple times|twice|mehrfach|mehrmals|zweimal|oefter als einmal)'
+for (const [step, what] of REPEATED) {
+  STATES.push([
+    (m) => {
+      const n = m[2] ? numberOf(m[2]) + 1 : m[4] ? numberOf(m[4]) : m[5] ? numberOf(m[5]) : 2
+      return n > 1 ? { step, times: n } : { step }
+    },
+    rx(`${OFTEN} ${what}${PLAIN}`),
+  ])
+}
+STATES.push(
+  [{ step: 'Record Goods Receipt', times: 2 }, rx(`(?:in (?:${PARTS})|${TWICE}|partially|teilweise)(?: \\w+)? (?:delivered|received|geliefert|angeliefert)|(?:delivered|received|arrived|came|come|geliefert|angeliefert|gekommen|kamen|kommen)(?: \\w+)? (?:in (?:${PARTS})|${TWICE})|(?:partial|split|part) deliver(?:y|ies)|teillieferung(?:en)?|teilgeliefert\\w*`)],
+  [{ step: 'Clear Invoice', times: 2 }, rx(`(?:paid|settled|bezahlt|gezahlt|beglichen)(?: \\w+)? (?:in (?:${PARTS})|${TWICE})|(?:in (?:${PARTS})|${TWICE})(?: \\w+)? (?:paid|settled|bezahlt|gezahlt|beglichen)|(?:partial|split|part) payments?|(?:teil|raten)zahlung(?:en)?`)],
+  [{ step: 'Record Invoice Receipt', times: 2 }, rx(`(?:invoiced|billed|berechnet|abgerechnet|fakturiert)(?: \\w+)? (?:in (?:${PARTS})|${TWICE})|(?:in (?:${PARTS})|${TWICE})(?: \\w+)? (?:invoiced|billed|berechnet|abgerechnet|fakturiert)|(?:partial|split) invoices?|teilrechnung(?:en)?`)],
+)
+
+/** Saturday and Sunday together, as the day of the order. */
+const WEEKEND = rx(`(?:(?:ordered|created|placed|bought|bestellt|angelegt|erstellt) )?(?:(?:on|at|over|during|am|an|vom|von|fuers|zum) )?(?:(?:an?|the|den|dem|einem) )?(?:weekends?|wochenende?n?|wochenend\\w*|saturdays? (?:and|or) sundays?|samstags? (?:und|oder) sonntags?)(?: (?:orders|bestellungen|bestellt))?`)
 /** "Paid without a goods receipt" is one of the four problems, not a state. */
 const PAID = rx('(?:paid|pays?|paying|payments?|settled|(?:un)?bezahl\\w*|zahl\\w*|gezahlt|geld|money)')
 
@@ -173,8 +204,7 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
       const k = a.findIndex((x, i) => i > 0 && typeof x === 'number')
       const cond = make(a.slice(0, k) as string[])
       if (!cond) return a[0] as string
-      // "Never arrived, zero delivery" says the same thing twice.
-      if (!('step' in cond) || !names.some((x) => JSON.stringify(x.cond) === JSON.stringify(cond))) names.push({ cond, at: a[k] as number })
+      names.push({ cond, at: a[k] as number })
       return ` ${dots((a[0] as string).slice(1))}`
     })
   }
@@ -201,7 +231,12 @@ export function findNames(raw: string, items: Items, aliases: boolean): Named {
   take(rx('(0\\d{3})'), (m) => vendor(m[1]))
   const paid = PAID.test(text)
   PAID.lastIndex = 0
-  for (const [cond, re] of STATES) if (!paid || ('step' in cond && cond.step !== 'Record Goods Receipt')) take(re, () => ({ ...cond }))
+  for (const [state, re] of STATES) {
+    const never = typeof state === 'object' && 'step' in state && state.step === 'Record Goods Receipt' && !state.times
+    if (!(paid && never)) take(re, (m) => (typeof state === 'function' ? state(m) : { ...state }))
+  }
+  // "Do we pay on weekends?" is about the day of the payment.
+  if (!paid || /(?:order|bestell|creat|angelegt)/.test(text)) take(WEEKEND, () => ({ weekday: ['sat', 'sun'] }))
   if (aliases) {
     for (const [name, re] of ALIASES.area) take(re, () => ({ by: 'area', is: [name] }))
     for (const by of ['document', 'type', 'flow', 'class'] as const) for (const [name, re] of ALIASES[by]) take(re, () => ({ by, is: [name] }))

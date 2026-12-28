@@ -209,6 +209,15 @@ export function restName(where: Filter, lang: Lang): string {
   return de ? 'alle übrigen Positionen' : 'all other items'
 }
 
+/** "elsewhere", "on the other days", "for the others": against whom a rate is compared. */
+export function elsewhere(where: Filter, lang: Lang): string {
+  const de = lang === 'de'
+  if (where.some((x) => 'weekday' in x)) return de ? 'an den übrigen Tagen' : 'on the other days'
+  if (where.some((x) => 'ordered' in x)) return de ? 'in den übrigen Monaten' : 'in the other months'
+  if (where.length && !where.some((x) => 'by' in x)) return de ? 'bei den übrigen' : 'for the others'
+  return de ? 'sonst' : 'elsewhere'
+}
+
 /** A sentence starts with a capital letter, also when a number follows later. */
 export const start = (text: Rich): Rich => (typeof text[0] === 'string' ? [cap(text[0]), ...text.slice(1)] : text)
 

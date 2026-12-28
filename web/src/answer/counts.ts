@@ -8,9 +8,9 @@ import { pathsWith, select, type Filter } from '../engine/select.ts'
 import { halvesScene } from '../stage/pictures.ts'
 import { num, r, type Num, type Rich } from '../text/rich.ts'
 import { barsPicture, checkLabel, countOf, fieldPicture, joinRich, legendOf, linePicture, maskOf, paint, shareInside, shown, verdict, type Row } from './kit.ts'
-import { happened, inScope, itemsPhrase, restName, scopeName, start } from './phrases.ts'
+import { elsewhere, happened, inScope, itemsPhrase, restName, scopeName, start } from './phrases.ts'
 import { askAbout, askAverage, askFix, askHalf, askMost, asks, askSlow, askWhy } from './questions.ts'
-import type { Answer, Ctx, RankBy, Step } from './types.ts'
+import type { Answer, Ctx, HowOften, RankBy, Step } from './types.ts'
 import { basis, cap, eine, GROUP, isMany, measureWords, RULES, say, stepWords, theCases, valueName, WRONG_INVOICE } from './words.ts'
 
 /** What a maker returns: an answer, plus the group that came first for "and how often there?". */
@@ -35,9 +35,15 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
     const n = shown(c, 'items', 'count', where)
     const value = run(items, { measure: 'items', stat: 'count', where })
     const orders = c.facts && !where.length ? c.facts.overview.n_purchase_orders : 0
+    // "What share of our items has a requisition?" wants the share first.
+    const part = stat === 'share' && where.length > 0
     return {
-      headline: de ? r`Es sind ${n} ${itemsPhrase(where, lang)}.` : r`There are ${n} ${itemsPhrase(where, lang)}.`,
-      body: where.length
+      headline: part
+        ? de ? r`Das sind ${f.pct(value / items.n)} aller Positionen: ${n} ${itemsPhrase(where, lang)}.` : r`That is ${f.pct(value / items.n)} of all items: ${n} ${itemsPhrase(where, lang)}.`
+        : de ? r`Es sind ${n} ${itemsPhrase(where, lang)}.` : r`There are ${n} ${itemsPhrase(where, lang)}.`,
+      body: part
+        ? [de ? r`Insgesamt sind es ${shown(c, 'items', 'count')} Positionen.` : r`There are ${shown(c, 'items', 'count')} items in total.`]
+        : where.length
         ? [de ? r`Das sind ${f.pct(value / items.n)} aller ${shown(c, 'items', 'count')} Positionen.` : r`That is ${f.pct(value / items.n)} of all ${shown(c, 'items', 'count')} items.`]
         : orders
           ? [de ? r`Sie stecken in ${f.int(orders)} Bestellungen, im Schnitt ${f.dec(items.n / orders)} pro Bestellung.` : r`They belong to ${f.int(orders)} purchase orders, ${f.dec(items.n / orders)} per order on average.`]
@@ -57,7 +63,7 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   const amount = stat === 'share' ? shown(c, m, 'share', where) : shown(c, m, 'count', where)
   // A file of one month has nothing else to compare that month with.
   if (s.versus && where.length && share(items, m).base > here.base) return against(c, s, m)
-  const yes = s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
+  const yes = s.often && here.hit ? oftenOr(rate(here), s.often, de) : s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
   const who: Rich = stat !== 'share' ? r`${amount} ${phrase}` : de ? r`${amount} der ${phrase}` : r`${amount} of ${where.length && !out ? '' : 'the '}${phrase}`
   const headline: Rich = r`${yes}${happened(m, who, lang, { lead: without, one })}.`
   const body: Rich[] = []
@@ -79,7 +85,19 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
     )
   }
   if (m.startsWith('rule:') && !where.length) body.push(de ? r`Das ist eine von vier Regeln der Funktionstrennung. Gegen mindestens eine davon verstoßen ${shown(c, 'duties', 'count')} Positionen (${shown(c, 'duties', 'share')}).` : r`That is one of four segregation of duties rules. ${shown(c, 'duties', 'count')} items (${shown(c, 'duties', 'share')}) break at least one of them.`)
-  if (m === 'unpaid') body.push([say(w.means, lang).split('. ').slice(1).join('. ')])
+  if (m === 'unpaid') {
+    // Consignment goods never get an invoice. They are named, so that nobody misses them in the count.
+    const open: Filter = [...where, { paid: false }]
+    const never = run(items, { measure: 'items', stat: 'count', where: open }) - here.hit
+    const whole = run(items, { measure: 'items', stat: 'count', where })
+    if (never > 0)
+      body.push(
+        de
+          ? r`Nicht mitgezählt sind ${f.int(never)} Positionen, zu denen gar keine Rechnung kommt, etwa Konsignationsware. Mit ihnen sind ${shown(c, 'items', 'count', open)} von ${shown(c, 'items', 'count', where)} Positionen ohne Zahlung (${f.pct((here.hit + never) / whole)}).`
+          : r`Not counted are ${f.int(never)} items that never get an invoice, such as consignment goods. With them, ${shown(c, 'items', 'count', open)} of ${shown(c, 'items', 'count', where)} items have no payment (${f.pct((here.hit + never) / whole)}).`,
+      )
+    else body.push([say(w.means, lang).split('. ').slice(1).join('. ')])
+  }
   return {
     headline,
     body,
@@ -87,6 +105,12 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
     picture: fieldPicture(c, m, where),
     next: isReason(m) ? followUp(c, m, where) : m === 'clean' ? asks(lang, 'biggest', 'first') : [askSlow(where, lang), ...asks(lang, 'first')],
   }
+}
+
+/** "Is it constant?", "is it rare?": the answer to that word, before the number. */
+function oftenOr(x: number, asked: HowOften, de: boolean): string {
+  if (asked === 'always') return x >= 0.9 ? (de ? 'Ja, fast immer: ' : 'Yes, almost every time: ') : x >= 0.5 ? (de ? 'Oft, aber nicht immer: ' : 'Often, but not every time: ') : x >= 0.2 ? (de ? 'Häufig, aber nicht ständig: ' : 'Often enough, but not constantly: ') : de ? 'Nicht ständig: ' : 'Not constantly: '
+  return x < 0.02 ? (de ? 'Ja, das ist selten: ' : 'Yes, that is rare: ') : x < 0.1 ? (de ? 'Eher selten: ' : 'Fairly rarely: ') : de ? 'So selten ist das nicht: ' : 'Not that rarely: '
 }
 
 /** "Do services break the rule more often than others?": yes or no, then both rates. */
@@ -102,12 +126,13 @@ function against(c: Ctx, s: Extract<Step, { kind: 'count' }>, m: ShareId): Piece
   const more = good ? k < 1 : k > 1
   const same = Math.abs(k - 1) < 0.04
   const yes = same ? (de ? 'Praktisch gleich' : 'About the same') : more === (s.versus === 'more') ? (de ? 'Ja' : 'Yes') : de ? 'Nein' : 'No'
+  const others = elsewhere(where, lang)
   return {
     headline: de
-      ? r`${yes}: ${shareInside(c, m, where)}, sonst sind es ${f.pct(rate(outside))}.`
-      : r`${yes}: ${shareInside(c, m, where)}, against ${f.pct(rate(outside))} elsewhere.`,
+      ? r`${yes}: ${shareInside(c, m, where)}, ${others} sind es ${f.pct(rate(outside))}.`
+      : r`${yes}: ${shareInside(c, m, where)}, against ${f.pct(rate(outside))} ${others}.`,
     body: [
-      de ? r`Das sind ${countOf(c, m, where)} Positionen, überall sonst ${f.int(outside.hit)} von ${f.int(outside.base)}.` : r`That is ${countOf(c, m, where)} items, against ${f.int(outside.hit)} of ${f.int(outside.base)} everywhere else.`,
+      de ? r`Das sind ${countOf(c, m, where)} Positionen, ${others} ${f.int(outside.hit)} von ${f.int(outside.base)}.` : r`That is ${countOf(c, m, where)} items, against ${f.int(outside.hit)} of ${f.int(outside.base)} ${others}.`,
       de ? r`Im ganzen Unternehmen sind es ${shown(c, m, 'share')}.` : r`The whole company is at ${shown(c, m, 'share')}.`,
     ],
     note: fewNote(c, inside.base),
@@ -528,7 +553,24 @@ function howMany(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const scope = where.length ? ` ${inScope(where, lang)}` : ''
   const k = by === 'vendor' || by === 'area' ? concentration(items, isShare(m) ? m : 'problem', by, 0.5, where) : null
   const top = rows.slice(0, 3).flatMap((x, i): Rich => [...(i ? [i === Math.min(3, rows.length) - 1 ? (de ? ' und ' : ' and ') : ', '] : []), `${inText(x)} (`, ...x.text, ')'])
-  const picture = rank(c, { ...s, many: undefined })
+  const picture = rank(c, { ...s, many: undefined, exactly: undefined })
+  if (m === 'items' && s.exactly) {
+    const n = s.exactly
+    const those = base.filter((x) => x.value === n)
+    const all = base.reduce((a, x) => a + x.value, 0)
+    return {
+      ...picture,
+      headline: de
+        ? r`${f.int(those.length)} von ${f.int(base.length)} ${many}${scope} haben ${n === 1 ? 'nur eine einzige Position' : `genau ${f.word(n)} Positionen`}.`
+        : r`${f.int(those.length)} of ${f.int(base.length)} ${many}${scope} have ${n === 1 ? 'only one item' : `exactly ${f.word(n)} items`}.`,
+      body: [
+        de
+          ? r`Das sind ${f.pct(those.length / Math.max(1, base.length))} der ${many}, aber nur ${f.pct((those.length * n) / Math.max(1, all))} der Positionen.`
+          : r`That is ${f.pct(those.length / Math.max(1, base.length))} of the ${many}, but only ${f.pct((those.length * n) / Math.max(1, all))} of the items.`,
+      ],
+      note: undefined,
+    }
+  }
   if (m === 'items')
     return {
       ...picture,
@@ -537,6 +579,27 @@ function howMany(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
       note: undefined,
     }
   const cases = say(measureWords(m).cases, lang)
+  if (s.exactly === 0) {
+    const hit = new Set(rows.map((x) => x.key))
+    const none = base.filter((x) => !hit.has(x.key))
+    const theirs = none.reduce((a, x) => a + x.value, 0)
+    const tiny = none.filter((x) => x.value < 10).length
+    return {
+      ...picture,
+      headline:
+        m === 'problem'
+          ? de ? r`${f.int(none.length)} von ${f.int(base.length)} ${say(GROUP[by].many, 'de')}${scope} hatten nie ein Problem.` : r`${f.int(none.length)} of ${f.int(base.length)} ${many}${scope} never had a problem.`
+          : de ? r`Bei ${f.int(none.length)} von ${f.int(base.length)} ${say(GROUP[by].many, 'de')}${scope} gibt es keine ${cases}.` : r`${f.int(none.length)} of ${f.int(base.length)} ${many}${scope} have no ${cases}.`,
+      body: none.length
+        ? [
+            de
+              ? r`Zusammen kommen sie auf ${f.int(theirs)} Positionen (${f.pct(theirs / Math.max(1, base.reduce((a, x) => a + x.value, 0)))})${tiny > none.length / 2 ? `; ${f.int(tiny)} von ihnen haben weniger als zehn` : ''}.`
+              : r`Together they have ${f.int(theirs)} items (${f.pct(theirs / Math.max(1, base.reduce((a, x) => a + x.value, 0)))})${tiny > none.length / 2 ? `; ${f.int(tiny)} of them have fewer than ten` : ''}.`,
+          ]
+        : [],
+      note: undefined,
+    }
+  }
   return {
     ...picture,
     headline: de ? r`Bei ${f.int(rows.length)} von ${f.int(base.length)} ${say(GROUP[by].many, 'de')}${scope} gibt es ${cases}.` : r`${f.int(rows.length)} of ${f.int(base.length)} ${many}${scope} have ${cases}.`,
@@ -613,6 +676,7 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
   const k = concentration(items, id, s.by, s.part, s.where)
   const many = say(GROUP[s.by].many, lang)
   const cases = say(measureWords(id).cases, lang)
+  if (s.top) return biggest(c, s, id, s.top)
   const total = groups(items, s.by).names.length
   const part = s.part === 0.5 ? (de ? 'die Hälfte' : 'half') : f.pct(s.part, 0)
   const scope = s.where.length ? ` ${inScope(s.where, lang)}` : ''
@@ -646,6 +710,28 @@ export function half(c: Ctx, s: Extract<Step, { kind: 'half' }>): Piece {
         : `Two fields of the same size: ${f.int(k.count)} big blocks on the left, ${f.int(k.groups.length - k.count)} small ones on the right. Every block is one vendor, every dot one case.`,
     },
     next: [...(s.by === 'vendor' || s.by === 'area' ? [askMost(id, s.by, lang)] : []), askWhy(id, s.where, lang)],
+  }
+}
+
+/** "What share comes from the five vendors with the most?" */
+function biggest(c: Ctx, s: Extract<Step, { kind: 'half' }>, id: ShareId, top: number): Piece {
+  const { items, lang, f } = c
+  const de = lang === 'de'
+  const k = concentration(items, id, s.by, 0.5, s.where)
+  const few = k.groups.slice(0, top)
+  const sum = few.reduce((a, x) => a + x.hit, 0)
+  const many = say(GROUP[s.by].many, lang)
+  const scope = s.where.length ? ` ${inScope(s.where, lang)}` : ''
+  const cases = shown(c, id, 'count', s.where)
+  const names = joinRich(few.map((x): Rich => [`${valueName(s.by as 'vendor', x.name, lang)} (`, shown(c, id, 'count', [...s.where, { by: s.by as 'vendor', is: [x.name] }], x.hit), ')']), c)
+  const n = few.length
+  return {
+    headline: de
+      ? r`${f.pct(sum / Math.max(1, k.total))} entfallen auf ${n === 1 ? 'den Spitzenreiter' : `die ${f.word(n)} ${many} mit den meisten Fällen`}: ${f.int(sum)} von ${cases} ${theCases(id, lang)}${scope}.`
+      : r`${f.pct(sum / Math.max(1, k.total))} come from the ${n === 1 ? say(GROUP[s.by].one, lang) : `${f.word(n)} ${many}`} with the most: ${f.int(sum)} of ${cases} ${say(measureWords(id).cases, lang)}${scope}.`,
+    body: [de ? r`Das sind ${names}.` : r`They are ${names}.`, ...volumeText(c, s.by, few, sum / Math.max(1, k.total), s.where)],
+    picture: rank(c, { kind: 'rank', by: s.by, measure: id, stat: 'count', where: s.where, top: Math.max(n, 5) }).picture,
+    next: [...(s.by === 'vendor' || s.by === 'area' ? [askMost(id, s.by, lang)] : []), askHalf(id, 'vendor', lang)],
   }
 }
 

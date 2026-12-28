@@ -13,11 +13,11 @@ import { DAY } from '../engine/spans.ts'
 import type { Lang } from '../text/format.ts'
 import { link, num, r, type Rich } from '../text/rich.ts'
 import { rank, type Piece } from './counts.ts'
-import { checkLabel, dative, fieldPicture, linePicture, maskOf, shown, tagen } from './kit.ts'
+import { checkLabel, dative, fieldPicture, isVendor, linePicture, maskOf, shown, tagen } from './kit.ts'
 import { cannot } from './cannot.ts'
 import { period } from './period.ts'
 import { happened, inScope, itemsPhrase, whenPhrase } from './phrases.ts'
-import { askAbout, askAverage, askFix, askMost, asks, askWhy, type ASK } from './questions.ts'
+import { askAbout, askAverage, askFix, askMail, askMost, asks, askWhy, type ASK } from './questions.ts'
 import type { Ctx, Step } from './types.ts'
 import { cap, measureWords, RULES, say, SPAN_WORDS, stepWords, valueName, type Pair } from './words.ts'
 
@@ -305,6 +305,24 @@ export const TERMS: Record<string, Term> = {
   problem: { title: ['Out of line', 'Aus der Reihe'], see: 'problem', text: (c) => [[say(measureWords('problem').means, c.lang)], c.lang === 'de' ? r`Das trifft auf ${shown(c, 'problem', 'count')} von ${shown(c, 'items', 'count')} Positionen zu (${shown(c, 'problem', 'share')}).` : r`That is true for ${shown(c, 'problem', 'count')} of ${shown(c, 'items', 'count')} items (${shown(c, 'problem', 'share')}).`] },
   clean: { title: ['Straight-through rate', 'Quote ohne Probleme'], see: 'clean', text: (c) => [[say(measureWords('clean').means, c.lang)], c.lang === 'de' ? r`Sie liegt bei ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} von ${shown(c, 'clean', 'base')} bezahlten Positionen).` : r`It stands at ${shown(c, 'clean', 'share')} (${shown(c, 'clean', 'count')} of ${shown(c, 'clean', 'base')} paid items).`] },
   block: { title: ['Payment block', 'Zahlsperre'], see: 'blocked', text: (c) => [[say(measureWords('blocked').means, c.lang)], c.lang === 'de' ? r`${shown(c, 'blocked', 'count')} Positionen hatten eine (${shown(c, 'blocked', 'share')}).` : r`${shown(c, 'blocked', 'count')} items had one (${shown(c, 'blocked', 'share')}).`] },
+  grbased: {
+    title: ['Invoice check against the goods receipt', 'Wareneingangsbezogene Rechnungsprüfung'],
+    text: (c) => {
+      const de = c.lang === 'de'
+      const w = KINDS.grbased
+      const before: Filter = [{ by: 'flow', is: ['3-way, invoice before GR'] }]
+      return [
+        T('The invoice is checked against the goods that really arrived and were booked in. So the goods receipt has to come first, and only what was delivered is paid.', 'Die Rechnung wird gegen die Ware geprüft, die wirklich angekommen und gebucht ist. Der Wareneingang muss also zuerst da sein, und bezahlt wird nur, was geliefert wurde.')(c),
+        ...(c.items.dims.flow
+          ? [
+              de
+                ? r`Das gilt für ${shown(c, 'items', 'count', w)} Positionen, also ${c.f.pct(run(c.items, { measure: 'items', stat: 'count', where: w }) / c.items.n)}. Bei ${shown(c, 'items', 'count', before)} weiteren darf die Rechnung vor der Ware kommen; bezahlt werden soll sie auch dort erst, wenn die Ware da ist.`
+                : r`That applies to ${shown(c, 'items', 'count', w)} items, which is ${c.f.pct(run(c.items, { measure: 'items', stat: 'count', where: w }) / c.items.n)}. On ${shown(c, 'items', 'count', before)} others the invoice may come before the goods, but it should still only be paid once they are there.`,
+            ]
+          : []),
+      ]
+    },
+  },
   match: {
     title: ['3-way match', '3-Wege-Abgleich'],
     text: (c) => {
@@ -472,6 +490,7 @@ const KINDS: Record<string, Filter> = {
   subcontracting: [{ by: 'type', is: ['Subcontracting'] }],
   framework: [{ by: 'document', is: ['Framework order'] }],
   match: [{ by: 'flow', is: ['3-way, invoice before GR', '3-way, invoice after GR'] }],
+  grbased: [{ by: 'flow', is: ['3-way, invoice after GR'] }],
 }
 
 export function define(c: Ctx, s: Extract<Step, { kind: 'define' }>): Piece {
@@ -492,7 +511,7 @@ export function define(c: Ctx, s: Extract<Step, { kind: 'define' }>): Piece {
 
 // ---- About the app, the data and the author
 
-type About = (c: Ctx, of?: string) => Partial<Piece> & { headline: Rich }
+type About = (c: Ctx, of?: string, n?: number) => Partial<Piece> & { headline: Rich }
 interface Said {
   h: string
   b?: string[]
@@ -508,6 +527,29 @@ const said = (en: Said, de: Said, next: (keyof typeof ASK)[], extra?: 'author' |
 const FACT = (c: Ctx, k: number) => say(AUTHOR.facts[k][1], c.lang)
 const LINE = (c: Ctx, k: number) => `${say(AUTHOR.facts[k][0], c.lang)}: ${FACT(c, k)}.`
 
+/** Reasons to talk to the author, each of which can be checked. Without a number it is three. */
+function reasons(c: Ctx, n = 3): Partial<Piece> & { headline: Rich } {
+  const de = c.lang === 'de'
+  const list: [Rich, Rich][] = [
+    [
+      ['This app is the proof: raw data loaded with Python and SQL, tested tables in dbt and DuckDB, an analysis that finds causes, and an interface people can use. All built alone, and the code is public on GitHub.'],
+      ['Diese App ist der Beleg: Rohdaten mit Python und SQL geladen, geprüfte Tabellen in dbt und DuckDB, eine Analyse, die Ursachen findet, und eine Oberfläche, die man bedienen kann. Alles allein gebaut, der Code steht offen auf GitHub.'],
+    ],
+    [
+      ['The background joins business and IT: a B.A. in Industrial Management (rank 4 of 69), now an M.Sc. in International Information Systems at FAU Erlangen-Nürnberg, with SQL and Excel at LPBank and Power BI in a student organisation before that.'],
+      ['Betriebswirtschaft und IT kommen zusammen: ein B.A. in Industrial Management (Platz 4 von 69), jetzt der M.Sc. International Information Systems an der FAU Erlangen-Nürnberg, davor SQL und Excel bei der LPBank und Power BI in einer Studierendenorganisation.'],
+    ],
+    [r`${say(AUTHOR.when, 'en')}.`, r`${say(AUTHOR.when, 'de')}.`],
+  ]
+  const said1 = list.slice(0, Math.max(1, Math.min(n, list.length))).map((x) => (de ? x[1] : x[0]))
+  return {
+    headline: de ? [`${cap(c.f.word(said1.length))} ${said1.length === 1 ? 'Grund, der sich' : 'Gründe, die sich'} nachprüfen ${said1.length === 1 ? 'lässt' : 'lassen'}:`] : [`${cap(c.f.word(said1.length))} ${said1.length === 1 ? 'reason you can' : 'reasons you can'} check:`],
+    body: [...said1.map((x, k): Rich => (said1.length > 1 ? [`${k + 1}. `, ...x] : x)), ...(said1.length < 3 ? [[`${say(AUTHOR.when, c.lang)}.`]] : [])],
+    extra: 'author',
+    next: asks(c.lang, 'who_made', 'how_made'),
+  }
+}
+
 export const ABOUT: Record<string, About> = {
   author: (c) => ({
     headline: c.lang === 'de' ? r`${AUTHOR.name} hat diese App gebaut, allein, vom Rohdatensatz bis zur Oberfläche.` : r`${AUTHOR.name} built this app alone, from the raw data to the interface.`,
@@ -515,7 +557,7 @@ export const ABOUT: Record<string, About> = {
     extra: 'author',
     next: asks(c.lang, 'how_made', 'source'),
   }),
-  hire: (c) => ({
+  hire: (c, of, n) => of === 'why' ? reasons(c, n) : ({
     headline: c.lang === 'de' ? r`${say(AUTHOR.wants, 'de')}. ${say(AUTHOR.when, 'de')}.` : r`${say(AUTHOR.wants, 'en')}. ${say(AUTHOR.when, 'en')}.`,
     body: [c.lang === 'de' ? r`Am schnellsten geht es per E-Mail an ${AUTHOR.email} oder über LinkedIn.` : r`The quickest way is an email to ${AUTHOR.email} or a message on LinkedIn.`],
     extra: 'author',
@@ -923,7 +965,7 @@ const OWN: Record<string, About> = {
 }
 
 export function about(c: Ctx, s: Extract<Step, { kind: 'about' }>): Piece {
-  const x = ((c.items.source === 'file' ? OWN[s.topic] : undefined) ?? ABOUT[s.topic] ?? ABOUT.app)(c, s.of)
+  const x = ((c.items.source === 'file' ? OWN[s.topic] : undefined) ?? ABOUT[s.topic] ?? ABOUT.app)(c, s.of, s.n)
   return { body: [], next: [], ...x }
 }
 
@@ -937,6 +979,12 @@ interface Missing {
   instead(c: Ctx, where: Filter, measure: Measure): Rich[]
   next(c: Ctx, where: Filter): string[]
   picture?(c: Ctx, where: Filter): Piece['picture']
+}
+
+/** Framework orders are where the invoice most often comes first. */
+function oldBills(c: Ctx, where: Filter): Rich {
+  if (!c.items.checks.includes('early') || !run(c.items, { measure: 'early', stat: 'count', where })) return []
+  return c.lang === 'de' ? r` Bei ${shown(c, 'early', 'share', where)} davon ist die Rechnung älter als die Bestellung.` : r` On ${shown(c, 'early', 'share', where)} of them the invoice is older than the order.`
 }
 
 export const MISSING: Record<string, Missing> = {
@@ -1014,17 +1062,47 @@ export const MISSING: Record<string, Missing> = {
     next: (c) => asks(c.lang, 'slowest', 'long'),
   },
   contract: {
-    what: ['Contracts are not in the data, and neither is what they say: no agreed prices, no delivery dates, no payment terms.', 'Verträge stehen nicht in den Daten, und was darin vereinbart ist, auch nicht: keine Preise, keine Liefertermine, keine Zahlungsziele.'],
+    what: ['Contracts are not in the data, and neither is what they say: no end dates, no agreed prices, no delivery dates, no payment terms.', 'Verträge stehen nicht in den Daten, und was darin vereinbart ist, auch nicht: keine Laufzeiten, keine Preise, keine Liefertermine, keine Zahlungsziele.'],
     instead: (c, where) => {
       const framework: Filter = [...where.filter((x) => !('by' in x && x.by === 'document')), { by: 'document', is: ['Framework order'] }]
       if (!c.items.dims.document) return []
       return [
         c.lang === 'de'
-          ? r`Zu sehen ist nur, was über Rahmenbestellungen lief: ${shown(c, 'items', 'count', framework)} von ${shown(c, 'items', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''}.`
-          : r`What can be seen is what was bought on framework orders: ${shown(c, 'items', 'count', framework)} of ${shown(c, 'items', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''}.`,
+          ? r`Zu sehen ist nur, was über Rahmenbestellungen lief: ${shown(c, 'items', 'count', framework)} von ${shown(c, 'items', 'count', where)} Positionen${where.length ? ` ${inScope(where, 'de')}` : ''}.${oldBills(c, framework)}`
+          : r`What can be seen is what was bought on framework orders: ${shown(c, 'items', 'count', framework)} of ${shown(c, 'items', 'count', where)} items${where.length ? ` ${inScope(where, 'en')}` : ''}.${oldBills(c, framework)}`,
       ]
     },
     next: (c) => asks(c.lang, 'who', 'first'),
+  },
+  /** "Did they raise their prices?": a change is recorded, but not which way it went. */
+  direction: {
+    uses: 'step:Change Price',
+    what: ['Whether prices went up or down is not in the data. It records that a price was changed, but neither the old nor the new one.', 'Ob Preise gestiegen oder gesunken sind, steht nicht in den Daten. Sie halten fest, dass ein Preis geändert wurde, aber weder den alten noch den neuen.'],
+    instead: (c, where) => {
+      const place = where.length ? ` ${inScope(where, c.lang)}` : ''
+      const all = where.length ? shown(c, 'step:Change Price', 'share') : null
+      return [
+        c.lang === 'de'
+          ? r`Was die Daten zeigen: Nach der Bestellung geändert wurde der Preis bei ${shown(c, 'step:Change Price', 'count', where)} von ${shown(c, 'items', 'count', where)} Positionen${place} (${shown(c, 'step:Change Price', 'share', where)}${all ? r`, im ganzen Unternehmen ${all}` : ''}).`
+          : r`What the data does show: the price was changed after ordering on ${shown(c, 'step:Change Price', 'count', where)} of ${shown(c, 'items', 'count', where)} items${place} (${shown(c, 'step:Change Price', 'share', where)}${all ? r`, against ${all} in the whole company` : ''}).`,
+      ]
+    },
+    next: (c) => [askMost('step:Change Price', 'vendor', c.lang), askMost('step:Change Price', 'area', c.lang)],
+  },
+  /** "Is it the vendor or is it us?" */
+  blame: {
+    uses: 'changed',
+    what: ['That cannot be decided from the data. It shows what was changed and when, but not who asked for it or why.', 'Das lässt sich aus den Daten nicht entscheiden. Sie zeigen, was wann geändert wurde, aber nicht, wer es veranlasst hat und warum.'],
+    instead: (c, where, m) => {
+      const id = m === 'problem' && where.length ? 'changed' : m
+      const place = where.length ? inScope(where, c.lang) : ''
+      return [
+        c.lang === 'de'
+          ? r`Sicher ist nur: ${happened(id, r`${shown(c, id, 'count', where)} von ${shown(c, id, 'base', where)} Positionen`, 'de', { also: place })}. Das sind ${shown(c, id, 'share', where)}${where.length ? r`, im ganzen Unternehmen sind es ${shown(c, id, 'share')}` : ''}.`
+          : r`What is certain: ${happened(id, r`${shown(c, id, 'count', where)} of ${shown(c, id, 'base', where)} items`, 'en', { also: place })}. That is ${shown(c, id, 'share', where)}${where.length ? r`, against ${shown(c, id, 'share')} in the whole company` : ''}.`,
+      ]
+    },
+    next: (c, where) => [...(where.some(isVendor) ? [askMail((where.find(isVendor) as { is: string[] }).is[0], c.lang)] : []), ...asks(c.lang, 'kinds')],
   },
   reason: {
     uses: 'problem',
