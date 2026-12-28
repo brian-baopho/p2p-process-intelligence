@@ -1,12 +1,29 @@
+<div align="center">
+
 # P2P Process Intelligence
 
-On paper, every purchase runs in a straight line: order, goods, invoice, payment.
-**In reality, one in five gets out of line.** This app shows where that happens, why, and what
-would bring the most purchases back.
+On paper, every purchase runs in a straight line: order, goods, invoice, payment.<br>
+**In reality, one in five gets out of line.** This app shows where, why, and what would help most.
 
-[![The app in 23 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer.](docs/img/app.webp)](https://p2p-intelligence.cloud.run/)
+<a href="https://p2p-intelligence.cloud.run/"><img src="docs/img/button-app.svg" height="44" alt="Open the app"></a>&nbsp;
+<a href="https://p2p-intelligence.cloud.run/?lang=de"><img src="docs/img/button-de.svg" height="44" alt="Auf Deutsch öffnen"></a>&nbsp;
+<a href="https://www.linkedin.com/in/brian-baopho/"><img src="docs/img/button-contact.svg" height="44" alt="Contact me on LinkedIn"></a>
 
-**[Open the app](https://p2p-intelligence.cloud.run/)** · **[Auf Deutsch öffnen](https://p2p-intelligence.cloud.run/?lang=de)** · [Kurzfassung auf Deutsch](#kurzfassung)
+<a href="https://p2p-intelligence.cloud.run/"><picture>
+  <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.avif">
+  <source type="image/avif" srcset="docs/img/film-light.avif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.webp">
+  <img src="docs/img/film-light.webp" width="100%" alt="The app in 30 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer.">
+</picture></a>
+
+<sub>Everything in this film is the app itself. Each dot is one real purchase.</sub>
+
+[![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
+[![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
+
+[What the data says](#what-the-data-says) · [Try it](#four-things-to-try) · [How it works](#how-a-number-gets-on-the-screen) · [Run it](#run-it) · [Data and limits](#the-data-and-its-limits) · [Kurzfassung auf Deutsch](#kurzfassung)
+
+</div>
 
 Each dot is one of 251,646 items that a paint company really ordered. An item is out of line when
 it was corrected after ordering, invoiced before the order existed, paid before the goods arrived,
@@ -15,38 +32,74 @@ or when one person did two steps that belong in different hands. The event log i
 the app are what this project adds. The app speaks English and German, works on a phone and needs
 no account.
 
-**Made by Pho Duc Gia Bao**, M.Sc. International Information Systems at FAU Erlangen-Nürnberg.
-I am looking for a working student job in data analysis, BI, purchasing and supply chain, or ERP,
-available now for up to 20 hours a week:
-[LinkedIn](https://www.linkedin.com/in/brian-baopho/) · [brian.baopho@gmail.com](mailto:brian.baopho@gmail.com)
-
-[![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
-[![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
+> **Made by Pho Duc Gia Bao**, M.Sc. International Information Systems at FAU Erlangen-Nürnberg.
+> I am looking for a working student job in **data analysis, BI, purchasing and supply chain, or
+> ERP**, available now for up to 20 hours a week.
+> [LinkedIn](https://www.linkedin.com/in/brian-baopho/) · [brian.baopho@gmail.com](mailto:brian.baopho@gmail.com)
 
 ## What the data says
 
-| | |
-|---|---|
-| **What goes wrong?** | Something does with 20.5% of the items. 43,185 were corrected after ordering. With 9,473, one person did two steps that belong in different hands. 3,619 were invoiced before the order existed, which is 4.2% of the order value. 655 were paid before the goods arrived. |
-| **Where?** | In the spend area Trading & End Products it is 44.1% of the items, everywhere else 18.3%. |
-| **Why?** | The longer the goods take, the more often an order is corrected: 7.7% of the items delivered within a week, 41.9% after ten to thirteen weeks. Most corrections come while the goods are still on their way: 23,926 of 32,277. The log does not say why somebody changed an order, so the app calls its explanation a guess. |
-| **What to do first?** | Two pairs of eyes on every purchase, and clearer orders with seven vendors, would bring 10,053 of 51,696 items back in line, if the changes work every time. |
+### What goes wrong?
 
-Corrections cost the most time where they pile up: in Trading & End Products a corrected item takes
-104 days from order to payment, any other 57. In Packaging, Sales and Additives the gap is three
-days at most.
+Something does with **20.5%** of the items. 43,185 were corrected after ordering. With 9,473, one
+person did two steps that belong in different hands. 3,619 were invoiced before the order existed,
+which is 4.2% of the order value. 655 were paid before the goods arrived.
+
+### Where?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/where-dark.webp">
+  <img src="docs/img/where-light.webp" width="100%" alt="Towers made of dots, one for each spend area. In Trading and End Products something goes wrong with 44.1 percent of the items, in Additives with 18.5, in Packaging with 16.3 and in Sales with 14.6 percent.">
+</picture>
+
+In the spend area Trading & End Products it is **44.1%** of the items, everywhere else 18.3%.
+Corrections cost the most time there too: a corrected item takes 104 days from order to payment,
+any other 57. In Packaging, Sales and Additives the gap is three days at most.
+
+### Why?
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/why-dark.webp">
+  <img src="docs/img/why-light.webp" width="100%" alt="Bars made of dots: the share of corrected items by days from order to delivery. It grows from 7.7 percent within a week to 41.9 percent after 70 to 91 days.">
+</picture>
+
+The longer the goods take, the more often an order is corrected: **7.7%** of the items delivered
+within a week, **41.9%** after ten to thirteen weeks. Most corrections come while the goods are
+still on their way: 23,926 of 32,277. The log does not say why somebody changed an order, so the
+app calls its explanation a guess.
+
+### What to do first?
+
+Two pairs of eyes on every purchase, and clearer orders with seven vendors, would bring **10,053 of
+51,696** items back in line, if the changes work every time.
 
 ## Four things to try
 
-1. **Ask in your own words**, in English or German. For example: *Why is rework so high in Trading
-   & End Products, and what would happen if we fixed it?*
-2. **Tap a number.** You see how it is defined, the SQL and DAX that compute it, the SAP fields
-   it would come from, and the raw rows.
-3. **Switch a measure off** under *What to do*, or add one of your own, and watch the items leave
-   the line and return to it.
-4. **Drop in an export of your own**, CSV or Excel: an event log, a list with one row per item, or
-   the purchase order history from SAP (EKBE), with English or German column titles. The file
-   never leaves the browser. There are [three samples](web/public/samples) to start with.
+<table>
+<tr>
+<td width="33%" valign="top"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/ask-dark.webp">
+  <img src="docs/img/ask-light.webp" width="100%" alt="A phone: the question what helps more, less rework in Packaging or in Sales, and the answer in a sentence with a picture.">
+</picture></td>
+<td width="33%" valign="top"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/number-dark.webp">
+  <img src="docs/img/number-light.webp" width="100%" alt="A phone: the number 44.1 percent, opened. Its definition, the count behind it and the first items.">
+</picture></td>
+<td width="33%" valign="top"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/file-dark.webp">
+  <img src="docs/img/file-light.webp" width="100%" alt="A phone: a purchase order history from SAP, opened in the app.">
+</picture></td>
+</tr>
+<tr>
+<td valign="top"><b>Ask in your own words,</b> in English or German. For example: <i>What helps more, less rework in Packaging or in Sales?</i></td>
+<td valign="top"><b>Tap a number.</b> You see how it is defined, the raw rows, the SQL and DAX that compute it, and the SAP fields it would come from.</td>
+<td valign="top"><b>Open an export of your own,</b> CSV or Excel: an event log, a list with one row per item, or the purchase order history from SAP (EKBE). It never leaves the browser.</td>
+</tr>
+</table>
+
+And the fourth: **switch a measure off** under *What to do*, or add one of your own, and watch the
+items leave the line and return to it. No export at hand? There are
+[three samples](web/public/samples), with English or German column titles.
 
 ## How a number gets on the screen
 
@@ -70,9 +123,17 @@ flowchart LR
 | **A quarter of a million dots.** WebGL 2 without a library, and the same picture drawn by the processor where there is no graphics card. | [`crowd/`](web/src/crowd) |
 | **Unknown files.** The app finds out what each column means and asks only when it cannot tell. The whole log as one CSV (142 MB, 1.6 million rows) opens in about four seconds and gives the same counts. | [`file/`](web/src/file) |
 
-The dbt models are described in [`docs/architecture.md`](docs/architecture.md), every measure in
-[`docs/METRICS.md`](docs/METRICS.md), with three worked examples, and the reasons for larger choices
-in [`docs/decisions`](docs/decisions).
+
+**Built with** Python, DuckDB, dbt and SQL for the data; TypeScript, React and WebGL 2 for the app;
+Node.js, Docker and Google Cloud Run in Frankfurt to serve it; GitHub Actions to check it.
+
+**Checked by** 45 data tests, more than 400 unit tests and a browser that opens every screen in both
+languages, on desktop and phone, including accessibility. On a simulated mid-range phone with slow
+4G, the first words stand after 0.7 seconds.
+
+**Read on:** the dbt models in [`docs/architecture.md`](docs/architecture.md), every measure with
+three worked examples in [`docs/METRICS.md`](docs/METRICS.md), and the reasons for larger choices in
+[`docs/decisions`](docs/decisions).
 
 ## Run it
 
@@ -140,4 +201,4 @@ sofort und bis zu 20 Stunden pro Woche.
 
 ---
 
-Code: [MIT](LICENSE). Data: CC BY 4.0, see above.
+Code: [MIT](LICENSE). The event log is not part of this licence: it is CC BY 4.0, see above.

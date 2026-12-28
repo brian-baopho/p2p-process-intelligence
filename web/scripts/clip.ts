@@ -1,10 +1,11 @@
 // Films the app for the README and for posts. The page runs on a clock that only moves when a
 // frame has been taken, so every frame shows the whole crowd, however slow the machine is.
 //
-//   npm run build && node scripts/clip.ts ../docs/img/app.webp
-//   node scripts/clip.ts clip.mp4 --lang de --window 1600x900 --width 1920 --fps 30 --pace 1.3
+//   npm run build && node scripts/clip.ts ../docs/img/film-light.avif
+//   node scripts/clip.ts ../docs/img/film-dark.avif --theme dark
+//   node scripts/clip.ts clip.mp4 --lang de --window 1600x900 --width 1920 --pace 1.3
 //
-// Needs ffmpeg. The end of the file name decides the format.
+// Needs ffmpeg. The end of a file name decides its format; several files can come from the same pictures.
 
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
@@ -21,25 +22,42 @@ const { values: o, positionals } = parseArgs({
   options: {
     lang: { type: 'string', default: 'en' },
     theme: { type: 'string', default: 'light' },
-    window: { type: 'string', default: '1360x850' },
-    width: { type: 'string', default: '960' },
-    fps: { type: 'string', default: '12' },
+    window: { type: 'string', default: '1200x750' },
+    width: { type: 'string', default: '1600' },
+    fps: { type: 'string', default: '30' },
     /** How much longer every picture stays; the movements keep their speed. */
     pace: { type: 'string', default: '1' },
-    quality: { type: 'string', default: '45' },
   },
 })
-const [out = 'clip.webp'] = positionals
+const outs = positionals.length ? positionals : ['clip.avif']
 const [width, height] = o.window.split('x').map(Number)
 const [fps, pace, wide] = [Number(o.fps), Number(o.pace), Number(o.width)]
 const QUESTION = o.lang === 'de' ? 'Welche Lieferanten machen die meisten Probleme?' : 'Which vendors cause the most trouble?'
 const web = fileURLToPath(new URL('..', import.meta.url))
 const frames = mkdtempSync(join(tmpdir(), 'clip-'))
 
+/** How long a scene stays in the film, in milliseconds. In the app there is time to read it twice. */
+const STAY: Record<string, number> = { line: 5000, where: 4300, why: 4300, fix: 7900 }
+
+/** Shortens the waits of the story, so that nothing has to be cut out and every movement is seen whole. */
+const hurry = ([stay, pace]: [Record<string, number>, number]) => {
+  const later = window.setTimeout.bind(window)
+  const w = window as unknown as { faster?: number }
+  window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => {
+    const scene = document.querySelector('.app')?.getAttribute('data-scene') ?? ''
+    // The page turns after nine seconds or more; the switches of the plan follow each other every 2.4 seconds.
+    if (ms >= 9000 && stay[scene]) {
+      w.faster = ms / (stay[scene] * pace)
+      return later(run, stay[scene] * pace, ...rest)
+    }
+    return later(run, scene === 'fix' && ms >= 2200 ? 1500 + (ms - 2200) * 0.7 : ms, ...rest)
+  }) as typeof window.setTimeout
+}
+
 /** Style sheet animations have a clock of their own; here they follow the one of the film. */
 const follow = (page: Page, now: number) =>
   page.evaluate((now) => {
-    const w = window as unknown as { born?: Map<Animation, number> }
+    const w = window as unknown as { born?: Map<Animation, number>; faster?: number }
     w.born ??= new Map()
     for (const a of document.getAnimations()) {
       if (!w.born.has(a)) {
@@ -47,11 +65,18 @@ const follow = (page: Page, now: number) =>
         a.pause()
       }
       const end = Number(a.effect?.getComputedTiming().endTime ?? 0)
-      const at = now - w.born.get(a)!
+      const bar = (a as CSSAnimation).animationName === 'fill'
+      const at = (now - w.born.get(a)!) * (bar ? (w.faster ?? 1) : 1)
       if (at >= end) a.finish()
       else a.currentTime = at
     }
   }, now)
+
+/** AVIF is a video that a page shows like a picture: sharp and small. Other browsers get a still picture, see pictures.ts. */
+const FORMATS: Record<string, string[]> = {
+  avif: ['-vf', `scale=${wide}:-2:flags=lanczos:out_color_matrix=bt709`, '-c:v', 'libsvtav1', '-crf', '50', '-preset', '7', '-g', '300', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-loop', '0'],
+  mp4: ['-vf', `scale=${wide}:-2:flags=lanczos`, '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
+}
 
 const server = createApp({ root: `${web}dist` }).listen(0)
 const site = `http://localhost:${(server.address() as AddressInfo).port}/`
@@ -61,6 +86,7 @@ try {
   const page = await context.newPage()
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)
+  await page.addInitScript(hurry, [STAY, pace] as [Record<string, number>, number])
   await page.goto(`${site}?lang=${o.lang}&render=gpu`)
   await page.waitForLoadState('networkidle')
 
@@ -79,26 +105,14 @@ try {
       await page.screenshot({ path: join(frames, `${String(n++).padStart(5, '0')}.png`) })
     }
   }
-  /** What a viewer would only wait for is not filmed. */
+  /** Films until the story has turned to this scene. */
   const until = async (scene: string) => {
-    while ((await page.locator('.app').getAttribute('data-scene')) !== scene) await run(200)
+    while ((await page.locator('.app').getAttribute('data-scene')) !== scene) await shoot(1 / fps)
   }
 
-  // The app tells its story by itself; every scene is cut as soon as it has been seen.
-  await shoot(4 * pace)
-  await until('where')
-  await shoot(2.6 * pace)
-  await until('why')
-  await shoot(2.6 * pace)
+  // The app tells its story by itself, and the three switches of the plan turn on one after the other.
   await until('fix')
-  // Its three switches turn on by themselves, one after the other.
-  await shoot(1.2)
-  await run(900)
-  await shoot(1.5)
-  await run(900)
-  await shoot(1.5)
-  await run(900)
-  await shoot(1.7 * pace)
+  await shoot(7.4 * pace)
   // Then somebody asks a question.
   let due = 0
   for (const letter of QUESTION) {
@@ -106,17 +120,16 @@ try {
     for (due += fps / 24; due >= 1; due--) await shoot(1 / fps)
   }
   await page.keyboard.press('Enter')
-  await shoot(3 * pace)
+  await shoot(3.6 * pace)
   await page.locator('.story a[href="#author"]').click()
-  await shoot(3 * pace)
+  await shoot(3.6 * pace)
 
-  mkdirSync(resolve(out, '..'), { recursive: true })
-  const input = ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(frames, '%05d.png'), '-vf', `scale=${wide}:-2:flags=lanczos`]
-  const format = out.endsWith('.webp')
-    ? ['-c:v', 'libwebp_anim', '-quality', o.quality, '-compression_level', '6', '-loop', '0']
-    : ['-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
-  execFileSync('ffmpeg', [...input, ...format, out], { stdio: 'inherit' })
-  console.log(`${out}: ${n} frames, ${(n / fps).toFixed(1)} seconds`)
+  for (const out of outs) {
+    mkdirSync(resolve(out, '..'), { recursive: true })
+    const input = ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(frames, '%05d.png')]
+    execFileSync('ffmpeg', [...input, ...FORMATS[out.split('.').pop()!], out], { stdio: 'inherit' })
+  }
+  console.log(`${outs.join(', ')}: ${n} pictures, ${(n / fps).toFixed(1)} seconds`)
 } finally {
   await browser.close()
   server.close()
