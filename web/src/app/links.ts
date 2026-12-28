@@ -50,6 +50,7 @@ export function read(hash: string): Target {
   if (q.get('by') === 'days') view.by = 'long'
   const steps = Number(q.get('steps'))
   if (steps >= 4 && steps <= 60) view.steps = steps
+  if (q.get('show') === 'few') view.how = 'few'
   const issue = q.get('issue') ?? q.get('see')
   if (issue) view.see = ISSUES[issue] ?? (CHECKS.includes(issue as Check) ? (issue as Check) : 'problem')
   // Version 2 opened the profile of a vendor on its page of vendors.
@@ -72,6 +73,7 @@ export function linkTo(show: { kind: 'scene'; id: PageId } | { kind: 'asked'; qu
     if (view.steps !== VIEW.steps) q.set('steps', String(view.steps))
   } else if (['matrix', 'months', 'vendors', 'board'].includes(show.id) && view.see !== VIEW.see) q.set('see', view.see)
   else if (show.id === 'calls' && view.vendor) q.set('open', view.vendor)
+  if (show.kind === 'scene' && show.id === 'vendors' && view.how === 'few') q.set('show', 'few')
   for (const c of lens) write(q, c)
   // There, a vendor in the address means its profile.
   if (show.kind === 'scene' && show.id === 'vendors') {

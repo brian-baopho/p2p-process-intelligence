@@ -3,7 +3,6 @@
 // of its own.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
-import { toggled } from '../answer/lens.ts'
 import type { PictureSpec } from '../answer/types.ts'
 import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
 import { INK, type Formation } from '../crowd/formation.ts'
@@ -238,7 +237,7 @@ export function Stage({ picture, index, intro, hold = 0, swift, hole, children, 
     if (from.busy || Math.hypot(dx, p.y - from.y) > 8) return
     const group = placed?.picture.areas?.find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h)
     const label = group && placed?.spec.labels[group.id]
-    if (label?.look) return store.look(toggled(store.state.lens, label.look))
+    if (label?.tap) return store.tap(label.tap)
     const question = e.pointerType === 'mouse' ? undefined : label?.ask
     if (question) return store.ask(named(question, lang), { offered: true })
     const i = crowd.current?.pick(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) ?? -1
@@ -309,7 +308,7 @@ export function Stage({ picture, index, intro, hold = 0, swift, hole, children, 
                         <s>{l.was}</s>{' '}
                       </>
                     )}
-                    <RichText text={(short && l.tiny) || l.text} ask={l.ask} look={l.look} />
+                    <RichText text={(short && l.tiny) || l.text} ask={l.ask} tap={l.tap} />
                   </b>
                 )}
                 {l.small && (

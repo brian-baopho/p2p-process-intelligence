@@ -76,7 +76,9 @@ export interface ViewState {
   steps: number
   /** What the heatmap, the months and the vendors are about. */
   see: 'problem' | 'changed' | 'early' | 'duties' | 'prepaid'
+  /** The vendors: each on its own, or how few of them make up half of the cases. */
+  how: 'each' | 'few'
   /** The vendor whose profile is open. */
   vendor: string
 }
-export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', vendor: '' }
+export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', how: 'each', vendor: '' }

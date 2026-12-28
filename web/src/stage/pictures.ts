@@ -540,7 +540,7 @@ export interface Bar {
  * `over`: the first and last of some bars that share a remark. `tint`: the ink that fills the shape
  * of the bars, for pictures in which some have very few dots.
  */
-export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number } = {}): Picture {
+export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number; deep?: boolean } = {}): Picture {
   const f = leave(items, room)
   // The pale ones lie at the bottom, where all bars start at the same height.
   const sorted = sortInto(items.n, bars.length, groupOf, (i) => (inkOf(i) === INK.pale ? 0 : inkOf(i)))
@@ -576,17 +576,19 @@ export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: nu
   }
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)
   const tail = room.phone ? 0 : 150
-  const row = Math.min(room.phone ? 62 : 74, room.h / Math.max(1, bars.length))
-  const thick = room.phone ? row - 34 : Math.min(40, row - 12)
+  // Names of two lines need more room above their bar.
+  const name = o.deep ? 42 : 24
+  const row = Math.min(room.phone ? name + 38 : 74, room.h / Math.max(1, bars.length))
+  const thick = room.phone ? Math.max(4, Math.min(28, row - name - 10)) : Math.min(40, row - 12)
   const top = room.y + Math.max(0, (room.h - row * bars.length) / (room.phone ? 8 : 3))
   const areas = bars.map((b, k) => ({ id: b.id, x: room.x, y: top + k * row, w: room.w, h: row }))
   bars.forEach((b, k) => {
-    const y = top + k * row + (room.phone ? 24 : (row - thick) / 2)
+    const y = top + k * row + (room.phone ? name : (row - thick) / 2)
     const long = Math.max(2, b.length * (room.w - label - tail))
     const r = { x: room.x + label, y, w: long, h: thick }
     stand(f, sorted.index, sorted.from[k], sorted.from[k + 1], r, inkOf, 'across')
     if (room.phone) {
-      anchors.push({ id: b.id, x: room.x, y: y - 4, align: 'left', valign: 'bottom', max: room.w * 0.62 })
+      anchors.push({ id: b.id, x: room.x, y: y - 4, align: 'left', valign: 'bottom', max: room.w * (o.deep ? 0.54 : 0.62) })
       anchors.push({ id: `${b.id}:value`, x: room.x + room.w, y: y - 4, align: 'right', valign: 'bottom', flat: true })
     } else {
       anchors.push({ id: b.id, x: room.x, y: y + thick / 2, align: 'left', valign: 'middle', max: label - 20 })

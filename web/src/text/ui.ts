@@ -99,6 +99,7 @@ export const UI = {
   copied: ['Copied', 'Kopiert'],
   mail: ['Open in your email program', 'Im E-Mail-Programm öffnen'],
   asTable: ['Show as a table', 'Als Tabelle zeigen'],
+  csv: ['Save for Excel (CSV)', 'Für Excel speichern (CSV)'],
 
   whatIf: ['Switch the changes on and off', 'Änderungen ein- und ausschalten'],
   out: ['items are out of line. Switch on what you would change.', 'Positionen sind aus der Reihe. Schalten Sie ein, was Sie ändern würden.'],

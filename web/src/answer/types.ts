@@ -5,9 +5,9 @@ import type { Check, CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { GroupId, SpanId } from '../engine/measure.ts'
 import type { Measure, Percentile, Stat } from '../engine/query.ts'
-import type { Condition, Filter } from '../engine/select.ts'
+import type { Filter } from '../engine/select.ts'
 import type { Picture, Room } from '../stage/pictures.ts'
-import type { ViewState } from '../story/pages.ts'
+import type { PageId, ViewState } from '../story/pages.ts'
 import type { Format, Lang } from '../text/format.ts'
 import type { Rich } from '../text/rich.ts'
 
@@ -22,6 +22,13 @@ export interface Ctx {
   lens?: Filter
   /** Number of each item in the whole data, while there is a lens. */
   index?: Uint32Array
+}
+
+/** Where a tap leads: to a part of the company, to another view, or both. */
+export interface Tap {
+  look?: Filter
+  page?: PageId
+  view?: Partial<ViewState>
 }
 
 export interface Label {
@@ -43,8 +50,8 @@ export interface Label {
   ink?: number
   /** The question a tap on the label asks. */
   ask?: string
-  /** What a tap on the label narrows everything down to. */
-  look?: Condition
+  /** Where a tap on the label leads instead. */
+  tap?: Tap
 }
 
 export interface PictureSpec {
@@ -63,6 +70,12 @@ export interface PictureSpec {
 export interface Table {
   head: string[]
   rows: Rich[][]
+  /** Where the first cell of each row leads. */
+  taps?: (Tap | undefined)[]
+  /** The name of the file it can be saved as. */
+  file?: string
+  /** It is what the page is about, so it stands open. */
+  open?: true
 }
 
 export interface Answer {
@@ -91,7 +104,7 @@ export interface Answer {
   /** What a visitor can set on this view, above the picture. */
   tools?: Tool[]
   /** Shows how to reach the author, or how to open a file. */
-  extra?: 'author' | 'file'
+  extra?: 'author' | 'file' | 'calls' | 'plan' | 'powerbi'
 }
 
 /** A few words to choose from, or a slider. */

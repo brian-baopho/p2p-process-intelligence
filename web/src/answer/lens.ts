@@ -62,6 +62,13 @@ export function toggled(lens: Filter, c: Condition): Filter {
   return [...lens.filter((x) => kindOfCondition(x) !== kindOfCondition(c)), c]
 }
 
+/** Several conditions at once, such as a cell of the heatmap: all of them, or none when they are there already. */
+export function lookedAt(lens: Filter, now: Filter): Filter {
+  const has = (c: Condition) => lens.some((x) => JSON.stringify(x) === JSON.stringify(c))
+  if (now.every(has)) return lens.filter((x) => !now.some((c) => JSON.stringify(x) === JSON.stringify(c)))
+  return now.reduce((out, c) => (out.some((x) => JSON.stringify(x) === JSON.stringify(c)) ? out : toggled(out, c)), lens)
+}
+
 /** One more name of a list, or one less. */
 export function toggledName(lens: Filter, by: DimensionId, name: string): Filter {
   const old = lens.find((c) => 'by' in c && c.by === by) as { by: DimensionId; is: string[] } | undefined

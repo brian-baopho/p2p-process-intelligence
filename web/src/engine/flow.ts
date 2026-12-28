@@ -201,3 +201,60 @@ export function whereabouts(items: Items): { gap: Uint8Array; at: Int8Array; alo
     return { gap, at, along }
   })
 }
+
+export interface Way {
+  /** Activity numbers in their order; a step that repeats itself counts once. */
+  steps: number[]
+  /** The numbers of the paths this stands for: 1 is the most common one of the whole data. */
+  ids: number[]
+  n: number
+}
+
+/** The different ways items take, most common first, and how many of them it takes for 80% of the items. */
+export function waysOf(items: Items, mask?: Uint8Array): { ways: Way[]; n: number; most: number } {
+  const p = items.paths!
+  const per = new Uint32Array(p.from.length - 1)
+  let n = 0
+  for (let i = 0; i < items.n; i++) if (!mask || mask[i]) (per[p.of[i]]++, n++)
+  const by = new Map<string, Way>()
+  for (let v = 0; v < per.length; v++) {
+    if (!per[v]) continue
+    const steps: number[] = []
+    for (let k = p.from[v]; k < p.from[v + 1]; k++) if (p.steps[k] !== steps[steps.length - 1]) steps.push(p.steps[k])
+    const key = steps.join()
+    const old = by.get(key)
+    if (old) {
+      old.ids.push(v + 1)
+      old.n += per[v]
+    } else by.set(key, { steps, ids: [v + 1], n: per[v] })
+  }
+  const ways = [...by.values()].sort((a, b) => b.n - a.n || a.ids[0] - b.ids[0])
+  let sum = 0
+  let most = 0
+  while (most < ways.length && sum < 0.8 * n) sum += ways[most++].n
+  return { ways, n, most }
+}
+
+/** How many of the items with a step had it only after another step had happened: a price that changed when the goods were already there. */
+export function lateSteps(items: Items, step: string, after: string): { n: number; late: number } {
+  const p = items.paths!
+  const [a, b] = [step, after].map((name) => p.activities.findIndex((x) => x.name === name))
+  const kind = new Uint8Array(p.from.length - 1)
+  if (a >= 0)
+    for (let v = 0; v < kind.length; v++) {
+      let first = -1
+      let mark = -1
+      for (let k = p.from[v]; k < p.from[v + 1]; k++) {
+        if (p.steps[k] === a && first < 0) first = k
+        if (p.steps[k] === b && mark < 0) mark = k
+      }
+      if (first >= 0) kind[v] = mark >= 0 && first > mark ? 2 : 1
+    }
+  const out = { n: 0, late: 0 }
+  for (let i = 0; i < items.n; i++) {
+    const k = kind[p.of[i]]
+    if (k) out.n++
+    if (k === 2) out.late++
+  }
+  return out
+}

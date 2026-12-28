@@ -18,7 +18,9 @@ import { towersScene, wordScene, type Tower } from '../stage/pictures.ts'
 import { r, type Rich } from '../text/rich.ts'
 import { line, type Scene } from './opening.ts'
 import type { PageId, ViewState } from './pages.ts'
-import { map } from './process.ts'
+import { matrix, months, vendors } from './places.ts'
+import { map, paths, waiting as waits } from './process.ts'
+import { blocks, changes, duties } from './reasons.ts'
 
 /** The spend areas as a skyline; the one where most goes wrong stands above the others. */
 function where(c: Ctx): Scene | null {
@@ -237,7 +239,7 @@ function letters(lines: string[]) {
 const nothing = () => null
 const MAKE: Record<PageId, (c: Ctx, view: ViewState) => Scene | null> = {
   line, where, why, fix, author,
-  map, paths: nothing, waiting: nothing, matrix: nothing, months: nothing, vendors: nothing, changes: nothing, blocks: nothing, duties: nothing, calls: nothing, actions: nothing, board: nothing, powerbi: nothing,
+  map, paths, waiting: waits, matrix, months, vendors, changes, blocks, duties, calls: nothing, actions: nothing, board: nothing, powerbi: nothing,
 }
 
 /** One page, or null when the data does not support it. */

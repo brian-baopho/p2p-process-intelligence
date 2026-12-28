@@ -7,7 +7,8 @@ import { MAX_OWN, type Earlier, type Reply, type Style } from '../ai/prompt.ts'
 import type { Own } from '../ai/settle.ts'
 import type { Written } from '../ai/write.ts'
 import { context } from '../answer/kit.ts'
-import type { Answer, Ctx, Plan } from '../answer/types.ts'
+import { lookedAt } from '../answer/lens.ts'
+import type { Answer, Ctx, Plan, Tap } from '../answer/types.ts'
 import type { Theme } from '../crowd/palette.ts'
 import type { CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Part, Query } from '../engine/query.ts'
@@ -351,6 +352,19 @@ export class Store {
   turn(change: Partial<ViewState>) {
     this.set({ view: { ...this.state.view, ...change }, marked: -1, playing: false })
     this.record('replace')
+  }
+  /** Follows a tap on something in a picture or a table. */
+  tap({ look, page, view }: Tap) {
+    // On the way to another page a part of the company is never given up, only on the page itself.
+    const { lens } = this.state
+    const next = !look ? lens : page && look.every((c) => lens.some((x) => JSON.stringify(x) === JSON.stringify(c))) ? lens : lookedAt(lens, look)
+    if (!page) {
+      if (view) this.turn(view)
+      return this.look(next)
+    }
+    this.set({ lens: next, view: { ...this.state.view, ...view } })
+    void this.need(needs(next)).catch(() => {})
+    this.go(page)
   }
   /** The page of this visit that the browser stands on. */
   private page = () => (typeof history === 'undefined' ? undefined : this.pages.get(history.state?.at))

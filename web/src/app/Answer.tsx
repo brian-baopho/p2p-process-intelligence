@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lettersText } from '../answer/letters.ts'
-import type { Answer as Said, Ctx, PictureSpec } from '../answer/types.ts'
+import type { Answer as Said, Ctx, PictureSpec, Table } from '../answer/types.ts'
 import { say } from '../answer/words.ts'
 import { AUTHOR } from '../author.ts'
 import type { Lang } from '../text/format.ts'
@@ -12,6 +12,7 @@ import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
 import { Code } from './Number.tsx'
 import { RichText } from './Rich.tsx'
+import { saveTable } from './save.ts'
 import { useStore } from './store.ts'
 import { Tools } from './Tools.tsx'
 import { WhatIf } from './WhatIf.tsx'
@@ -43,6 +44,54 @@ export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[];
         {subject && <a href={mail}>{ui('mail', lang)}</a>}
       </footer>
     </div>
+  )
+}
+
+/** So many rows stand there at once; the others follow on demand. */
+const ROWS = 15
+
+/** What a picture shows, as a table: names lead on, long ones grow, and all rows can be saved for Excel. */
+function Rows({ table: t, lang }: { table: Table; lang: Lang }) {
+  const [rows, setRows] = useState(ROWS)
+  const more = t.rows.length - rows
+  return (
+    <details className="table" open={t.open}>
+      <summary>{ui('asTable', lang)}</summary>
+      <div>
+        <table>
+          <thead>
+            <tr>
+              {t.head.map((h, k) => (
+                <th key={k} scope="col">
+                  {named(h, lang)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.slice(0, rows).map((row, k) => (
+              <tr key={k}>
+                {row.map((cell, j) => (
+                  <td key={j}>
+                    <RichText text={cell} tap={j ? undefined : t.taps?.[k]} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="under">
+          {more > 0 && (
+            <button type="button" className="plain" onClick={() => setRows(rows + 50)}>
+              {ui('lensMore', lang).replace('#', String(Math.min(50, more)))}
+            </button>
+          )}
+          <button type="button" className="plain" onClick={() => saveTable(t, lang)}>
+            {ui('csv', lang)}
+          </button>
+        </p>
+      </div>
+    </details>
   )
 }
 
@@ -112,35 +161,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           <RichText text={a.note} />
         </p>
       )}
-      {a.table && (
-        <details className="table">
-          <summary>{ui('asTable', lang)}</summary>
-          <div>
-            <table>
-              <thead>
-                <tr>
-                  {a.table.head.map((h, k) => (
-                    <th key={k} scope="col">
-                      {named(h, lang)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {a.table.rows.map((row, k) => (
-                  <tr key={k}>
-                    {row.map((cell, j) => (
-                      <td key={j}>
-                        <RichText text={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
+      {a.table && <Rows table={a.table} lang={lang} />}
     </section>
   )
 }

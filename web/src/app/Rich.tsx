@@ -1,8 +1,7 @@
 // Text whose numbers can be tapped. Every number that was counted opens the sheet that shows how.
 
 import { createContext, Fragment, useContext, type ReactNode } from 'react'
-import { toggled } from '../answer/lens.ts'
-import type { Condition } from '../engine/select.ts'
+import type { Tap } from '../answer/types.ts'
 import type { Lang } from '../text/format.ts'
 import { named } from '../text/names.ts'
 import type { Rich } from '../text/rich.ts'
@@ -77,8 +76,8 @@ function glue(text: Rich): { x: Rich[number]; before?: string; after?: string }[
   return out
 }
 
-/** With `ask`, the words around the numbers lead to that question; with `look`, to that part of the company. */
-export function RichText({ text, ask, look }: { text: Rich; ask?: string; look?: Condition }) {
+/** With `ask`, the words around the numbers lead to that question; with `tap`, to that part of the company or that view. */
+export function RichText({ text, ask, tap }: { text: Rich; ask?: string; tap?: Tap }) {
   const store = useStore()
   return glue(readable(text, useSpeech())).map(({ x, before, after }, k) => {
     const words = typeof x === 'string' ? x : x.text
@@ -105,9 +104,9 @@ export function RichText({ text, ask, look }: { text: Rich; ask?: string; look?:
           {words}
         </a>
       )
-    if (look && words.trim())
+    if (tap && words.trim())
       return (
-        <button key={k} type="button" className="look" onClick={() => store.look(toggled(store.state.lens, look))}>
+        <button key={k} type="button" className="look" onClick={() => store.tap(tap)}>
           {words}
         </button>
       )
