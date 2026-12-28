@@ -43,7 +43,8 @@ no account.
 
 Something does with **20.5%** of the items. 43,185 were corrected after ordering. With 9,473, one
 person did two steps that belong in different hands. 3,619 were invoiced before the order existed,
-which is 4.2% of the order value. 655 were paid before the goods arrived.
+which is 4.2% of the order value. 655 were paid without or before a goods
+receipt.
 
 ### Where?
 
@@ -53,8 +54,9 @@ which is 4.2% of the order value. 655 were paid before the goods arrived.
 </picture>
 
 In the spend area Trading & End Products it is **44.1%** of the items, everywhere else 18.3%.
-Corrections cost the most time there too: a corrected item takes 104 days from order to payment,
-any other 57. In Packaging, Sales and Additives the gap is three days at most.
+Corrected items also take longer there: 104 days from order to payment, any other 57. Most of that
+is who the vendors are: at one and the same vendor the gap is about 10 days. In Packaging, Sales and
+Additives it is three days at most.
 
 ### Why?
 
@@ -65,7 +67,7 @@ any other 57. In Packaging, Sales and Additives the gap is three days at most.
 
 The longer the goods take, the more often an order is corrected: **7.7%** of the items delivered
 within a week, **41.9%** after ten to thirteen weeks. Most corrections come while the goods are
-still on their way: 23,926 of 32,277. The log does not say why somebody changed an order, so the
+still on their way: 23,926 of the 32,277 corrected items that were delivered. The log does not say why somebody changed an order, so the
 app calls its explanation a guess.
 
 ### What to do first?
@@ -110,12 +112,12 @@ view can be sent to a colleague.
   <img src="docs/img/powerbi-light.webp" width="100%" alt="The star schema of the Power BI model, drawn with dots: the items in the middle, the steps and the conflicts of duties beside them, and the tables for months, vendors, spend areas and rules around them.">
 </picture>
 
-[`powerbi/`](powerbi) holds a finished project: a star schema, 28 measures in DAX and a report with
+[`powerbi/`](powerbi) holds a finished project: a star schema, 31 measures in DAX and a report with
 five pages in the colours of the app. It opens in Power BI Desktop and loads its data from this
 repository, so there is nothing to connect. One of its pages compares the measures with the official
 numbers of the pipeline. The app shows the model and the DAX, and offers the project as a download.
-Tests calculate the measures outside Power BI and compare them with the official numbers, and
-Microsoft's model library reads the project without a complaint. How the pages look in Power BI Desktop is not tested.
+Tests calculate the measures outside Power BI, in DuckDB, and compare them with the official
+numbers. What they cannot test is Microsoft's own engine and how the pages look in Power BI Desktop.
 [How to open it](powerbi/README.md)
 
 ## Four things to try
@@ -245,7 +247,7 @@ eines Farbenherstellers, wo das passiert, woran es liegt und was am meisten helf
 
 Wer mehr wissen will, findet dahinter die Prozesskarte, Wartezeiten, eine Heatmap, Profile aller
 Lieferanten, ein Dashboard und einen Maßnahmenplan zum Kopieren. Ein Filter gilt überall. Dieselben
-Zahlen gibt es als fertiges [Power-BI-Projekt](powerbi) mit 28 Kennzahlen in DAX und fünf Seiten.
+Zahlen gibt es als fertiges [Power-BI-Projekt](powerbi) mit 31 Kennzahlen in DAX und fünf Seiten.
 
 Die App beantwortet Fragen auf Deutsch und Englisch, führt jede Zahl bis auf die Rohdaten zurück
 und liest auch eigene Exporte (CSV, Excel, Bestellentwicklung aus SAP), ohne sie irgendwohin zu

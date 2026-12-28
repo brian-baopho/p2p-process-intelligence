@@ -247,8 +247,8 @@ const M: Record<string, MeasureWords> = {
     topic: ['payments before the goods receipt', 'Zahlungen vor dem Wareneingang'],
     of: ['of the paid items that need a goods receipt', 'der bezahlten Positionen, die einen Wareneingang brauchen'],
     means: [
-      'The invoice was paid although no goods receipt had been booked yet. Only items that need a goods receipt count; an agreed prepayment would look the same in the data.',
-      'Die Rechnung wurde bezahlt, obwohl noch kein Wareneingang gebucht war. Gezählt werden nur Positionen, die einen Wareneingang brauchen; eine vereinbarte Anzahlung sähe in den Daten genauso aus.',
+      'The invoice was paid although no goods receipt had been booked by then; in most of these cases none was booked later either. Only items that need a goods receipt count; an agreed prepayment would look the same in the data.',
+      'Die Rechnung wurde bezahlt, obwohl bis dahin kein Wareneingang gebucht war; meist kam auch später keiner. Gezählt werden nur Positionen, die einen Wareneingang brauchen; eine vereinbarte Anzahlung sähe in den Daten genauso aus.',
     ],
   },
   clean: {

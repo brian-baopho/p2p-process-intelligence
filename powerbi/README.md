@@ -1,6 +1,6 @@
 # The Power BI report
 
-The numbers of the app as a Power BI project: a star schema, 28 measures and five pages.
+The numbers of the app as a Power BI project: a star schema, 31 measures and five pages.
 Everything is text, so every change shows up in Git.
 
 | File | What it is |
@@ -38,17 +38,18 @@ kpi_variants     ┘
   with `dim_vendor` one to one.
 * Never sum item values over `fct_events`: an item has many events.
 * No table names a person.
-* The app shows a DAX query next to every number. Its tables and columns are the ones of this model.
+* The app shows a DAX expression next to its numbers. In the DAX query view, put it into
+  `EVALUATE ROW("Number", …)`. Its tables and columns are the ones of this model.
 
 ## How it is tested
 
 Power BI runs only on Windows, so automated tests check what can be checked without it:
 
 * Every column has a file behind it with the right type, and every relationship finds its rows.
-* A small DAX calculator ([`tests/dax.py`](../tests/dax.py)) runs the measures and compares them
-  with the official numbers, with and without filters.
+* A small DAX calculator ([`tests/dax.py`](../tests/dax.py)) runs the measures in DuckDB and
+  compares them with the official numbers, with and without filters. It is not Microsoft's engine.
 * Every field on a page exists in the model.
-* Not tested here: how the pages look in Power BI Desktop.
+* Not tested here: how the pages look in Power BI Desktop, and the refresh in the Power BI service.
 
 ## Pages
 

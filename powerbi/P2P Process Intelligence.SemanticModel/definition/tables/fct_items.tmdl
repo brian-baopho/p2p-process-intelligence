@@ -146,6 +146,24 @@ table fct_items
 		displayFolder: Items
 		lineageTag: 7597b7cc-8508-580e-88f5-3e842274a0ff
 
+	/// Share of the order value in the current selection. The amounts are scaled in the source, so only shares count.
+	measure 'Share of Order Value' = DIVIDE(SUM(fct_items[item_value_units]), CALCULATE(SUM(fct_items[item_value_units]), ALLSELECTED()))
+		formatString: 0.0%
+		displayFolder: Order value
+		lineageTag: ddb94fc6-0af7-55ef-abd8-6e11c996869d
+
+	/// Share of the order value that belongs to items with a problem.
+	measure 'Problem Share of Order Value' = DIVIDE(CALCULATE(SUM(fct_items[item_value_units]), fct_items[has_problem] = TRUE()), SUM(fct_items[item_value_units]))
+		formatString: 0.0%
+		displayFolder: Order value
+		lineageTag: d5a04ad7-d494-513b-b85d-90c76200cdd8
+
+	/// Share of the order value that was invoiced before the order existed.
+	measure 'Invoiced Too Early Share of Order Value' = DIVIDE(CALCULATE(SUM(fct_items[item_value_units]), fct_items[invoice_before_po] = TRUE()), SUM(fct_items[item_value_units]))
+		formatString: 0.0%
+		displayFolder: Order value
+		lineageTag: 4f64db51-7195-500c-8615-a87a566dfe85
+
 	/// The sentence at the top of the first page.
 	measure Headline =
 			IF(

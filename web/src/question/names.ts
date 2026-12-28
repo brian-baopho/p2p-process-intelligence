@@ -99,8 +99,8 @@ const QUARTER: [RegExp, number, number][] = [
   [rx(`(?:q2|(?:the )?(?:second|2nd|zweite[nsr]?|2) (?:quarter|quartals?))${YEAR}`), 4, 6],
   [rx(`(?:q3|(?:the )?(?:third|3rd|dritte[nsr]?|3) (?:quarter|quartals?))${YEAR}`), 7, 9],
   [rx(`(?:q4|(?:the )?(?:fourth|last|4th|vierte[nsr]?|letzte[nsr]?|4) (?:quarter|quartals?))${YEAR}`), 10, 12],
-  [rx(`(?:h1|(?:the )?first (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?erste[nsr]? (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 1, 6],
-  [rx(`(?:h2|(?:the )?(?:second|last|latter) (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?(?:zweite[nsr]?|letzte[nsr]?) (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 7, 12],
+  [rx(`(?:h1|(?:the )?first (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?(?:erste[nsr]?|1) (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 1, 6],
+  [rx(`(?:h2|(?:the )?(?:second|last|latter) (?:half|six months)(?: of(?: the)?(?: year)?)?|(?:der )?(?:zweite[nsr]?|letzte[nsr]?|2) (?:halbjahr(?:es|s)?|jahreshaelfte|haelfte(?: des jahres)?))${YEAR}`), 7, 12],
 ]
 const IN = '(?:(?:in|im|during|of|from|vom|aus|ordered in|bestellt im|for|fuer) )?(?:the )?(?:month of )?'
 

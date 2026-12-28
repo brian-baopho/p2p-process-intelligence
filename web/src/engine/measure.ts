@@ -202,6 +202,26 @@ export function quantile(sorted: ArrayLike<number>, q: number): number {
   return sorted[k] + (sorted[next] - sorted[k]) * (at - k)
 }
 
+/**
+ * How much longer the items in `a` take than those in `b` when each vendor is compared with itself.
+ * Counts vendors with at least `least` items of each kind, weighted by how many they have in `a`.
+ */
+export function sameVendor(items: Items, id: SpanId, a: Uint8Array, b: Uint8Array, least = 20): { gap: number; vendors: number; n: number } {
+  const took = days(items, id)
+  const { of } = groups(items, 'vendor')
+  const both = new Map<number, [number[], number[]]>()
+  for (let i = 0; i < items.n; i++) {
+    if (!(a[i] || b[i]) || took[i] !== took[i]) continue
+    let two = both.get(of[i])
+    if (!two) both.set(of[i], (two = [[], []]))
+    two[a[i] ? 0 : 1].push(took[i])
+  }
+  const middle = (v: number[]) => quantile(Float32Array.from(v).sort(), 0.5)
+  const pairs = [...both.values()].filter(([x, y]) => x.length >= least && y.length >= least)
+  const n = pairs.reduce((sum, [x]) => sum + x.length, 0)
+  return { gap: pairs.reduce((sum, [x, y]) => sum + x.length * (middle(x) - middle(y)), 0) / (n || 1), vendors: pairs.length, n }
+}
+
 export interface Spread {
   n: number
   median: number

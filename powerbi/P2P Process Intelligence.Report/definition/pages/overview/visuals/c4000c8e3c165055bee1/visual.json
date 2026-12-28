@@ -77,11 +77,11 @@
                       "Entity": "fct_items"
                     }
                   },
-                  "Property": "Items"
+                  "Property": "Share of Order Value"
                 }
               },
-              "queryRef": "fct_items.Items",
-              "nativeQueryRef": "Items"
+              "queryRef": "fct_items.Share of Order Value",
+              "nativeQueryRef": "Share of Order Value"
             }
           ]
         }

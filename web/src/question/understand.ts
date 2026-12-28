@@ -227,8 +227,17 @@ const COUNTED = new Set<Step['kind']>(['count', 'rank', 'compare', 'trend', 'tim
 
 // ---- The plan
 
+/** Answers without a list of groups. */
+const FLAT = new Set<Step['kind']>(['compare', 'time'])
+
 export function understand(question: string, items: Items, before?: Before, aliases = true): Understood {
-  const u = interpret(question, items, before, aliases)
+  let u = interpret(question, items, before, aliases)
+  // "Time to payment by area, Q1 against Q2" answered for the whole company leaves the areas out.
+  // Then the visitor is told how the question was read.
+  if (u.sure && u.asks?.groups.length && u.plan.steps.every((s) => FLAT.has(s.kind))) {
+    const used = new Set<string>(u.plan.steps.flatMap((s) => [...('where' in s && s.where ? s.where : []), ...('sides' in s ? s.sides.flat() : [])]).map((x) => ('by' in x ? (x.by === 'class' ? 'vendor' : x.by) : 'ordered' in x ? 'month' : '')))
+    if (!u.asks.groups.some((x) => used.has(x))) u = { ...u, sure: false }
+  }
   // "How much did we spend with our biggest vendor, in euros?" gets shares, and first of all a no to the euros.
   const money = u.plan.steps.some((s) => s.kind === 'spend' || s.kind === 'worth' || ('stat' in s && s.stat === 'value'))
   return money && items.source !== 'file' && / (?:euros?|eur|€|dollars?|usd) |€/.test(` ${question.toLowerCase().replace(/[?.,!]/g, ' ')} `) ? { ...u, plan: { ...u.plan, euros: true } } : u

@@ -132,7 +132,7 @@ Is vendorID_0197 worse than vendorID_0316?
 Do reworked items take longer to be paid?
     {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[],"claim":"more"}
 Dauert es bei nachgearbeiteten Positionen länger bis zur Zahlung?
-    {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[]}
+    {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[],"claim":"more"}
 Haben wir mehr Nacharbeit oder mehr frühe Rechnungen?
     {"kind":"rank","by":"check","measure":"problem","stat":"count","where":[]}
 How long does delivery take?
@@ -2205,6 +2205,51 @@ Why does vendorID_0282 have 100%?
     {"kind":"why","measure":"problem","where":[{"by":"vendor","is":["vendorID_0282"]}]}
 Where should an auditor look?
     {"kind":"view","page":"duties","where":[]}
+Are expensive items more often reworked?
+    {"kind":"count","measure":"changed","stat":"value","where":[]}
+Sind teure Positionen anfälliger für Fehler?
+    {"kind":"count","measure":"problem","stat":"value","where":[]}
+Are high value items more error prone than cheap ones?
+    {"kind":"count","measure":"problem","stat":"value","where":[]}
+In which area is the most value tied up in items with a problem?
+    {"kind":"spend","by":"area","where":[{"check":"any"}]}
+In welchem Bereich steckt am meisten Bestellwert in Positionen mit Problemen?
+    {"kind":"spend","by":"area","where":[{"check":"any"}]}
+If you could change only one thing, what would it be?
+    {"kind":"fix","fixes":[{"check":"duties","where":[]}],"see":"problem","only":true,"where":[]}
+Wenn wir nur eine Sache ändern könnten, welche wäre es?
+    {"kind":"fix","fixes":[{"check":"duties","where":[]}],"see":"problem","only":true,"where":[]}
+We only have capacity for one spend area. Which one first?
+    {"kind":"rank","by":"area","measure":"problem","stat":"share","min":1000,"where":[]}
+Rework per month for Packaging, Sales and Logistics
+    {"kind":"cross","measure":"changed","by":"area","across":"month","where":[{"by":"area","is":["Packaging","Sales","Logistics"]}]}
+Nacharbeit pro Monat für Sales und Logistics
+    {"kind":"cross","measure":"changed","by":"area","across":"month","where":[{"by":"area","is":["Sales","Logistics"]}]}
+Which vendor improved the most from the first to the second half of the year?
+    {"kind":"shift","measure":"problem","by":"vendor","from":["2018-01","2018-06"],"to":["2018-07","2018-12"],"where":[]}
+Welcher Lieferant hat sich vom ersten zum zweiten Halbjahr am meisten verbessert?
+    {"kind":"shift","measure":"problem","by":"vendor","from":["2018-01","2018-06"],"to":["2018-07","2018-12"],"where":[]}
+Which steps happen more than once on one item?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Goods Receipt","times":2}]}
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Invoice Receipt","times":2}]}
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Clear Invoice","times":2}]}
+Welche Schritte passieren bei einer Position mehrfach?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Goods Receipt","times":2}]}
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Invoice Receipt","times":2}]}
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Clear Invoice","times":2}]}
+How many items had a payment block, and how long did it last?
+    {"kind":"count","measure":"blocked","stat":"count","where":[]}
+    {"kind":"view","page":"blocks","where":[]}
+Um wie viele Prozentpunkte sind Dienstleistungen schlechter als der Rest?
+    {"kind":"compare","measures":["problem"],"sides":[[{"by":"type","is":["Service"]}],[{"by":"type","is":["Service"],"not":true}]],"where":[]}
+What did vendor_0534 do wrong?   (not sure)
+    {"kind":"missing","topic":"vendorname","name":"vendor_0534","where":[]}
+Who is user_002?   (not sure)
+    {"kind":"missing","topic":"people","where":[]}
+Wie oft haben wir im 2. Quartal bezahlt, bevor die Ware da war?
+    {"kind":"count","measure":"prepaid","stat":"share","where":[{"ordered":["2018-04","2018-06"]}]}
+Macht in Logistics öfter einer zwei Schritte, die getrennt gehören, als im Rest der Firma?
+    {"kind":"count","measure":"duties","stat":"share","where":[{"by":"area","is":["Logistics"]}],"yesNo":true,"versus":"more"}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?

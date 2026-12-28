@@ -167,7 +167,7 @@ def build(reports: Path, out: Path) -> str:
     names = dict(zip(sod["rule_id"], sod["rule_name"], strict=True))
     sod_lines = "\n".join(
         f"- {r['rule_id']} ({names.get(r['rule_id'], '')}): "
-        f"`{r['person']}` on {r['n_items']:,} items"
+        f"one person on {r['n_items']:,} items"
         for r in m["sod_top_person_by_rule"]
     )
 

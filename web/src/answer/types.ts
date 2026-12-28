@@ -171,7 +171,7 @@ export type Step =
   /** `byNumber`: the place was found by counting cases, so its size may be all there is to it. */
   /** `cause`: "is it demand or the vendor?" asks for a reason nobody wrote down. */
   | { kind: 'why'; measure: Measure; where: Filter; worst?: boolean; byNumber?: boolean; cause?: true }
-  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean; /** The visitor asked for a framework agreement, not for the result. */ means?: 'contract' }
+  | { kind: 'fix'; fixes: Fix[]; see: Measure; where: Filter; versus?: boolean; /** The visitor asked for a framework agreement, not for the result. */ means?: 'contract'; /** "If I could fix only one thing": the answer names the one with the largest effect. */ only?: true }
   /** What to do first; with a `check`, what helps most against that one problem. */
   | { kind: 'first'; check?: Check; where?: Filter }
   | { kind: 'profile'; where: Filter }

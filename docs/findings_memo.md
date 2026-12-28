@@ -21,10 +21,13 @@ booked and cleared invoices on 781 items.
 
 ## 3. Rework and waiting
 17.2% of items are reworked; their median order-to-payment time is 87 days against 73. Most of
-that gap is Trading & End Products (104 against 57 days, 44% of its items with a problem). In
+that gap is Trading & End Products (104 against 57 days, 44% of its items with a problem), and
+most of it is vendor mix: compared vendor by vendor (20 vendors with at least 20 items of each
+kind), a corrected item there takes about 10 days longer. In
 Packaging, Sales and Additives it is three days at most, so rework alone does not explain it.
 Among paid 3-way items with invoice before goods receipt, 28% had a payment block lifted;
-those invoices took a median 52 days from booking to payment, against 38 days without.
+those invoices took a median 52 days from booking to payment, against 38 days without. Vendor by
+vendor (225 vendors) the gap is about 4 days, so the block itself is a small part of it.
 *Caveat:* much of the time between invoice and payment may be agreed payment terms, which the
 log does not contain. Check terms before calling this a bottleneck.
 

@@ -47,7 +47,7 @@ test('a price change after the goods arrived is counted per item', () => {
 })
 
 test('blocked payments are compared within one kind of invoice check', () => {
-  expect(said('blocks')).toMatch(/14 days longer.*52 days with a block and 38 days without/)
+  expect(said('blocks')).toMatch(/14 days longer.*same vendor it is only about 4 days.*52 days with a block and 38 days without/)
 })
 
 test('heatmap and vendors name what adds most cases, not the highest rate of a tiny group', () => {

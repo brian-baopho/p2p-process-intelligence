@@ -1069,4 +1069,24 @@ Can you compare Q1 and Q2 for Sales?
 Explain the difference between Sales and Packaging
 Why does vendorID_0282 have 100%?
 Where should an auditor look?
+Are expensive items more often reworked?
+Sind teure Positionen anfälliger für Fehler?
+Are high value items more error prone than cheap ones?
+In which area is the most value tied up in items with a problem?
+In welchem Bereich steckt am meisten Bestellwert in Positionen mit Problemen?
+If you could change only one thing, what would it be?
+Wenn wir nur eine Sache ändern könnten, welche wäre es?
+We only have capacity for one spend area. Which one first?
+Rework per month for Packaging, Sales and Logistics
+Nacharbeit pro Monat für Sales und Logistics
+Which vendor improved the most from the first to the second half of the year?
+Welcher Lieferant hat sich vom ersten zum zweiten Halbjahr am meisten verbessert?
+Which steps happen more than once on one item?
+Welche Schritte passieren bei einer Position mehrfach?
+How many items had a payment block, and how long did it last?
+Um wie viele Prozentpunkte sind Dienstleistungen schlechter als der Rest?
+What did vendor_0534 do wrong?
+Who is user_002?
+Wie oft haben wir im 2. Quartal bezahlt, bevor die Ware da war?
+Macht in Logistics öfter einer zwei Schritte, die getrennt gehören, als im Rest der Firma?
 `

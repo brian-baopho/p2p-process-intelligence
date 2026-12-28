@@ -26,7 +26,7 @@ def expected_strings(m: dict) -> list[str]:
         f"With {o['n_sod_conflict_items']:,}, one person did two steps",
         f"{o['n_invoice_before_po']:,} were invoiced before the order existed",
         f"{d['invoice_before_po_value_share'] * 100:.1f}% of the order value",
-        f"{o['n_paid_before_goods_receipt']:,} were paid before the goods arrived",
+        f"{o['n_paid_before_goods_receipt']:,} were paid without or before a goods receipt",
         f"{o['n_items_excluded_bad_dates']} items with impossible dates",
     ]
 

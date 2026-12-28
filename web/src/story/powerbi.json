@@ -182,6 +182,21 @@
    "dax": "DIVIDE([Items], CALCULATE([Items], ALLSELECTED()))"
   },
   {
+   "name": "Share of Order Value",
+   "about": "Share of the order value in the current selection. The amounts are scaled in the source, so only shares count.",
+   "dax": "DIVIDE(SUM(fct_items[item_value_units]), CALCULATE(SUM(fct_items[item_value_units]), ALLSELECTED()))"
+  },
+  {
+   "name": "Problem Share of Order Value",
+   "about": "Share of the order value that belongs to items with a problem.",
+   "dax": "DIVIDE(CALCULATE(SUM(fct_items[item_value_units]), fct_items[has_problem] = TRUE()), SUM(fct_items[item_value_units]))"
+  },
+  {
+   "name": "Invoiced Too Early Share of Order Value",
+   "about": "Share of the order value that was invoiced before the order existed.",
+   "dax": "DIVIDE(CALCULATE(SUM(fct_items[item_value_units]), fct_items[invoice_before_po] = TRUE()), SUM(fct_items[item_value_units]))"
+  },
+  {
    "name": "Headline",
    "about": "The sentence at the top of the first page.",
    "dax": "IF(\n\tISBLANK([Items]),\n\t\"No items match this selection.\",\n\tFORMAT([Problem Rate], \"0.0%\") & \" of \" & FORMAT([Items], \"#,0\") & \" items have a problem.\"\n)"

@@ -70,6 +70,10 @@ function ranking(c: Ctx, by: GroupId, { top = 1, least, where }: Spend): Piece {
     ? de
       ? r`Auf die ${f.word(top)} ${least ? 'kleinsten' : 'größten'} ${many}${here} entfallen ${sum(few)} ${total}.`
       : r`The ${f.word(top)} ${least ? 'smallest' : 'largest'} ${many}${here} hold ${sum(few)} ${total}.`
+    : where.some((x) => 'check' in x && !x.not) && !least
+      ? de
+        ? r`Am meisten Bestellwert steckt in ${label(first)}: ${part(first)} des Werts der ${itemsPhrase(where, lang)}.`
+        : r`Most of that order value sits in ${label(first)}: ${part(first)} of the value of ${itemsPhrase(where, lang)}.`
     : de
       ? r`${label(first)} hat${here} den ${least ? 'niedrigsten' : 'höchsten'} Bestellwert: ${part(first)} ${total}.`
       : r`${label(first)} has the ${least ? 'lowest' : 'highest'} order value${here}: ${part(first)} ${total}.`

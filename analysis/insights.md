@@ -30,10 +30,10 @@ after-the-fact items (1,215 of its
 3.8% of items, 73 named users. The user with most conflicts
 per rule:
 
-- SOD-1 (Order and receive): `user_000` on 1,320 items
-- SOD-2 (Order and approve): `user_045` on 429 items
-- SOD-3 (Book invoice and release block): `user_015` on 1,074 items
-- SOD-4 (Book and clear invoice): `user_015` on 781 items
+- SOD-1 (Order and receive): one person on 1,320 items
+- SOD-2 (Order and approve): one person on 429 items
+- SOD-3 (Book invoice and release block): one person on 1,074 items
+- SOD-4 (Book and clear invoice): one person on 781 items
 
 ![Segregation-of-duties conflicts per rule](charts/03-sod-rules.svg)
 

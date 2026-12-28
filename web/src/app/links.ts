@@ -19,7 +19,9 @@ export function lensOf(q: URLSearchParams): Filter {
     const is = by === 'vendor' ? [...q.getAll('vendor'), ...q.getAll('only')] : q.getAll(by)
     if (is.length) lens.push({ by, is })
   }
-  const [from, to] = [q.get('from') ?? q.get('to'), q.get('to') ?? q.get('from')]
+  // Somebody who writes an address by hand may say `month` for a single one.
+  const one = q.get('month')
+  const [from, to] = [q.get('from') ?? q.get('to') ?? one, q.get('to') ?? q.get('from') ?? one]
   if (from && to && MONTH.test(from) && MONTH.test(to) && from <= to) lens.push({ ordered: [from, to] })
   const check = q.get('check')
   if (check === 'none') lens.push({ check: 'any', not: true })

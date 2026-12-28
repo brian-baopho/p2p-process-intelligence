@@ -885,8 +885,8 @@ export function profile(c: Ctx, s: Extract<Step, { kind: 'profile' }>): Piece {
   const about = (x: (typeof list)[number]): Rich => {
     const w = measureWords(x.m)
     return de
-      ? r`${say(w.topic, lang)} ${shown(c, x.m, 'share', where)} (${shown(c, x.m, 'count', where)} Positionen, sonst ${f.pct(rate(x.outside))})`
-      : r`${say(w.topic, lang)} ${shown(c, x.m, 'share', where)} (${shown(c, x.m, 'count', where)} items, elsewhere ${f.pct(rate(x.outside))})`
+      ? r`${say(w.topic, lang)} ${shown(c, x.m, 'share', where)} (${shown(c, x.m, 'count', where)} ${x.inside.hit === 1 ? 'Position' : 'Positionen'}, sonst ${f.pct(rate(x.outside))})`
+      : r`${say(w.topic, lang)} ${shown(c, x.m, 'share', where)} (${shown(c, x.m, 'count', where)} ${x.inside.hit === 1 ? 'item' : 'items'}, elsewhere ${f.pct(rate(x.outside))})`
   }
   const join = (xs: typeof list): Rich => xs.flatMap((x, k) => [...(k ? ['; '] : []), ...about(x)])
   const side = problem.k > 1.05 ? (de ? 'schlechter da als' : 'worse than') : problem.k < 0.95 ? (de ? 'besser da als' : 'better than') : de ? 'ungefähr so da wie' : 'about as well as'

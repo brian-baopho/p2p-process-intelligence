@@ -221,7 +221,8 @@ function daxCondition(c: Condition): string {
   const [a, b] = SPAN_TIMES[c.took].map((t) => D(TIME[t]))
   const days = `DATEDIFF(${a}, ${b}, MINUTE) / 1440`
   const [low, high] = c.days
-  return `${c.took === 'order_paid' ? `${D('is_completed')} = TRUE() && ` : ''}${days} >= ${low}${Number.isFinite(high) ? ` && ${days} < ${high}` : ''}`
+  // DATEDIFF of a missing date is BLANK, and BLANK counts as 0 days.
+  return `${c.took === 'order_paid' ? `${D('is_completed')} = TRUE() && ` : ''}NOT ISBLANK(${a}) && NOT ISBLANK(${b}) && ${days} >= ${low}${Number.isFinite(high) ? ` && ${days} < ${high}` : ''}`
 }
 
 function daxFlag(m: Measure): { hit: string; base?: string } {

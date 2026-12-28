@@ -9,7 +9,7 @@ import { RULES, say, stepWords } from '../answer/words.ts'
 import { BIT, RULE_SHIFT } from '../data/items.ts'
 import { hash, INK } from '../crowd/formation.ts'
 import { lateSteps } from '../engine/flow.ts'
-import { days, groups, property, quantile, span } from '../engine/measure.ts'
+import { days, groups, property, quantile, sameVendor, span } from '../engine/measure.ts'
 import type { Filter } from '../engine/select.ts'
 import { mirrorScene } from '../stage/views.ts'
 import { r, type Rich } from '../text/rich.ts'
@@ -118,6 +118,9 @@ export function blocks(c: Ctx, _: ViewState): Scene | null {
   const by = [{ by: 'flow' as const, is: [x.name] }]
   const last = Math.max(20, Math.ceil(quantile(x.blocked.sorted, 0.97) / 10) * 10)
   const longer = more >= 1
+  // Vendors that get blocked more often may also be paid later anyway.
+  const same = sameVendor(items, 'booked_paid', x.a, x.b)
+  const mixed = longer && same.vendors >= 5 && same.n >= x.blocked.n / 2 && same.gap < more - 2
   const at = (yes: boolean, name = x.name): Filter => [{ by: 'flow', is: [name] }, yes ? { step: LIFTED } : { step: LIFTED, not: true }]
   const labels: Record<string, Label> = {
     blocked: { text: [shown(c, 'booked_paid', 'median', at(true), x.blocked.median)], small: [de ? `mit Zahlsperre, ${f.int(x.blocked.n)} Positionen` : `with a payment block, ${f.int(x.blocked.n)} items`] },
@@ -130,13 +133,22 @@ export function blocks(c: Ctx, _: ViewState): Scene | null {
     layout: 'wide',
     reads: { steps: [{ kind: 'compare', measures: ['booked_paid'], sides: [[{ step: LIFTED }], [{ step: LIFTED, not: true }]], where: by }] },
     question: de ? 'Dauern gesperrte Zahlungen länger?' : 'Do blocked payments take longer?',
-    headline: longer
+    headline: mixed
+      ? de ? r`Zahlungen mit Sperre dauern ${f.days(more)} länger. Beim selben Lieferanten sind es nur rund ${f.days(Math.max(0, same.gap))}.` : r`Payments with a block take ${f.days(more)} longer. At one and the same vendor it is only about ${f.days(Math.max(0, same.gap))}.`
+      : longer
       ? de ? r`Mit einer Zahlsperre dauert es bis zur Zahlung ${f.days(more)} länger.` : r`With a payment block, the payment takes ${f.days(more)} longer.`
       : de ? ['Eine Zahlsperre macht die Zahlung hier nicht langsamer.'] : ['A payment block does not make payments slower here.'],
     body: [
       de
-        ? r`Verglichen wird nur, was gleich geprüft wird („${way}“): Von der gebuchten Rechnung bis zur Zahlung dauert es mit Sperre ${labels.blocked.text}, ohne ${labels.free.text}. Gesperrt waren ${shown(c, 'blocked', 'share', by, x.n / x.all)} dieser Positionen.`
-        : r`Only like is compared with like (“${way}”): from the booked invoice to the payment it takes ${labels.blocked.text} with a block and ${labels.free.text} without. ${shown(c, 'blocked', 'share', by, x.n / x.all)} of these items had one.`,
+        ? r`Bei gleicher Rechnungsprüfung („${way}“) dauert es von der gebuchten Rechnung bis zur Zahlung mit Sperre ${labels.blocked.text}, ohne ${labels.free.text}. Gesperrt waren ${shown(c, 'blocked', 'share', by, x.n / x.all)} aller Positionen dieser Art, bezahlt oder nicht.`
+        : r`For items with the same invoice check (“${way}”): from the booked invoice to the payment it takes ${labels.blocked.text} with a block and ${labels.free.text} without. ${shown(c, 'blocked', 'share', by, x.n / x.all)} of all items of this kind had one, paid or not.`,
+      ...(mixed
+        ? [
+            de
+              ? r`Der größere Teil des Unterschieds liegt an den Lieferanten: Gesperrt wird öfter bei denen, die ohnehin später bezahlt werden. Verglichen sind ${f.int(same.vendors)} Lieferanten mit je mindestens 20 Zahlungen mit und ohne Sperre.`
+              : r`Most of the difference lies with the vendors: blocks are more common at those who are paid later anyway. That compares ${f.int(same.vendors)} vendors with at least 20 payments of each kind.`,
+          ]
+        : []),
       ...usable.slice(1, 2).map((y): Rich =>
         de
           ? r`Bei „${flowName(y.name, lang)}“ ist der Unterschied ${Math.abs(y.blocked.median - y.free.median - more) < 3 ? 'ähnlich' : y.blocked.median - y.free.median < more ? 'kleiner' : 'größer'}: ${shown(c, 'booked_paid', 'median', at(true, y.name), y.blocked.median)} gegen ${shown(c, 'booked_paid', 'median', at(false, y.name), y.free.median)}.`

@@ -48,6 +48,7 @@ for (const lang of ['en', 'de'] as const)
           await fits(page)
           await noBarriers(page)
           // On the paths nobody wears a colour.
+          await page.locator('.stage').evaluate((x) => x.scrollIntoView({ block: 'center' }))
           if (name !== 'paths' && (!what || what.startsWith('#'))) await expect.poll(() => dots(page)).toBeGreaterThan(0.002)
         })
       }

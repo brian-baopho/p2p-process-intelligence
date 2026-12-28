@@ -20,7 +20,8 @@ DATA = HOME / "data"
 NAME = "P2P Process Intelligence"
 TMDL = HOME / f"{NAME}.SemanticModel" / "definition"
 PAGES = HOME / f"{NAME}.Report" / "definition" / "pages"
-METRICS = json.loads((ROOT / "reports" / "metrics.json").read_text(encoding="utf-8"))["overview"]
+OFFICIAL_METRICS = json.loads((ROOT / "reports" / "metrics.json").read_text(encoding="utf-8"))
+METRICS = OFFICIAL_METRICS["overview"]
 
 
 def tables() -> dict:
@@ -135,6 +136,13 @@ def test_what_only_the_report_says(model):
     assert model.value("Problem Rate, Open Months", open_month) == model.value(
         "Problem Rate", open_month
     )
+
+
+def test_the_order_value_is_shown_as_shares(model):
+    early = OFFICIAL_METRICS["derived"]["invoice_before_po_value_share"]
+    assert model.value("Invoiced Too Early Share of Order Value") == pytest.approx(early, rel=1e-9)
+    assert round(model.value("Problem Share of Order Value"), 3) == 0.412
+    assert model.value("Share of Order Value") == 1
 
 
 def test_every_field_on_a_page_is_in_the_model(shape):

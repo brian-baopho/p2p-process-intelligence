@@ -946,6 +946,7 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
       : de
         ? r`${recount(f.int(o.back), fixes)} ${o.back === 1 ? 'Position käme' : 'Positionen kämen'} zurück in die Reihe: Nur noch ${recount(f.int(o.after), fixes)} statt ${problemBefore} hätten ein Problem.`
         : r`${recount(f.int(o.back), fixes)} ${o.back === 1 ? 'item' : 'items'} would be back in line: only ${recount(f.int(o.after), fixes)} instead of ${problemBefore} would still have a problem.`
+    if (s.only && o.back) headline = [...(de ? r`Zuerst die Funktionstrennung: Niemand erledigt mehr zwei Aufgaben, die in verschiedene Hände gehören. ` : r`Segregation of duties first: nobody does two jobs any more that belong in different hands. `), ...headline]
     const now = f.pct(o.after / share0.base)
     if (o.back && now !== f.pct(rate(share0))) body.push(de ? r`Der Anteil der Positionen mit Problemen sänke von ${shown(c, 'problem', 'share')} auf ${now}.` : r`The share of items with a problem would fall from ${shown(c, 'problem', 'share')} to ${now}.`)
     else if (o.back) body.push(de ? r`Im ganzen Unternehmen fällt das kaum auf: Der Anteil der Positionen mit Problemen bliebe bei rund ${shown(c, 'problem', 'share')}.` : r`Across the whole company that hardly shows: the share of items with a problem would stay at about ${shown(c, 'problem', 'share')}.`)

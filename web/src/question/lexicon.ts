@@ -99,6 +99,7 @@ export const RULE_WORDS: [Measure, RegExp][] = [
  * They are read before everything else.
  */
 export const PHRASES: [Measure, RegExp][] = [
+  ['duties', rx(`(?:one|someone|somebody|einer|jemand|eine person)${g(2)} (?:two|zwei|both|beide)${g(1)} (?:steps?|tasks?|jobs?|schritte|aufgaben)(?:${g(8)} (?:separate\\w*|apart|getrennt\\w*|trennen))?(?: (?:gehoer\\w*|sein|sollten|should|be))*`)],
   ['order_paid', rx(`(?:sav(?:e|es|ing)|los(?:e|es|ing|t)|wast(?:e|es|ed|ing)|gain|win)${g(3)} (?:time|days)|time${g(2)} (?:lost|wasted|saved)|bottle ?necks?|(?:get|gets|getting|got|are|is) stuck(?! (?:with|in|on|at|because|due) )|(?:verlier\\w*|spar(?:en|t)|vergeud\\w*|verschwend\\w*|gewinn\\w*)${g(3)} (?:zeit|tage)|zeit${g(2)} (?:verlier\\w*|verloren|liegen|einsparen|sparen|gespart|gewinnen|verschwendet|vergeudet)|engpass\\w*|engpaesse?n?|flaschenhals\\w*|nadeloehr|(?:bleib\\w*)${g(3)} (?:haengen|liegen|stecken)`)],
   ['prepaid', rx(`(?:the |das |our |unser )?(?:money|cash|geld)${g(5)} (?:before|bevor)${g(6)} (?:there|here|arriv\\w*|deliver\\w*|goods|waren?|da|stand|hof|ankam\\w*|geliefert|gekommen|angekommen)(?: (?:was|war|ist|stand|kam))*`)],
   ['duties', rx(`(?:the |die )?(?:one|same|single|eine|dieselbe|gleiche|einer|derselben|einzelne)(?: and the same)? (?:person|guy|employee|buyer|mitarbeiter\\w*)${g(3)} (?:both|two|beide|beides|zwei)(?: (?:jobs?|tasks?|things?|steps?|aufgaben|schritte|sachen))?(?: thing)?`)],

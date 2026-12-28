@@ -197,7 +197,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
       const dip = summer.reduce((a, x) => a + x.value, 0) / summer.length / before - 1
       const real = dip < -0.2
       headline = de
-        ? r`${real ? 'Ja' : 'Nein, höchstens eine kleine Delle'}. ${summer.flatMap((x, k): Rich => [k ? ' und ' : '', `${k ? 'im' : 'Im'} ${month(x)} ${k ? '' : 'waren es '}`, val(x)])} Positionen, von Januar bis Juni im Schnitt rund ${f.int(Math.round(before / 100) * 100)} pro Monat.`
+        ? r`${real ? 'Im Sommer wird deutlich weniger bestellt' : 'Im Sommer gibt es höchstens eine kleine Delle'}. ${summer.flatMap((x, k): Rich => [k ? ' und ' : '', `${k ? 'im' : 'Im'} ${month(x)} ${k ? '' : 'waren es '}`, val(x)])} Positionen, von Januar bis Juni im Schnitt rund ${f.int(Math.round(before / 100) * 100)} pro Monat.`
         : r`${real ? 'Yes' : 'No, a small dip at most'}. ${summer.flatMap((x, k): Rich => [k ? ' and ' : '', `${month(x)} ${k ? '' : 'had '}`, val(x), k ? '' : ' items'])}, against about ${f.int(Math.round(before / 100) * 100)} a month from January to June.`
       body.push(
         de

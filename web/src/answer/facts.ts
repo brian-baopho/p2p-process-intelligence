@@ -1170,6 +1170,12 @@ export const MISSING: Record<string, Missing> = {
     instead: (c) => [c.lang === 'de' ? r`Die App kann aber Lieferanten, Warengruppen und Monate untereinander vergleichen. Maßstab ist dann der eigene Durchschnitt: ${shown(c, 'problem', 'share')} der Positionen haben ein Problem.` : r`What the app can compare are its own vendors, spend areas and months. The yardstick is then the company’s own average: ${shown(c, 'problem', 'share')} of the items have a problem.`],
     next: (c) => [askAverage('problem', c.lang), ...asks(c.lang, 'trend')],
   },
+  vendorname: {
+    what: (_, name) => [`The app does not know the name ${name}. It tells vendors apart by their number only.`, `Den Namen ${name} kennt die App nicht. Sie unterscheidet Lieferanten nur nach ihrer Nummer.`],
+    uses: 'problem',
+    instead: (c) => [[c.lang === 'de' ? 'In den Rohdaten hat jeder Lieferant eine Nummer (zum Beispiel vendorID_0550) und dazu einen Namen mit einer anderen Zahl. Mit der Nummer beantwortet die App dieselbe Frage.' : 'In the raw data every vendor has a number (such as vendorID_0550) and also a name with a different figure in it. With the number, the app answers the same question.']],
+    next: (c) => [askMost('problem', 'vendor', c.lang)],
+  },
   nobody: {
     what: (_, name) => [`There is no ${name} in this data.`, `Den Lieferanten ${name} gibt es in diesen Daten nicht.`],
     uses: 'problem',

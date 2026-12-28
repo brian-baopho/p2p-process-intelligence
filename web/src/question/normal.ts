@@ -29,8 +29,10 @@ export function normal(s: string): string {
     // "more then 5000", but not "what helps more then?"
     .replace(/\b(more|less|fewer|higher|lower|better|worse|bigger|smaller|longer|shorter|greater|larger|faster|slower|later|earlier|older|other|often) then (?=\d|the |an? |our |average|usual|others?\b|elsewhere|half|one|two|three|five|ten)/g, '$1 than ')
     .replace(/\b\d+ (?=(?:seconds?|sekunden?|sek|sec) )/g, '')
+    // "Im 2. Quartal": the full stop belongs to the number.
+    .replace(/\b([1-4])\. ?(?=(?:quartal|halbjahr))/g, '$1 ')
     // "The first with the last quarter" leaves out a word that both sides need.
-    .replace(/\b(first|second|third|erste[nsrm]?|zweite[nsrm]?|dritte[nsrm]?) (with|and|to|vs|versus|mit|und|gegen|zum) ((?:the |der |dem |das |den )?(?:last|second|third|fourth|letzte[nsrm]?|zweite[nsrm]?|dritte[nsrm]?|vierte[nsrm]?)) (quarter|quartal|half|halbjahr)\b/g, '$1 $4 $2 $3 $4')
+    .replace(/\b(first|second|third|erste[nsrm]?|zweite[nsrm]?|dritte[nsrm]?) (with|and|to|vs|versus|mit|und|gegen|zum|aufs?|auf das|ins) ((?:the |der |dem |das |den )?(?:last|second|third|fourth|letzte[nsrm]?|zweite[nsrm]?|dritte[nsrm]?|vierte[nsrm]?)) (quarter|quartal|half|halbjahr)\b/g, '$1 $4 $2 $3 $4')
     .replace(/\bwhen it comes to\b/g, 'for')
     .replace(/\bwenn es um (.{3,40}?) geht\b/g, 'bei $1')
     .replace(/\btop(?=\d)/g, 'top ')
@@ -43,6 +45,8 @@ export function normal(s: string): string {
     .replace(/[?!.;:\n]+/g, ' . ')
     .replace(/,|\s[–-]\s/g, ' , ')
     .replace(/[^a-z0-9_&·,.]+/g, ' ')
+    // German puts a comma where the thought goes on: "bezahlt, bevor die Ware da war".
+    .replace(/ +, +(?=(?:bevor|before|ehe|dass|als|die (?:eigentlich )?getrennt) )/g, ' ')
     .replace(/(^|\s)[.,](?=\s*[.,])/g, ' ')
     .trim()
   const all = ` ${out.replace(/\s+/g, ' ').replace(/[a-z]+(?:\d+)?/g, (w) => SLIPS[w] ?? w)} `

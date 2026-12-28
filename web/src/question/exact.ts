@@ -63,6 +63,8 @@ const WORSE = '(?:worse|worst|worsen\\w*|deteriorat\\w*|declin\\w*|schlechter|sc
 const BETTER = '(?:better|best|improv\\w*|progress|besser|verbesser\\w*|gesunken|abgenommen|fell|fallen|dropped|decreased|went down|gone down|fortschritte?)'
 const OVER = '(?:over (?:the )?(?:year|time|months)|during the year|in the course|(?:through|throughout) the year|since|seit|ueber(?:s| das)? jahr|im (?:laufe|verlauf)|mit der zeit|im zeitverlauf|between|zwischen|from|von|compared|q[1-4]|half|halbjahr|quarter|quartal)'
 
+/** Words around the questions about one thing, about value and about steps that repeat. */
+const SMALL = '(?:capacity|kapazitaet\\w*|einzige[nrs]?|nehmen|vornehmen|dieses|against|gegen|tied|steckt|haengt|aufs|schneiden|derselben|mehrfach|till|lifted|real)'
 const GROUPS: Partial<Record<GroupWord, GroupId>> = { vendor: 'vendor', area: 'area', subarea: 'subarea', type: 'type', flow: 'flow', document: 'document', company: 'company', month: 'month', weekday: 'weekday' }
 /** These say by themselves that something changed. */
 const GOT = '(?:improved|worsened|deteriorated|got (?:better|worse|slower|faster)|(?:have|has|haben|hat) sich (?:\\\\w+ )?(?:verbessert|verschlechtert)|sich (?:verbessert|verschlechtert)|(?:besser|schlechter|schlimmer) geworden|verbessert haben|verschlechtert haben)'
@@ -81,7 +83,7 @@ export interface Exact {
 }
 const plan = (...steps: Step[]): Exact => ({ plan: { steps }, words: KNOWN })
 /** Everything the rules above look for, so that it does not count as "not understood". */
-const KNOWN = new RegExp(`^(?:${[HEAT, VENDOR, MOST, LONGEST, STEP, FIRST, TALK, CHANGED, LONGER, WORSE, BETTER, OVER, QUARTERLY, INVOICE, GOODS, ...KIND.map((x) => x[1])].join('|').replace(/ \?/g, '')}|ignor\\w*|tiny|small\\w*|kleine\\w*|winzig\\w*|together|zusammen|combination\\w*|kombination\\w*|darkest|hottest|view|ansicht|chart|picture|points?|prozentpunkte?n?|factor|faktor|times|cells?|felder|only|nur|frag\\w*|questions?|ask|genau|exactly|early|late|schon|already|usually|typical\\w*|typisch\\w*|average|median|mittelwert|once|einmal|verstoesse?n?|verstoss|violations?|breaches|concrete\\w*|konkret\\w*|maps?|[a-z]*karte|power|bi|cover\\w*|bevor|uebers?|waren?s|fast|call|frage?|bedarf\\w*|demand|planning|planung|gesperrt\\w*|blocked|sperren?|dash ?boards?|cockpit|[23]|ways?|wege?|zeig\\w*|show|[a-z]*quote[a-z]*|rates?|verlier\\w*|los(?:e|t|ing)|path|percent\\w*|within|innerhalb|binnen|invoices?|days|tagen|paid|bezahlt|oeffnen|bericht|open|larger?|bigger?|smaller?|gross\\w*|groess\\w*|doppelte\\w*|duplicate\\w*|double|twice|bring\\w*|improvement|impact|look|auditors?|approvals?|approved|freigabe\\w*)$`)
+const KNOWN = new RegExp(`^(?:${[HEAT, VENDOR, MOST, LONGEST, STEP, FIRST, TALK, CHANGED, LONGER, WORSE, BETTER, SMALL, OVER, QUARTERLY, INVOICE, GOODS, ...KIND.map((x) => x[1])].join('|').replace(/ \?/g, '')}|ignor\\w*|tiny|small\\w*|kleine\\w*|winzig\\w*|together|zusammen|combination\\w*|kombination\\w*|darkest|hottest|view|ansicht|chart|picture|points?|prozentpunkte?n?|factor|faktor|times|cells?|felder|only|nur|frag\\w*|questions?|ask|genau|exactly|early|late|schon|already|usually|typical\\w*|typisch\\w*|average|median|mittelwert|once|einmal|verstoesse?n?|verstoss|violations?|breaches|concrete\\w*|konkret\\w*|maps?|[a-z]*karte|power|bi|cover\\w*|bevor|uebers?|waren?s|fast|call|frage?|bedarf\\w*|demand|planning|planung|gesperrt\\w*|blocked|sperren?|dash ?boards?|cockpit|[23]|ways?|wege?|zeig\\w*|show|[a-z]*quote[a-z]*|rates?|verlier\\w*|los(?:e|t|ing)|path|percent\\w*|within|innerhalb|binnen|invoices?|days|tagen|paid|bezahlt|oeffnen|bericht|open|larger?|bigger?|smaller?|gross\\w*|groess\\w*|doppelte\\w*|duplicate\\w*|double|twice|bring\\w*|improvement|impact|look|auditors?|approvals?|approved|freigabe\\w*)$`)
 
 /** All conditions the question names, with two areas next to each other meaning either of them. */
 function together(names: Name[]): Filter {
@@ -114,6 +116,47 @@ export function exact(h: Heard, items: Items): Exact | null {
   const why = has(t, 'why|warum|wieso|weshalb|reasons?|gruende?')
   const whatIf = has(t, 'if|wenn|falls|suppose|angenommen|would|wuerde\\w*|waere\\w*')
   const by = [...new Set(h.groups.flatMap((x) => GROUPS[x] ?? []))]
+
+  // ---- Raw names the app does not carry
+  // The raw data gives every vendor a second name. The app shows the vendor number only.
+  const second = / vendor_(\d{1,4}) /.exec(h.raw)
+  if (second) return plan({ kind: 'missing', topic: 'vendorname', name: `vendor_${second[1]}`, where: [] })
+  if (/ (?:user|batch)_\d+ /.test(h.raw)) return plan({ kind: 'missing', topic: 'people', where: [] })
+
+  // ---- Value of an item
+  // "Are big ticket items more error prone than the cheap stuff?"
+  const costly = has(t, '(?:big|high) ?tickets?|expensive|pric(?:e)?y|costly|high(?:er)? ?value|valuable|teure\\w*|teurere\\w*|hochwertig\\w*|hochpreisig\\w*|kostspielig\\w*|hohe[mnrs]? (?:bestell)?wert')
+  if (costly && !why && !by.length && !share?.match(/^step:/) && has(t, 'than|als|more|mehr|often|oefter|haeufiger|prone|anfaellig\\w*|worse|schlechter|cheap\\w*|guenstig\\w*|billig\\w*')) return plan({ kind: 'count', measure: share ?? 'problem', stat: 'value', where: stretch(where) ?? rest })
+  // "In which area is the most value tied up in items with a problem?"
+  const worth = has(t, 'value|bestellwert\\w*|wert|werte|volumen|volume|money|geld')
+  if (worth && !costly && !why && by.length === 1 && by[0] !== 'path' && share && has(t, `${MOST}|highest|hoechste\\w*|biggest|largest|groesste\\w*`)) return plan({ kind: 'spend', by: by[0], where: [...(stretch(where) ?? rest), share === 'clean' ? { check: 'any', not: true } : { check: share === 'problem' ? 'any' : share } as Condition] })
+
+  // "Which steps run more than once on the same item?"
+  if (!why && has(t, STEP) && has(t, 'more than once|several times|multiple times|twice|repeat\\w*|again|mehrfach|mehrmals|doppelt|wiederhol\\w*') && !share?.match(/^(?:duties|early|prepaid|rule:)/) && !by.some((x) => x !== 'month'))
+    return plan(...['Record Goods Receipt', 'Record Invoice Receipt', 'Clear Invoice'].map((step): Step => ({ kind: 'count', measure: 'items', stat: 'count', where: [...rest.filter((x) => !('step' in x)), { step, times: 2 }] })))
+
+  // ---- One thing only
+  const single = has(t, "(?:only|just)(?: \\w+){0,3} (?:one|a single|1)|(?:one|a single|1)(?: \\w+){0,1} only|single most \\w+|nur(?: \\w+){0,4} (?:ein|eine|einen|eines|einer|1|einzige\\w*)|(?:einzige[nrs]?)")
+  if (single && !why && !measure && has(t, `fix\\w*|solve|change|tackle|improve|do|capacity|focus|start|loes\\w*|aender\\w*|beheb\\w*|angeh\\w*|kapazitaet\\w*|kuemmern|vornehmen|nehmen|anfangen|${FIRST}`)) {
+    if (by[0] === 'area') return plan({ kind: 'rank', by: 'area', measure: 'problem', stat: 'share', min: 1000, where: stretch(where) ?? rest })
+    if (!by.length && !has(t, VENDOR)) return plan({ kind: 'fix', fixes: [{ check: 'duties', where: [] }], see: 'problem', only: true, where: [] })
+  }
+
+  // ---- Groups by a stretch of time
+  const some = rest.find((x): x is Extract<Condition, { by: unknown }> => 'by' in x && !x.not && x.is.length > 1 && x.by !== 'class')
+  // "Rework per month for Packaging, Sales and Additives": the names are the rows.
+  if (!why && by.length === 1 && by[0] === 'month' && some) {
+    const w = stretch(where)
+    if (w) return plan({ kind: 'cross', measure: measure ?? 'problem', by: some.by, across: 'month', where: w })
+  }
+  // "Time to payment by type of check, first against third quarter": every group in both periods.
+  if (!why && by.length === 1 && by[0] !== 'month' && by[0] !== 'vendor' && (measure || has(t, 'times?|days|long|[a-z]*(?:zeit|zeiten|dauer)|tage|lange')) && periods.length === 2 && periods.every((x) => +x.ordered[1].slice(5) - +x.ordered[0].slice(5) === 2 && +x.ordered[0].slice(5) % 3 === 1)) return plan({ kind: 'cross', measure: measure ?? 'order_paid', by: by[0], across: 'quarter', where: rest })
+  // "Which vendor improved the most from the first half to the second?"
+  if (!why && by.length === 1 && by[0] !== 'month' && has(t, 'verbessert|verschlechtert|improved|worsened') && has(t, '(?:first|1|1st|ersten?|1ten)(?: \\w+){0,4} (?:second|2|2nd|zweiten?)(?: (?:half|halbjahr\\w*|haelfte))?')) return plan({ kind: 'shift', measure: measure ?? 'problem', by: by[0], from: ['2018-01', '2018-06'], to: ['2018-07', '2018-12'], where: rest, ...(has(t, 'verschlechtert|worsened') ? { worse: true as const } : {}) })
+  // "How many items are stuck in a payment block, and for how long?"
+  if (!why && !by.length && measure === 'blocked' && has(t, 'how many|wie viele?|how often|wie oft') && has(t, 'how long|wie lang\\w*|until|till|bis')) return plan({ kind: 'count', measure: 'blocked', stat: 'count', where: stretch(where) ?? rest }, { kind: 'view', page: 'blocks', where: stretch(where) ?? rest })
+  // "By how many points are services worse than normal items?"
+  if (!why && !by.length && rest.length === 1 && 'by' in rest[0] && !rest[0].not && has(t, 'percentage points?|prozentpunkte?n?|percent points?') && has(t, 'than|als|against|gegenueber|versus|vs')) return plan({ kind: 'compare', measures: [measure ?? 'problem'], sides: [[rest[0]], [{ ...rest[0], not: true }]], where: stretch(where.filter(isMonth)) ?? [] })
 
   const impact = has(t, VENDOR) && has(t, '(?:biggest|largest|most|greatest|strongest|groesste\\w*|meiste\\w*|staerkste\\w*) (?:improvement|impact|effect|lever|potential|gain|difference|verbesserung|wirkung|hebel|potenzial|effekt)|(?:improve|help|bring|gain) (?:us )?(?:the )?most|am meisten (?:bringen|bringt|verbessern|bewirken)')
   if (impact && !why && !share?.match(/^(?:early|changed|duties|prepaid|step:|rule:)/)) return plan({ kind: 'view', page: 'calls', where: stretch(where) ?? rest })
@@ -152,6 +195,7 @@ export function exact(h: Heard, items: Items): Exact | null {
   }
   if (whatIf) return null
   // The log says that a payment was held back, never why.
+  if (why && measure === 'blocked' && !by.length && has(t, `${LONGER}|long|lange|slow\\w*|langsam\\w*`)) return plan({ kind: 'view', page: 'blocks', where: stretch(where) ?? rest })
   if (why && measure === 'blocked' && !by.length) return plan({ kind: 'why', measure, where: stretch(where) ?? rest, cause: true })
   // "Why is the quantity changed so often there: is it demand or the vendor?"
   const either = has(t, 'or|oder') && has(t, "demand|needs?|requirements?|planning|forecast\\w*|bedarf\\w*|planung|disposition|prognose\\w*|mistakes?|fehler\\w*|people|training|schulung|system|software|season\\w*|saison\\w*")
@@ -215,6 +259,8 @@ export function exact(h: Heard, items: Items): Exact | null {
   // "Do items that got changed get paid later?"
   if (!why && !by.length && !kinds.length && has(t, '(?:got|get|gets|were|are|was|been) (?:changed|corrected|edited|reworked)|geaendert\\w*|korrigiert\\w*|nachgearbeitet\\w*|(?:changed|corrected|reworked) (?:items?|orders?)|rework|nacharbeit|corrections?|korrekturen?') && has(t, '(?:paid|pay|settled|bezahlt|gezahlt)', LONGER)) return plan({ kind: 'compare', measures: ['order_paid'], sides: [[{ check: 'changed' }], [{ check: 'changed', not: true }]], where: stretch(where) ?? rest, claim: 'more' })
 
+  // "How much longer do corrected items take?"
+  if (!why && !by.length && !kinds.length && has(t, '(?:changed|corrected|reworked) (?:items?|orders?|ones)|(?:korrigierte\\w*|geaenderte\\w*|nachgearbeitete\\w*) (?:positionen|bestellungen)') && has(t, 'how long|how much longer|longer|slower|days|wie lang\\w*|laenger|langsamer|tage')) return plan({ kind: 'compare', measures: ['order_paid'], sides: [[{ check: 'changed' }], [{ check: 'changed', not: true }]], where: stretch(where) ?? rest, ...(YES.test(t) ? { claim: 'more' as const } : {}) })
   // "Do services take longer than goods?"
   const service = rest.length === 1 && 'by' in rest[0] && rest[0].by === 'type' && rest[0].is.includes('Service')
   if (service && !why && !by.length && has(t, 'than (?:the )?(?:goods|materials?|products?)|als (?:die )?(?:waren?|material\\w*|gueter|produkte)')) return plan({ kind: 'compare', measures: [measure ?? (has(t, 'longer|slower|faster|laenger|langsamer|schneller|dauer\\w*') ? 'order_paid' : 'problem')], sides: [rest, [{ by: 'type', is: ['Service'], not: true }]], where: periods.length === 1 ? periods : [], claim: has(t, 'faster|quicker|fewer|less|better|schneller|weniger|besser|seltener') ? 'less' : 'more' })

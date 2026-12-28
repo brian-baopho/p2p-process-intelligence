@@ -67,6 +67,21 @@
                       "Entity": "fct_items"
                     }
                   },
+                  "Property": "Share of Order Value"
+                }
+              },
+              "queryRef": "fct_items.Share of Order Value",
+              "nativeQueryRef": "Share of Order Value",
+              "displayName": "Order value"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
                   "Property": "Problem Items"
                 }
               },
