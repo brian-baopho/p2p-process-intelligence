@@ -78,7 +78,8 @@ export interface ViewState {
   see: 'problem' | 'changed' | 'early' | 'duties' | 'prepaid'
   /** The vendors: each on its own, or how few of them make up half of the cases. */
   how: 'each' | 'few'
-  /** The vendor whose profile is open. */
+  /** The vendor whose profile is open, and which side of it. */
   vendor: string
+  draft: 'facts' | 'questions' | 'mail'
 }
-export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', how: 'each', vendor: '' }
+export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', how: 'each', vendor: '', draft: 'facts' }

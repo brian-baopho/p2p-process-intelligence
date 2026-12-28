@@ -67,6 +67,16 @@ export interface PictureSpec {
   alt: string
 }
 
+/** A key figure of the dashboard. */
+export interface Kpi {
+  id: string
+  name: string
+  value: Rich
+  /** Its value month by month, or nothing. */
+  line: number[]
+  tap: Tap
+}
+
 export interface Table {
   head: string[]
   rows: Rich[][]
@@ -104,6 +114,7 @@ export interface Answer {
   /** What a visitor can set on this view, above the picture. */
   tools?: Tool[]
   /** Shows how to reach the author, or how to open a file. */
+  kpis?: Kpi[]
   extra?: 'author' | 'file' | 'calls' | 'plan' | 'powerbi'
 }
 

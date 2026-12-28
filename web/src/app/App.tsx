@@ -167,10 +167,13 @@ export function App() {
         ) : layout === 'wide' ? (
           <div className="head" key={`${id}:head`}>
             {told && later ? (
-              <h1>
-                <RichText text={told.parts[0].headline} />
-              </h1>
-            ) : (
+              <>
+                <h1>
+                  <RichText text={told.parts[0].headline} />
+                </h1>
+                {told.parts[0].kpis && <later.Kpis list={told.parts[0].kpis} c={told.c} />}
+              </>
+            ) : later && store.ready() ? null : (
               wait
             )}
           </div>
@@ -180,6 +183,8 @@ export function App() {
         </Stage>
         {reads && asked && later ? (
           <later.Reading question={asked.question} lang={asked.lang} />
+        ) : scene && scene !== 'line' && later && !told && store.ready() ? (
+          <Empty none={!c?.items.n} lang={lang} />
         ) : !told || !later ? (
           layout === 'split' && (
             <div className="text">
@@ -253,6 +258,23 @@ const Ghost = ({ gone }: { gone: boolean }) => (
     <i />
   </div>
 )
+
+/** A part of the company can be too small for a view, or hold nothing at all. */
+function Empty({ none, lang }: { none: boolean; lang: Lang }) {
+  const store = useStore()
+  return (
+    <div className="text">
+      <h1>{ui(none ? 'lensEmpty' : 'partEmpty', lang)}</h1>
+      {store.state.lens.length > 0 && (
+        <p>
+          <button type="button" className="solid" onClick={() => store.look([])}>
+            {ui('lensAll', lang)}
+          </button>
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** Counted answers can be put into simple words; what is said in words already cannot. */
 const COUNTED = ['about', 'write', 'define', 'missing', 'item', 'example']

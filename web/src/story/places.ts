@@ -38,7 +38,7 @@ export function seeTool(c: Ctx, view: ViewState): Tool | null {
 export const seen = (c: Ctx, view: ViewState): ViewState['see'] => (view.see === 'problem' || c.items.checks.includes(view.see as Check) ? view.see : 'problem')
 
 /** Areas against the four ways an invoice is checked. */
-export function matrix(c: Ctx, view: ViewState): Scene | null {
+export function matrix(c: Ctx, view: ViewState, most = 8): Scene | null {
   const { items, lang, f } = c
   const de = lang === 'de'
   const see = seen(c, view)
@@ -66,7 +66,7 @@ export function matrix(c: Ctx, view: ViewState): Scene | null {
   })
   const ranked = list.filter((x) => x.base >= least).sort((x, y) => y.extra - x.extra)
   const best = ranked.find((x) => x.extra > 0)
-  const rows = rowsAll.slice(0, 8)
+  const rows = rowsAll.slice(0, most)
   if (best && !rows.some((x) => x.key === best.a)) rows[rows.length - 1] = rowsAll.find((x) => x.key === best.a)!
   // The rows with the most trouble come first.
   rows.sort((x, y) => rate(y) - rate(x))

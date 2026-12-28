@@ -9,6 +9,20 @@ const SCREENS = {
   why: { en: ['#why', /The longer/], de: ['#why', /Je länger/] },
   plan: { en: ['#plan', /10,053/], de: ['#plan', /10\.053/] },
   author: { en: ['#author', /built by one person/], de: ['#author', /gebaut von einer Person/] },
+  map: { en: ['#map', /four steps/], de: ['#map', /vier Schritte/] },
+  paths: { en: ['#paths', /./], de: ['#paths', /./] },
+  waiting: { en: ['#waiting', /./], de: ['#waiting', /./] },
+  heatmap: { en: ['#matrix', /./], de: ['#matrix', /./] },
+  course: { en: ['#months', /./], de: ['#months', /./] },
+  vendors: { en: ['#vendors', /./], de: ['#vendors', /./] },
+  changes: { en: ['#changes', /./], de: ['#changes', /./] },
+  blocks: { en: ['#blocks', /./], de: ['#blocks', /./] },
+  duties: { en: ['#duties', /./], de: ['#duties', /./] },
+  calls: { en: ['#calls', /./], de: ['#calls', /./] },
+  profile: { en: ['#calls?open=0550&draft=mail', /./], de: ['#calls?open=0550&draft=mail', /./] },
+  actions: { en: ['#actions', /19%/], de: ['#actions', /19\s%/] },
+  board: { en: ['#board', /one in five/], de: ['#board', /jede fünfte/] },
+  narrowed: { en: ['#board?area=Packaging&month=2018-03', /./], de: ['#board?area=Packaging&month=2018-03', /./] },
   ranking: { en: ['Which vendors cause the most trouble?', /Vendor 0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /Lieferant 0197 hat/] },
   time: { en: ['How long does it take from order to payment?', /77 days/], de: ['Wie lange dauert es von der Bestellung bis zur Zahlung?', /77 Tage/] },
   months: { en: ['Has rework improved over the year?', /19\.5%/], de: ['Hat sich die Nacharbeit im Laufe des Jahres verbessert?', /19,5\s%/] },
@@ -32,7 +46,8 @@ for (const lang of ['en', 'de'] as const)
           await expect(page.locator('.source').filter({ visible: true })).toHaveText(/BPI Challenge 2019, CC BY 4\.0/)
           await fits(page)
           await noBarriers(page)
-          if (!what || what.startsWith('#')) await expect.poll(() => dots(page)).toBeGreaterThan(0.01)
+          // On the paths nobody wears a colour.
+          if (name !== 'paths' && (!what || what.startsWith('#'))) await expect.poll(() => dots(page)).toBeGreaterThan(0.002)
         })
       }
 

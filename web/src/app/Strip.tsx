@@ -18,7 +18,7 @@ function Lens() {
   const n = lens.length && c ? store.ctx()!.items.n : 0
   void have
   return (
-    <div className="lens" data-on={lens.length > 0 || undefined}>
+    <div className="lens" role="search" aria-label={ui('lensName', lang)} data-on={lens.length > 0 || undefined}>
       {lens.length > 0 && c && (
         <small className="howmany">
           {ui('lensOf', lang).replace('##', c.f.int(c.items.n)).replace('#', c.f.int(n))}
@@ -39,11 +39,14 @@ function Lens() {
   )
 }
 
+const BOARD: PageId[] = chapterOf('board').pages
+
 export function Strip() {
   const store = useStore()
   const { lang, show } = useApp()
   const row = useRef<HTMLElement>(null)
   const now = show.kind === 'scene' ? show.id : null
+  const onBoard = now !== null && BOARD.includes(now)
   const pages = now ? store.views(chapterOf(now).pages) : []
   // On a phone the open view must not stand outside the window.
   useEffect(() => {
@@ -69,6 +72,8 @@ export function Strip() {
     <div className="strip">
       <nav ref={row} aria-label={ui('views', lang)}>
         {pages.length > 1 && pages.map(link)}
+        {/* The whole picture at once, for whoever prefers a dashboard. */}
+        {!onBoard && now !== null && <span className="apart">{store.views(BOARD).map(link)}</span>}
       </nav>
       <Lens />
     </div>

@@ -57,6 +57,8 @@ export function read(hash: string): Target {
   const profile = name === 'vendors' ? q.get('vendor') : name === 'calls' ? q.get('open') : null
   if (profile) {
     view.vendor = profile
+    const draft = q.get('draft')
+    if (draft === 'questions' || draft === 'mail') view.draft = draft
     if (name === 'vendors') q.delete('vendor')
     return { scene: 'calls', view, lens: lensOf(q) }
   }
@@ -72,7 +74,10 @@ export function linkTo(show: { kind: 'scene'; id: PageId } | { kind: 'asked'; qu
     if (view.by !== VIEW.by) q.set('by', 'days')
     if (view.steps !== VIEW.steps) q.set('steps', String(view.steps))
   } else if (['matrix', 'months', 'vendors', 'board'].includes(show.id) && view.see !== VIEW.see) q.set('see', view.see)
-  else if (show.id === 'calls' && view.vendor) q.set('open', view.vendor)
+  else if (show.id === 'calls' && view.vendor) {
+    q.set('open', view.vendor)
+    if (view.draft !== VIEW.draft) q.set('draft', view.draft)
+  }
   if (show.kind === 'scene' && show.id === 'vendors' && view.how === 'few') q.set('show', 'few')
   for (const c of lens) write(q, c)
   // There, a vendor in the address means its profile.

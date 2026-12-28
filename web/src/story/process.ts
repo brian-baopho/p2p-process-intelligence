@@ -30,7 +30,7 @@ export function mapPicture(c: Ctx, view: Pick<ViewState, 'by' | 'steps'>): Pictu
   const names = items.paths!.activities.map((a) => a.name)
   for (const a of nodesOf(steps)) {
     const all = isCart(names[a]) ? names.filter(isCart) : [names[a]]
-    labels[a] = { text: [stepName(c, a)], small: [shown(c, `step:${all.join('|')}`, 'count', [], seen[a])], sign: true, tap: all.length > 1 ? undefined : { look: [{ step: names[a] }] } }
+    labels[a] = { text: [stepName(c, a)], small: [f.int(seen[a])], sign: true, tap: all.length > 1 ? undefined : { look: [{ step: names[a] }] } }
   }
   for (const h of roads) labels[`${h.from}>${h.to}:value`] = { text: [], small: [view.by === 'long' ? f.days(h.days) : f.int(h.n)] }
   return {

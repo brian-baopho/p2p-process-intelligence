@@ -91,6 +91,14 @@ export function cured(items: Items, fix: Fix): Uint8Array {
   return mask
 }
 
+/** The same change, but it only works in a part of the cases it would reach: 0.8 = in four of five. */
+export function partly(items: Items, fix: Fix, reach: number): Fix {
+  if (reach >= 1) return fix
+  const all = cured(items, { ...fix, part: undefined }).reduce((a, b) => a + b, 0)
+  const now = fix.part === undefined ? all : cured(items, fix).reduce((a, b) => a + b, 0)
+  return { ...fix, part: all ? Number(((now / all) * reach).toFixed(4)) : 0 }
+}
+
 export function whatIf(items: Items, fixes: Fix[]): Outcome {
   const n = items.n
   const bits = items.bits.slice()

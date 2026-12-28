@@ -11,7 +11,7 @@ import { measureWords, say, valueName } from '../answer/words.ts'
 import type { Check } from '../data/items.ts'
 import { groups, share, shareBy } from '../engine/measure.ts'
 import type { Filter } from '../engine/select.ts'
-import { whatIf, type Fix } from '../engine/whatif.ts'
+import { partly, whatIf, type Fix } from '../engine/whatif.ts'
 import type { Rich } from '../text/rich.ts'
 import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
@@ -61,7 +61,10 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   const de = lang === 'de'
   const store = useStore()
   const [own, setOwn] = useState<Fix[]>([])
-  const all = useMemo(() => [...fixes, ...own], [fixes, own])
+  /** In how many of ten cases the changes work. Nothing works everywhere. */
+  const [reach, setReach] = useState(10)
+  const asked = useMemo(() => [...fixes, ...own], [fixes, own])
+  const all = useMemo(() => asked.map((x) => partly(items, x, reach / 10)), [items, asked, reach])
   const [off, setOff] = useState<ReadonlySet<number>>(() => new Set(tour ? fixes.map((_, k) => k) : []))
   const [moved, setMoved] = useState(false)
   const touched = useRef(false)
@@ -86,7 +89,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   // The answer itself shows what happens with all of them switched on; from then on the switches decide.
   const sent = useRef(false)
   useEffect(() => {
-    if (!sent.current && on.length === fixes.length && !own.length) return
+    if (!sent.current && on.length === fixes.length && !own.length && reach === 10) return
     sent.current = true
     onPicture(linePicture(c, { after: outcome }))
   }, [c, outcome, onPicture]) // eslint-disable-line
@@ -116,7 +119,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
     const mine: Fix = { check, where, part: part === 1 ? undefined : part }
     touch()
     // The same change twice would only stand there twice.
-    const same = all.findIndex((x) => JSON.stringify([x.check, x.where, x.part ?? 1]) === JSON.stringify([check, where, part]))
+    const same = asked.findIndex((x) => JSON.stringify([x.check, x.where, x.part ?? 1]) === JSON.stringify([check, where, part]))
     if (same < 0) setOwn((o) => [...o, mine])
     else setOff((o) => new Set([...o].filter((x) => x !== same)))
   }
@@ -160,7 +163,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
       </p>
       <ul aria-label={ui('whatIf', lang)}>
         {all.map((x, k) => {
-          const { title, small } = fixName(c, x, k >= fixes.length)
+          const { title, small } = fixName(c, asked[k], k >= fixes.length)
           return (
             <li key={k}>
               <button type="button" role="switch" aria-checked={!off.has(k)} onClick={() => toggle(k)}>
@@ -179,7 +182,11 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
       </ul>
       {told.length > 0 && (
         <p className="more">
-          {told.length === 1
+          {reach < 10
+            ? de
+              ? `Angenommen, ${told.length === 1 ? 'die Änderung' : 'jede Änderung'} wirkt in ${f.pct(reach / 10, 0)} der Fälle, die sie erreicht.`
+              : `Assuming that ${told.length === 1 ? 'the change' : 'every change'} works in ${f.pct(reach / 10, 0)} of the cases it reaches.`
+            : told.length === 1
             ? de
               ? 'Angenommen, die Änderung wirkt in jedem dieser Fälle.'
               : 'Assuming that the change works in every one of these cases.'
@@ -192,6 +199,21 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
               : ` Together they bring back ${f.int(together)} more than one by one: an item is only back in line when none of its problems is left.`)}
         </p>
       )}
+      <label className="range reach">
+        <span>{ui('reach', lang).replace('#', f.pct(reach / 10, 0))}</span>
+        <input
+          type="range"
+          min={1}
+          max={10}
+          value={reach}
+          aria-valuetext={f.pct(reach / 10, 0)}
+          style={{ '--done': `${(100 * (reach - 1)) / 9}%` } as object}
+          onChange={(e) => {
+            touch()
+            setReach(+e.target.value)
+          }}
+        />
+      </label>
       <details className="own" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })}>
         <summary>{ui('addFix', lang)}</summary>
         <p>

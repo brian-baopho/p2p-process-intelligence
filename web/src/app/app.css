@@ -1152,6 +1152,12 @@ thead th {
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+/* The whole sign can be tapped, not only the letters. */
+.label.step .look::after {
+  position: absolute;
+  inset: -3px;
+  content: '';
+}
 .label.step small {
   margin-top: 1px;
   font-size: 14px;
@@ -1611,8 +1617,10 @@ thead th {
 }
 .letter footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 12px 20px;
+  white-space: nowrap;
   margin-top: 20px;
   font-size: 15px;
 }
@@ -2333,5 +2341,168 @@ thead th {
   }
   .ghost i {
     animation: none;
+  }
+}
+
+/* ---- Vendors to call, and what to take along */
+.find {
+  position: relative;
+  max-width: 340px;
+  margin-top: 14px;
+}
+.find input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--wash);
+  color: var(--ink);
+  font: inherit;
+}
+.find ul {
+  position: absolute;
+  z-index: 4;
+  inset: 48px 0 auto;
+  margin: 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 18%);
+  list-style: none;
+}
+.find li:not(:has(button)) {
+  padding: 8px 10px;
+  color: var(--soft);
+}
+.find li button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.find li button:hover {
+  background: var(--wash);
+}
+.find small {
+  color: var(--soft);
+  font-size: 14px;
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 12px;
+}
+.table .under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 12px;
+}
+.whatif .reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 16px;
+}
+.whatif .reach span {
+  min-width: 13em;
+}
+
+/* On paper only the words count. */
+@media print {
+  .app {
+    display: block;
+  }
+  .top,
+  .strip,
+  .stage,
+  .hole,
+  .floor,
+  .tools,
+  .find,
+  .back,
+  .letter footer,
+  .table,
+  .drop,
+  canvas {
+    display: none !important;
+  }
+  body,
+  .letter {
+    background: none;
+    color: #000;
+  }
+  .letter {
+    padding: 0;
+  }
+}
+
+/* ---- The dashboard */
+.strip .apart {
+  display: flex;
+  gap: 22px;
+  padding-left: 22px;
+  border-left: 1px solid var(--line);
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 26px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kpis button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  min-height: 98px;
+  padding: 10px 0 8px;
+  border-top: 2px solid var(--ink);
+  text-align: left;
+}
+.kpis small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.kpis b {
+  font-size: 27px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.kpis button:hover small:first-child {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.kpis svg {
+  margin-top: 2px;
+}
+.kpis polyline {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.kpis circle {
+  fill: var(--ink);
+}
+@media (max-width: 759px) {
+  .kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+    margin-top: 12px;
+  }
+  .kpis button {
+    min-height: 88px;
+  }
+  .kpis b {
+    font-size: 23px;
   }
 }

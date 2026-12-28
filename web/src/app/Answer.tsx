@@ -10,6 +10,7 @@ import { named } from '../text/names.ts'
 import { plain, type Rich } from '../text/rich.ts'
 import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
+import { Calls } from './Calls.tsx'
 import { Code } from './Number.tsx'
 import { RichText } from './Rich.tsx'
 import { saveTable } from './save.ts'
@@ -17,7 +18,7 @@ import { useStore } from './store.ts'
 import { Tools } from './Tools.tsx'
 import { WhatIf } from './WhatIf.tsx'
 
-export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[]; lang: Lang; ready?: boolean }) {
+export function Letter({ text: paragraphs, lang, ready = true, print }: { text: Rich[]; lang: Lang; ready?: boolean; print?: boolean }) {
   const [copied, setCopied] = useState(false)
   const text = named(lettersText(paragraphs), lang)
   const subject = text.match(/^(?:Subject|Betreff): (.+)\n\n/)
@@ -42,6 +43,11 @@ export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[];
           {ui(copied ? 'copied' : 'copy', lang)}
         </button>
         {subject && <a href={mail}>{ui('mail', lang)}</a>}
+        {print && (
+          <button type="button" className="plain" onClick={() => window.print()}>
+            {ui('print', lang)}
+          </button>
+        )}
       </footer>
     </div>
   )
@@ -130,6 +136,9 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           </Heading>
         )
       )}
+      {/* What to choose here comes before what it leads to. */}
+      {a.extra === 'calls' && <Calls c={c} />}
+      {a.tools && a.extra === 'calls' && <Tools tools={a.tools} />}
       {a.body.length > 0 && (
         <div className="body">
           {a.body.map((p, k) => (
@@ -139,9 +148,9 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           ))}
         </div>
       )}
-      {a.tools && <Tools tools={a.tools} />}
+      {a.tools && a.extra !== 'calls' && <Tools tools={a.tools} />}
       {a.code && <Code label="SQL" text={a.code} />}
-      {a.letter && <Letter text={a.letter} lang={lang} />}
+      {a.letter && <Letter text={a.letter} lang={lang} print={a.extra === 'plan'} />}
       {a.guess && (
         <p className="guess">
           <b>{ui('guess', lang)}</b>

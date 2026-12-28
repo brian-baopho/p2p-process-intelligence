@@ -4,10 +4,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { context } from '../src/answer/kit.ts'
+import { levers } from '../src/answer/causes.ts'
 import { lookedAt } from '../src/answer/lens.ts'
 import { csvOf } from '../src/app/save.ts'
 import { linkTo, read } from '../src/app/links.ts'
 import { handOvers, lateSteps, standIns, waysOf } from '../src/engine/flow.ts'
+import { partly, whatIf } from '../src/engine/whatif.ts'
 import type { Room } from '../src/stage/pictures.ts'
 import { VIEW, VIEWS } from '../src/story/pages.ts'
 import { scene } from '../src/story/scenes.ts'
@@ -96,5 +98,55 @@ describe('tables for Excel', () => {
   })
   test('text that Excel would run as a formula stays text', () => {
     expect(csvOf({ head: ['x'], rows: [[['=1+1']], [['+5']], [['-3']]] }, 'en')).toBe("\uFEFFx\r\n'=1+1\r\n+5\r\n-3\r\n")
+  })
+})
+
+describe('what to do', () => {
+  test('the vendors to call are the ones with most cases beyond their size', () => {
+    const text = said('calls')
+    expect(text).toMatch(/vendorID_0197, vendorID_0550 and vendorID_0282/)
+  })
+  test('a profile has facts, questions and an email', () => {
+    const page = (draft: 'facts' | 'questions' | 'mail') => scene('calls', en, { ...VIEW, vendor: 'vendorID_0550', draft })!
+    expect(page('facts').body.length).toBeGreaterThan(1)
+    expect(page('questions').letter!.map(plain).join(' ')).toMatch(/1\. .*2\. /s)
+    expect(page('mail').letter!.map(plain).join(' ')).toMatch(/^Subject: /)
+    const back = read(linkTo({ kind: 'scene', id: 'calls' }, [], { ...VIEW, vendor: 'vendorID_0550', draft: 'mail' }))
+    expect(back).toMatchObject({ scene: 'calls', view: { vendor: 'vendorID_0550', draft: 'mail' } })
+  })
+  test('the plan counts what the changes bring back, and its bars add up to it', () => {
+    const plan = scene('actions', en, VIEW)!
+    expect(plan.letter!.map(plain).join(' ')).toMatch(/10,053 of 51,696/)
+    const f = plan.picture!.build({ x: 0, y: 0, w: 700, h: 500, phone: false, ground: 500, width: 1440 }).formation
+    let shown = 0
+    for (let i = 0; i < items.n; i++) shown += f.look[4 * i + 3] ? 1 : 0
+    expect(shown).toBe(10_053)
+  })
+  test('a change that works in half of the cases brings back about half', () => {
+    const fixes = levers(items)
+    const full = whatIf(items, fixes).back
+    const half = whatIf(items, fixes.map((x) => partly(items, x, 0.5))).back
+    expect(half / full).toBeGreaterThan(0.45)
+    expect(half / full).toBeLessThan(0.55)
+    expect(whatIf(items, fixes.map((x) => partly(items, x, 1))).back).toBe(full)
+  })
+})
+
+describe('the dashboard', () => {
+  const dash = (view = {}) => scene('board', en, { ...VIEW, ...view })!
+  test('its key figures are the official ones', () => {
+    expect(dash().kpis!.map((k) => plain(k.value))).toEqual(['251,646', '20.5%', '17.2%', '1.5%', '3.8%', '77 days'])
+  })
+  test('the course of a figure leaves out months whose orders are still open', () => {
+    expect(dash().kpis!.find((k) => k.id === 'changed')!.line).toHaveLength(8)
+  })
+  test('every item stands in one of the four charts at most, and every label has its place', () => {
+    const p = dash().picture!
+    const built = p.build({ x: 60, y: 300, w: 1240, h: p.needs!(1240, false), phone: false, ground: 1300, width: 1440 })
+    expect(built.formation.look).toHaveLength(4 * items.n)
+    const titles = Object.keys(p.labels).filter((id) => id.endsWith('/title'))
+    expect(titles).toHaveLength(4)
+    const anchors = new Set(built.anchors.map((a) => a.id))
+    for (const id of titles) expect(anchors.has(id)).toBe(true)
   })
 })

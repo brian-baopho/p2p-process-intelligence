@@ -359,8 +359,12 @@ export class Store {
     const { lens } = this.state
     const next = !look ? lens : page && look.every((c) => lens.some((x) => JSON.stringify(x) === JSON.stringify(c))) ? lens : lookedAt(lens, look)
     if (!page) {
-      if (view) this.turn(view)
-      return this.look(next)
+      if (!view) return this.look(next)
+      // Such as the profile of a vendor: the way back leads to the list.
+      this.set({ view: { ...this.state.view, ...view }, lens: next, marked: -1, playing: false })
+      void this.need(needs(next)).catch(() => {})
+      this.record('push')
+      return scrollTo({ top: 0, behavior: 'instant' })
     }
     this.set({ lens: next, view: { ...this.state.view, ...view } })
     void this.need(needs(next)).catch(() => {})

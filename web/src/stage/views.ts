@@ -286,6 +286,7 @@ export function boardScene(n: number, room: Room, pieces: Piece[], owner: Uint8A
     out.areas!.push(...(p.areas ?? []).map((a) => ({ ...a, id: own(a.id) })))
     out.rules!.push(...(p.rules ?? []))
     out.shapes!.push(...(p.shapes ?? []))
+    out.narrow ||= p.narrow
   })
   return out
 }
