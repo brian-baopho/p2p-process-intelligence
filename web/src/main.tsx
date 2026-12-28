@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './app/App.tsx'
 import { read } from './app/links.ts'
@@ -43,6 +44,7 @@ const app = (
 // The build puts the first screen into the page. If that is the one to show, React keeps it.
 if (root.firstElementChild && html.lang === lang && first && !calm) hydrateRoot(root, app)
 else {
+  // In one go: what somebody types while the page is being replaced would get lost.
   store.typed = (document.getElementById('ask') as HTMLTextAreaElement | null)?.value
-  createRoot(root).render(app)
+  flushSync(() => createRoot(root).render(app))
 }
