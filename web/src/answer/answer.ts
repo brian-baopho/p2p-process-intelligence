@@ -9,9 +9,11 @@ import { compare, count, half, profile, rank, type Piece } from './counts.ts'
 import { about, define, example, item, missing, orders, paths } from './facts.ts'
 import { write } from './letters.ts'
 import { automatic, events, sql } from './log.ts'
+import { before, cross, loyal, shift, size, versus, view, within, worth } from './cross.ts'
 import { pairs } from './pairs.ts'
 import { spend } from './spend.ts'
 import { time, trend } from './times.ts'
+import { NEEDS } from '../story/pages.ts'
 import { halve, plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
 
@@ -99,6 +101,24 @@ export function make(c: Ctx, step: Step): Piece {
       return missing(c, s)
     case 'write':
       return write(c, s)
+    case 'view':
+      return view(c, s)
+    case 'cross':
+      return cross(c, s)
+    case 'shift':
+      return shift(c, s)
+    case 'before':
+      return before(c, s)
+    case 'versus':
+      return versus(c, s)
+    case 'size':
+      return size(c, s)
+    case 'within':
+      return within(c, s)
+    case 'worth':
+      return worth(c, s)
+    case 'loyal':
+      return loyal(c, s)
   }
 }
 
@@ -127,6 +147,10 @@ export function tell(c: Ctx, question: string, plan: Plan): Told {
     // Two halves of a question can lead to the same answer; it is told once.
     if (!parts.some((x) => plain(x.headline) === plain(piece.headline))) parts.push(brief(piece))
   }
+  if (plan.euros && parts[0]) {
+    const { headline, body } = parts[0]
+    parts[0] = { ...parts[0], headline: [c.lang === 'de' ? 'In Euro lässt sich das nicht sagen: Die Beträge wurden vor der Veröffentlichung verändert.' : 'Euros cannot be given: the amounts were changed before the data was published.'], body: [headline, ...body] }
+  }
   return { question, reading: plan.reading, parts, winner }
 }
 
@@ -139,6 +163,9 @@ export function needsOf(plan: Plan): Set<Part> {
     else if (s.kind === 'missing') all('paths', 'times', ...(s.topic === 'money' ? (['values'] as const) : []))
     else all('paths', 'times')
     if (s.kind === 'orders' || s.kind === 'item' || s.kind === 'example' || s.kind === 'events' || s.kind === 'surprise' || (s.kind === 'define' && s.term === 'item')) all('steps')
+    if (s.kind === 'size' || (s.kind === 'loyal' && !s.free)) all('steps')
+    if (s.kind === 'worth') all('values')
+    if (s.kind === 'view') all(...NEEDS[s.page])
     if (s.kind === 'write' && s.what === 'mail') all('steps')
     // "More than one goods receipt": how often a step was repeated comes with the steps.
     if (JSON.stringify(s).includes('"times":')) all('steps')

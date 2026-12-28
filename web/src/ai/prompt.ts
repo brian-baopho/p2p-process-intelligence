@@ -28,6 +28,7 @@ export const WHAT = [
   'days_order_to_payment',
   'days_order_to_goods',
   'days_goods_to_invoice',
+  'days_goods_to_payment',
   'days_invoice_to_payment',
 ] as const
 export type What = (typeof WHAT)[number]

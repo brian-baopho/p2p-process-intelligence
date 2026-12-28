@@ -189,6 +189,22 @@ function gapOf(c: Ctx, s: Step): Gap | null {
       return measureGap(c, 'problem', undefined, [])
     case 'write':
       return of(s.measure && (s.what === 'summary' || !isSpan(s.measure)) ? s.measure : 'problem', s.where)
+    case 'cross':
+    case 'shift':
+      return groupGap(c, s.by) ?? groupGap(c, s.kind === 'shift' || s.across === 'quarter' ? 'month' : s.across) ?? of(s.measure, s.where)
+    case 'size':
+      return of(s.measure, s.where)
+    case 'within':
+      return spanGap(c, s.span, s.where)
+    case 'before':
+      return filterGap(c, s.where) ?? measureGap(c, `step:${s.first}`, undefined, s.where) ?? measureGap(c, `step:${s.then}`, undefined, s.where)
+    case 'versus':
+      return filterGap(c, s.where) ?? measureGap(c, 'changed', undefined, s.where)
+    case 'worth':
+      return of('items', s.where, 'value')
+    case 'view':
+    case 'loyal':
+      return filterGap(c, s.where)
     case 'example':
       return s.pick ? of('order_paid', s.where) : filterGap(c, s.where)
     case 'profile':

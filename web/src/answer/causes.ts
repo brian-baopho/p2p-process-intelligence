@@ -279,6 +279,25 @@ function merelyBig(c: Ctx, m: ShareId, where: Filter): Piece | null {
 }
 
 export function why(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
+  const a = reasons(c, s)
+  const de = c.lang === 'de'
+  if (s.cause)
+    return {
+      ...a,
+      headline: s.measure === 'blocked' ? [de ? 'Das steht nicht in den Daten: Sie zeigen, dass eine Zahlung gesperrt war, aber nicht, warum.' : 'The data does not say: it shows that a payment was blocked, but not why.'] : [de ? 'Das steht nicht in den Daten: Niemand hat den Grund einer Änderung festgehalten.' : 'The data does not say: nobody recorded the reason for a change.'],
+      body: [[de ? 'Man sieht nur, wo es sich häuft. ' : 'It only shows where the cases pile up. ', ...a.headline], ...a.body],
+    }
+  // The answer goes on about the kind of problem that stands out; the rate asked about comes first.
+  if (s.measure !== 'problem' || !s.where.length || a.body.length === 0) return a
+  const inside = share(c.items, 'problem', select(c.items, s.where))
+  const all = share(c.items, 'problem')
+  const rest = rate({ hit: all.hit - inside.hit, base: all.base - inside.base })
+  if (rate(inside) <= rest * 1.02 || a.headline.concat(...a.body).some((x) => typeof x !== 'string' && x.query?.measure === 'problem' && x.query.stat === 'share')) return a
+  const here = shown(c, 'problem', 'share', s.where)
+  return { ...a, body: [de ? r`Insgesamt haben ${here} der Positionen ein Problem, sonst sind es ${c.f.pct(rest)}.` : r`Overall, ${here} of the items have a problem, against ${c.f.pct(rest)} elsewhere.`, ...a.body] }
+}
+
+function reasons(c: Ctx, s: Extract<Step, { kind: 'why' }>): Piece {
   const { items, lang, f } = c
   const de = lang === 'de'
   let where = s.where

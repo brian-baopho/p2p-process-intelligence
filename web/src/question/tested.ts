@@ -955,4 +955,118 @@ Warum werden so viele Wareneingänge storniert?
 Wie viele Positionen hatten mehr als eine Rechnung?
 Gibt es am Wochenende mehr Nacharbeit?
 Was wäre, wenn alle Bereiche so wenig Nacharbeit hätten wie Sales?
+What is changed most often after ordering?
+Was wird nach der Bestellung am häufigsten geändert?
+Where do items wait the longest?
+Welche Schritte dauern am längsten?
+Which vendors improved over the year?
+Which vendors should we talk to first?
+Do blocked payments take longer?
+Dauern gesperrte Zahlungen länger?
+Show rework for Sales in March and April by vendor
+Rework by spend area and matching type
+Nacharbeit je Warengruppe und Monat
+What share of orders goes straight through without any manual change?
+Um wie viel Prozentpunkte liegt Packaging unter dem Durchschnitt?
+Show me a process map
+Zeig mir eine Prozesskarte
+Show me the dashboard
+Gibt es einen Power BI Bericht?
+which month had the most early invoices and in which area
+Rework rate per quarter
+Problemquote pro Quartal und Warengruppe
+Which vendors got worse in the second half of the year?
+Welche Warengruppen haben sich verbessert?
+What is the bottleneck in our process?
+Wo hängt es am längsten?
+At which step do we lose the most time?
+Show me the heatmap of duties conflicts
+Zeig mir die häufigsten Wege
+What is the most common deviation from the standard path?
+How many items follow the standard path?
+Wie viele Positionen haben keine Freigabe?
+How many vendors have no problems at all?
+Wie viele Lieferanten haben mehr als 100 Positionen?
+What share of vendors causes 80% of the problems?
+Welche Lieferanten haben die längste Zeit bis zur Zahlung?
+Is Packaging slower than Sales?
+Ist Logistics besser als Marketing?
+Wie viele Tage verlieren wir durch Zahlsperren?
+How often is the price changed after the goods arrived?
+Wie oft wird der Preis erst nach dem Wareneingang geändert?
+Which spend area has the most price changes?
+Compare March and April
+Vergleiche das erste und zweite Halbjahr bei der Nacharbeit
+What happened in summer?
+Which vendor has the most purchase orders?
+What is the average order value?
+How many items have more than one problem?
+Which weekday has the most rework?
+Werden Bestellungen am Freitag öfter geändert?
+Kann ich den Bericht in Power BI öffnen?
+Does Bao know Power BI?
+Give me an action plan
+Was sollen wir als nächstes tun?
+How accurate are these numbers?
+Wie wird die Nacharbeitsquote berechnet?
+Show the SQL for the rework rate
+tell me a joke
+What's the weather in Nuremberg?
+How many items were ordered but never delivered?
+Wie viele Bestellungen wurden gelöscht?
+top 10 vendors by rework
+Zeig mir die 10 schlechtesten Lieferanten in Packaging
+rework in Q2 for vendorID_0197
+What percentage of invoices is paid within 30 days?
+Wie viel Prozent werden innerhalb von 60 Tagen bezahlt?
+How long does it take from the goods receipt to payment?
+do services take longer to pay than goods
+How many deliveries arrive within 14 days?
+Is the rework rate in Q2 higher than in Q1?
+Welcher Bereich hat am wenigsten Probleme?
+Which area pays the fastest?
+What do we buy most from vendorID_0104?
+Bei wie vielen Positionen wurde Menge und Preis geändert?
+Gab es mehr Löschungen oder mehr Preisänderungen?
+How many invoices were blocked in Packaging in May?
+Why are so many payments blocked?
+Warum dauert es in Packaging so lange?
+Which problems does vendorID_0550 have?
+What should I ask vendorID_0550?
+Wie hoch ist der Anteil von Sales am Bestellwert?
+What share of the order value has a problem?
+Which vendor is the slowest to deliver in Additives?
+Compare vendorID_0136 with vendorID_0120
+Show me items that took more than 200 days
+wie viele lieferanten machen 50% vom einkaufsvolumen aus
+Is there a pattern by day of the week?
+Do larger orders have more problems?
+Sind große Lieferanten zuverlässiger als kleine?
+Which area has the most open invoices?
+how many items per month
+Wann gab es die meisten Zahlungen?
+What percent of orders need approval?
+Which vendors changed the most prices in Q3?
+Wie verteilt sich die Lieferzeit?
+What is the 90th percentile of delivery time?
+is it getting better
+was läuft gut?
+which vendor is the best
+Rework by month and vendor
+What about services?
+What does 'out of line' mean?
+Zeig mir alle Positionen von vendorID_0550 mit früher Rechnung
+Gibt es doppelte Rechnungen?
+Do we have maverick buying?
+Wie viel Maverick Buying gibt es?
+Pünktlichkeit der Lieferanten
+Cash discount lost?
+Skonto
+What would happen if Packaging had no rework?
+Wenn Trading so gut wäre wie der Rest, was würde das bringen?
+Which 3 vendors would bring the biggest improvement?
+Can you compare Q1 and Q2 for Sales?
+Explain the difference between Sales and Packaging
+Why does vendorID_0282 have 100%?
+Where should an auditor look?
 `

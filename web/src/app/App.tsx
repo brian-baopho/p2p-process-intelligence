@@ -149,7 +149,9 @@ export function App() {
   /** Some pictures cannot be read below a certain height; the page then grows with them. */
   const tall = picture?.needs?.(hole.current?.clientWidth || innerWidth - 60, innerWidth < 760)
   const ghost = !file && <Ghost gone={here} />
-  const layout = told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
+  // An answer that is a whole view, or a picture too tall to stand above the text on a phone, gets the page to itself.
+  const alone = !!asked && told?.parts.length === 1 && !reads && (asked.plan.steps[0]?.kind === 'view' || (innerWidth < 760 && (tall ?? 0) > 340))
+  const layout = alone ? 'wide' : told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
   const wait = <h1 className="wait">{ui('counting', lang).replace('#', format[lang].int(c?.items.n ?? FIRST.items))}</h1>
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
@@ -168,6 +170,7 @@ export function App() {
           <div className="head" key={`${id}:head`}>
             {told && later ? (
               <>
+                {asked && <p className="asked">{asked.question}</p>}
                 <h1>
                   <RichText text={told.parts[0].headline} />
                 </h1>
@@ -195,7 +198,7 @@ export function App() {
         ) : (
           scene !== 'line' && (
             <div className="text" key={`${id}:text`}>
-              {asked && <p className="asked">{asked.question}</p>}
+              {asked && !alone && <p className="asked">{asked.question}</p>}
               {told.reading && !onTop && (
                 <p className="reading">
                   {ui(asked?.by ? 'modelRead' : 'readAs', told.c.lang)}: {named(told.reading, told.c.lang, false)}
@@ -209,7 +212,7 @@ export function App() {
                     key={k}
                     a={a}
                     c={told.c}
-                    title={told.layout === 'wide' ? null : k || onTop ? 'h2' : 'h1'}
+                    title={layout === 'wide' ? null : k || onTop ? 'h2' : 'h1'}
                     tour={playing}
                     still={still}
                     index={k}

@@ -261,6 +261,8 @@ export interface Piece {
   id: string
   /** Where it stands, inside the room of the board. */
   at: Rect
+  /** Room between the title and the picture, for names that stand above it. */
+  gap?: number
   build(room: Room): Picture
 }
 
@@ -282,7 +284,7 @@ export function boardScene(n: number, room: Room, pieces: Piece[], owner: Uint8A
       }
     }
     const own = (id: string) => `${piece.id}/${id}`
-    out.anchors.push({ id: own('title'), x: piece.at.x, y: piece.at.y - 12, align: 'left', valign: 'bottom', max: piece.at.w }, ...p.anchors.map((a) => ({ ...a, id: own(a.id) })))
+    out.anchors.push({ id: own('title'), x: piece.at.x, y: piece.at.y - 12 - (piece.gap ?? 0), align: 'left', valign: 'bottom', max: piece.at.w }, ...p.anchors.map((a) => ({ ...a, id: own(a.id) })))
     out.areas!.push(...(p.areas ?? []).map((a) => ({ ...a, id: own(a.id) })))
     out.rules!.push(...(p.rules ?? []))
     out.shapes!.push(...(p.shapes ?? []))

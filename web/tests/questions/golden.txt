@@ -82,9 +82,9 @@ Which month had the most rework?
 Welcher Monat war am schlechtesten?
     {"kind":"rank","by":"month","measure":"problem","stat":"share","where":[]}
 Which kind of change is most common?
-    {"kind":"rank","by":"step","measure":"changed","stat":"count","where":[]}
+    {"kind":"view","page":"changes","where":[]}
 Was wird am häufigsten geändert?
-    {"kind":"rank","by":"step","measure":"changed","stat":"count","where":[]}
+    {"kind":"view","page":"changes","where":[]}
 Which segregation of duties rule is broken most often?
     {"kind":"rank","by":"rule","measure":"duties","stat":"count","where":[]}
 Which areas are better than average on early invoices?
@@ -130,7 +130,7 @@ Was ist der Unterschied zwischen Packaging und Logistics?
 Is vendorID_0197 worse than vendorID_0316?
     {"kind":"compare","claim":"more","measures":["problem","changed","order_paid"],"sides":[[{"by":"vendor","is":["vendorID_0197"]}],[{"by":"vendor","is":["vendorID_0316"]}]],"where":[]}
 Do reworked items take longer to be paid?
-    {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[]}
+    {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[],"claim":"more"}
 Dauert es bei nachgearbeiteten Positionen länger bis zur Zahlung?
     {"kind":"compare","measures":["order_paid"],"sides":[[{"check":"changed"}],[{"check":"changed","not":true}]],"where":[]}
 Haben wir mehr Nacharbeit oder mehr frühe Rechnungen?
@@ -152,7 +152,7 @@ What is the median time from invoice to payment?
 How did lead time develop over the year?
     {"kind":"trend","measure":"order_paid","where":[]}
 Hat sich die Nacharbeit im Laufe des Jahres verbessert?
-    {"kind":"trend","measure":"changed","where":[]}
+    {"kind":"trend","measure":"changed","where":[],"claim":"less"}
 Are there seasonal effects?
     {"kind":"trend","measure":"items","where":[],"focus":"summer"}
 Wie viele Bestellungen kamen pro Monat rein?
@@ -468,7 +468,7 @@ In which month were the most orders placed?
 Wie hat sich die Durchlaufzeit über die Monate entwickelt?
     {"kind":"trend","measure":"order_paid","where":[]}
 How long do we wait for goods from vendorID_0197?
-    {"kind":"time","where":[{"by":"vendor","is":["vendorID_0197"]}],"span":"order_goods"}
+    {"kind":"time","span":"order_goods","where":[{"by":"vendor","is":["vendorID_0197"]}]}
 Wie lange liegt eine Rechnung im Schnitt, bis sie bezahlt wird?
     {"kind":"time","where":[],"span":"booked_paid","stat":"mean"}
 Wie lange brauchen die langsamsten zehn Prozent?
@@ -738,7 +738,7 @@ Bestellen wir im Sommer weniger?
 Welcher Lieferant hat die beste Quote?
     {"kind":"rank","by":"vendor","measure":"problem","stat":"share","where":[],"least":true}
 Which vendor do we order from most often in Packaging?
-    {"kind":"rank","by":"vendor","measure":"items","stat":"count","where":[{"by":"area","is":["Packaging"]}]}
+    {"kind":"loyal","where":[{"by":"area","is":["Packaging"]}]}
 Bei welchem Lieferanten bestellen wir am wenigsten?
     {"kind":"rank","by":"vendor","measure":"items","stat":"count","where":[],"least":true}
 Wie viele Bestellungen gibt es pro Monat?
@@ -822,9 +822,9 @@ Should we drop vendorID_0197?
 Sollten wir uns von vendorID_0197 trennen?
     {"kind":"profile","where":[{"by":"vendor","is":["vendorID_0197"]}]}
 Welche Lieferanten sollten wir als Erstes ansprechen?
-    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+    {"kind":"view","page":"calls","where":[]}
 Whom should I call first?
-    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+    {"kind":"view","page":"calls","where":[]}
 What is the single biggest problem?
     {"kind":"rank","by":"check","measure":"problem","stat":"count","where":[]}
 Was ist unser größtes Problem?
@@ -1558,7 +1558,7 @@ Wie viel läuft automatisch?
 Was können wir automatisieren?
     {"kind":"automatic"}
 Was wird am häufigsten korrigiert?
-    {"kind":"rank","by":"step","measure":"changed","stat":"count","where":[]}
+    {"kind":"view","page":"changes","where":[]}
 Warum ist es schlimm, wenn die Rechnung vor der Bestellung kommt?
     {"kind":"define","term":"early"}
 Was sind die drei größten Risiken?
@@ -1806,11 +1806,11 @@ What if we block non-PO invoices at 0550?
 Was wäre, wenn wir Rechnungen ohne Bestellung bei 0550 ablehnen?
     {"kind":"fix","fixes":[{"check":"early","where":[{"by":"vendor","is":["vendorID_0550"]}]}],"see":"early","where":[]}
 Which vendors invoice before the goods receipt?
-    {"kind":"missing","topic":"ahead","where":[]}
+    {"kind":"before","first":"Record Invoice Receipt","then":"Record Goods Receipt","by":"vendor","where":[]}
 How many invoices came before the goods?
-    {"kind":"missing","topic":"ahead","where":[]}
+    {"kind":"before","first":"Record Invoice Receipt","then":"Record Goods Receipt","where":[]}
 Welche Lieferanten schicken die Rechnung vor dem Wareneingang?
-    {"kind":"missing","topic":"ahead","where":[]}
+    {"kind":"before","first":"Record Invoice Receipt","then":"Record Goods Receipt","by":"vendor","where":[]}
 What would this app do for our company?
     {"kind":"about","topic":"benefit"}
 Which spend area takes the longest between invoice and goods?
@@ -1973,6 +1973,238 @@ Gibt es am Wochenende mehr Nacharbeit?
     {"kind":"count","measure":"changed","stat":"share","where":[{"weekday":["sat","sun"]}],"yesNo":true,"versus":"more"}
 Was wäre, wenn alle Bereiche so wenig Nacharbeit hätten wie Sales?   (not sure)
     {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Sales"],"not":true}],"part":{"like":[{"by":"area","is":["Sales"]}]}}],"see":"changed","where":[]}
+What is changed most often after ordering?
+    {"kind":"view","page":"changes","where":[]}
+Was wird nach der Bestellung am häufigsten geändert?
+    {"kind":"view","page":"changes","where":[]}
+Where do items wait the longest?
+    {"kind":"view","page":"waiting","where":[]}
+Welche Schritte dauern am längsten?
+    {"kind":"view","page":"waiting","where":[]}
+Which vendors improved over the year?
+    {"kind":"shift","measure":"problem","by":"vendor","where":[]}
+Which vendors should we talk to first?
+    {"kind":"view","page":"calls","where":[]}
+Do blocked payments take longer?
+    {"kind":"view","page":"blocks","claim":"more","where":[]}
+Dauern gesperrte Zahlungen länger?
+    {"kind":"view","page":"blocks","claim":"more","where":[]}
+Show rework for Sales in March and April by vendor
+    {"kind":"rank","by":"vendor","measure":"changed","stat":"count","where":[{"by":"area","is":["Sales"]},{"ordered":["2018-03","2018-04"]}]}
+Rework by spend area and matching type
+    {"kind":"cross","measure":"changed","by":"area","across":"flow","where":[]}
+Nacharbeit je Warengruppe und Monat
+    {"kind":"cross","measure":"changed","by":"area","across":"month","where":[]}
+What share of orders goes straight through without any manual change?
+    {"kind":"count","measure":"clean","stat":"share","where":[]}
+Um wie viel Prozentpunkte liegt Packaging unter dem Durchschnitt?
+    {"kind":"count","measure":"problem","stat":"share","where":[{"by":"area","is":["Packaging"]}],"points":true}
+Show me a process map
+    {"kind":"view","page":"map","where":[]}
+Zeig mir eine Prozesskarte
+    {"kind":"view","page":"map","where":[]}
+Show me the dashboard
+    {"kind":"view","page":"board","where":[]}
+Gibt es einen Power BI Bericht?
+    {"kind":"view","page":"powerbi","where":[]}
+which month had the most early invoices and in which area
+    {"kind":"cross","measure":"early","by":"area","across":"month","where":[],"byNumber":true}
+Rework rate per quarter
+    {"kind":"trend","measure":"changed","where":[],"quarters":true}
+Problemquote pro Quartal und Warengruppe
+    {"kind":"cross","measure":"problem","by":"area","across":"quarter","where":[]}
+Which vendors got worse in the second half of the year?
+    {"kind":"shift","measure":"problem","by":"vendor","from":["2018-01","2018-06"],"to":["2018-07","2018-12"],"where":[],"worse":true}
+Welche Warengruppen haben sich verbessert?
+    {"kind":"shift","measure":"problem","by":"area","where":[]}
+What is the bottleneck in our process?
+    {"kind":"view","page":"waiting","where":[]}
+Wo hängt es am längsten?
+    {"kind":"view","page":"waiting","where":[]}
+At which step do we lose the most time?
+    {"kind":"view","page":"waiting","where":[]}
+Show me the heatmap of duties conflicts
+    {"kind":"view","page":"matrix","view":{"see":"duties"},"where":[]}
+Zeig mir die häufigsten Wege
+    {"kind":"paths","where":[]}
+What is the most common deviation from the standard path?
+    {"kind":"rank","by":"check","measure":"problem","stat":"count","where":[]}
+How many items follow the standard path?
+    {"kind":"count","measure":"clean","stat":"share","where":[]}
+    {"kind":"paths","where":[]}
+Wie viele Positionen haben keine Freigabe?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Release Purchase Order","not":true}]}
+How many vendors have no problems at all?
+    {"kind":"loyal","free":"problem","where":[]}
+Wie viele Lieferanten haben mehr als 100 Positionen?
+    {"kind":"rank","by":"vendor","measure":"items","stat":"count","where":[],"over":100}
+What share of vendors causes 80% of the problems?
+    {"kind":"half","measure":"problem","by":"vendor","part":0.8,"where":[]}
+Welche Lieferanten haben die längste Zeit bis zur Zahlung?
+    {"kind":"rank","by":"vendor","measure":"order_paid","stat":"median","where":[]}
+Is Packaging slower than Sales?
+    {"kind":"compare","claim":"more","measures":["order_paid"],"sides":[[{"by":"area","is":["Packaging"]}],[{"by":"area","is":["Sales"]}]],"where":[]}
+Ist Logistics besser als Marketing?
+    {"kind":"compare","claim":"less","measures":["problem","changed","order_paid"],"sides":[[{"by":"area","is":["Logistics"]}],[{"by":"area","is":["Marketing"]}]],"where":[]}
+Wie viele Tage verlieren wir durch Zahlsperren?
+    {"kind":"view","page":"blocks","where":[]}
+How often is the price changed after the goods arrived?
+    {"kind":"view","page":"changes","step":"Change Price","where":[]}
+Wie oft wird der Preis erst nach dem Wareneingang geändert?
+    {"kind":"view","page":"changes","step":"Change Price","where":[]}
+Which spend area has the most price changes?
+    {"kind":"rank","by":"area","measure":"step:Change Price","stat":"count","where":[]}
+Compare March and April
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"ordered":["2018-03","2018-03"]}],[{"ordered":["2018-04","2018-04"]}]],"where":[]}
+Vergleiche das erste und zweite Halbjahr bei der Nacharbeit
+    {"kind":"compare","measures":["changed"],"sides":[[{"ordered":["2018-01","2018-06"]}],[{"ordered":["2018-07","2018-12"]}]],"where":[]}
+What happened in summer?
+    {"kind":"trend","measure":"items","where":[],"focus":"summer"}
+Which vendor has the most purchase orders?
+    {"kind":"loyal","where":[]}
+What is the average order value?
+    {"kind":"worth","where":[]}
+How many items have more than one problem?
+    {"kind":"pairs","where":[],"goal":"several"}
+Which weekday has the most rework?
+    {"kind":"rank","by":"weekday","measure":"changed","stat":"share","where":[]}
+Werden Bestellungen am Freitag öfter geändert?
+    {"kind":"rank","by":"weekday","measure":"changed","stat":"share","where":[],"days":["fri"]}
+Kann ich den Bericht in Power BI öffnen?
+    {"kind":"view","page":"powerbi","where":[]}
+Does Bao know Power BI?
+    {"kind":"about","topic":"skills","of":"Power BI"}
+Give me an action plan
+    {"kind":"view","page":"actions","where":[]}
+Was sollen wir als nächstes tun?
+    {"kind":"first"}
+How accurate are these numbers?
+    {"kind":"about","topic":"tested"}
+Wie wird die Nacharbeitsquote berechnet?
+    {"kind":"define","term":"rework"}
+    {"kind":"sql","measure":"changed","stat":"share","where":[]}
+Show the SQL for the rework rate
+    {"kind":"sql","measure":"changed","stat":"share","where":[]}
+tell me a joke
+    {"kind":"missing","topic":"outside"}
+What's the weather in Nuremberg?
+    {"kind":"missing","topic":"outside"}
+How many items were ordered but never delivered?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Goods Receipt","not":true}]}
+Wie viele Bestellungen wurden gelöscht?
+    {"kind":"count","measure":"step:Delete Purchase Order Item","stat":"count","where":[]}
+top 10 vendors by rework
+    {"kind":"rank","by":"vendor","measure":"changed","stat":"count","where":[],"top":10}
+Zeig mir die 10 schlechtesten Lieferanten in Packaging
+    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[{"by":"area","is":["Packaging"]}],"top":10}
+rework in Q2 for vendorID_0197
+    {"kind":"count","measure":"changed","stat":"share","where":[{"ordered":["2018-04","2018-06"]},{"by":"vendor","is":["vendorID_0197"]}]}
+What percentage of invoices is paid within 30 days?
+    {"kind":"within","span":"booked_paid","days":30,"where":[]}
+Wie viel Prozent werden innerhalb von 60 Tagen bezahlt?
+    {"kind":"within","span":"order_paid","days":60,"where":[]}
+How long does it take from the goods receipt to payment?
+    {"kind":"time","where":[],"span":"goods_paid"}
+do services take longer to pay than goods
+    {"kind":"compare","measures":["order_paid"],"sides":[[{"by":"type","is":["Service"]}],[{"by":"type","is":["Service"],"not":true}]],"where":[],"claim":"more"}
+How many deliveries arrive within 14 days?
+    {"kind":"within","span":"order_goods","days":14,"where":[]}
+Is the rework rate in Q2 higher than in Q1?
+    {"kind":"compare","claim":"more","measures":["changed"],"sides":[[{"ordered":["2018-04","2018-06"]}],[{"ordered":["2018-01","2018-03"]}]],"where":[]}
+Welcher Bereich hat am wenigsten Probleme?
+    {"kind":"rank","by":"area","measure":"problem","stat":"count","where":[],"least":true}
+Which area pays the fastest?
+    {"kind":"rank","by":"area","measure":"order_paid","stat":"median","where":[],"least":true}
+What do we buy most from vendorID_0104?
+    {"kind":"rank","by":"area","measure":"items","stat":"count","where":[{"by":"vendor","is":["vendorID_0104"]}]}
+Bei wie vielen Positionen wurde Menge und Preis geändert?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Change Price"},{"step":"Change Quantity"}]}
+Gab es mehr Löschungen oder mehr Preisänderungen?
+    {"kind":"versus","steps":["Change Price","Delete Purchase Order Item"],"where":[]}
+How many invoices were blocked in Packaging in May?
+    {"kind":"count","measure":"blocked","stat":"count","where":[{"by":"area","is":["Packaging"]},{"ordered":["2018-05","2018-05"]}]}
+Why are so many payments blocked?
+    {"kind":"why","measure":"blocked","where":[],"cause":true}
+Warum dauert es in Packaging so lange?
+    {"kind":"why","measure":"order_paid","where":[{"by":"area","is":["Packaging"]}]}
+Which problems does vendorID_0550 have?
+    {"kind":"rank","by":"check","measure":"problem","stat":"count","where":[{"by":"vendor","is":["vendorID_0550"]}]}
+What should I ask vendorID_0550?
+    {"kind":"write","what":"questions","where":[{"by":"vendor","is":["vendorID_0550"]}]}
+Wie hoch ist der Anteil von Sales am Bestellwert?
+    {"kind":"count","measure":"items","stat":"value","where":[{"by":"area","is":["Sales"]}]}
+What share of the order value has a problem?
+    {"kind":"count","measure":"problem","stat":"value","where":[]}
+Which vendor is the slowest to deliver in Additives?
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[{"by":"area","is":["Additives"]}]}
+Compare vendorID_0136 with vendorID_0120
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"by":"vendor","is":["vendorID_0136"]}],[{"by":"vendor","is":["vendorID_0120"]}]],"where":[]}
+Show me items that took more than 200 days
+    {"kind":"count","measure":"items","stat":"count","where":[{"took":"order_paid","days":[200,null]}]}
+wie viele lieferanten machen 50% vom einkaufsvolumen aus
+    {"kind":"spend","part":0.5,"where":[]}
+Is there a pattern by day of the week?
+    {"kind":"rank","by":"weekday","measure":"problem","stat":"share","where":[]}
+Do larger orders have more problems?
+    {"kind":"size","measure":"problem","where":[],"claim":"more"}
+Sind große Lieferanten zuverlässiger als kleine?
+    {"kind":"compare","measures":["problem","order_goods"],"sides":[[{"by":"class","is":["A"]}],[{"by":"class","is":["C"]}]],"where":[],"claim":"less"}
+Which area has the most open invoices?
+    {"kind":"rank","by":"area","measure":"unpaid","stat":"count","where":[]}
+how many items per month
+    {"kind":"trend","measure":"items","where":[]}
+Wann gab es die meisten Zahlungen?
+    {"kind":"rank","by":"paymonth","measure":"items","stat":"count","where":[]}
+What percent of orders need approval?
+    {"kind":"count","measure":"step:Release Purchase Order","stat":"share","where":[]}
+Which vendors changed the most prices in Q3?
+    {"kind":"rank","by":"vendor","measure":"step:Change Price","stat":"count","where":[{"ordered":["2018-07","2018-09"]}]}
+Wie verteilt sich die Lieferzeit?
+    {"kind":"time","span":"order_goods","where":[]}
+What is the 90th percentile of delivery time?
+    {"kind":"time","where":[],"span":"order_goods","stat":"p90"}
+is it getting better
+    {"kind":"trend","measure":"problem","where":[]}
+was läuft gut?
+    {"kind":"count","measure":"clean","stat":"share","where":[]}
+which vendor is the best
+    {"kind":"rank","by":"vendor","measure":"problem","stat":"share","where":[],"least":true}
+Rework by month and vendor
+    {"kind":"cross","measure":"changed","by":"vendor","across":"month","where":[]}
+What about services?
+    {"kind":"profile","where":[{"by":"type","is":["Service"]}]}
+What does 'out of line' mean?
+    {"kind":"define","term":"problem"}
+Zeig mir alle Positionen von vendorID_0550 mit früher Rechnung
+    {"kind":"count","measure":"early","stat":"share","where":[{"by":"vendor","is":["vendorID_0550"]}]}
+Gibt es doppelte Rechnungen?
+    {"kind":"count","measure":"items","stat":"count","where":[{"step":"Record Invoice Receipt","times":2}]}
+Do we have maverick buying?
+    {"kind":"define","term":"maverick"}
+Wie viel Maverick Buying gibt es?
+    {"kind":"define","term":"maverick"}
+    {"kind":"count","measure":"early","stat":"count","where":[]}
+Pünktlichkeit der Lieferanten
+    {"kind":"missing","topic":"late","where":[]}
+    {"kind":"rank","by":"vendor","measure":"order_goods","stat":"median","where":[]}
+Cash discount lost?
+    {"kind":"missing","topic":"terms","where":[]}
+Skonto
+    {"kind":"missing","topic":"terms","where":[]}
+What would happen if Packaging had no rework?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Packaging"]}]}],"see":"changed","where":[]}
+Wenn Trading so gut wäre wie der Rest, was würde das bringen?
+    {"kind":"fix","fixes":[{"check":"changed","where":[{"by":"area","is":["Trading & End Products"]}],"part":"usual"},{"check":"early","where":[{"by":"area","is":["Trading & End Products"]}],"part":"usual"},{"check":"duties","where":[{"by":"area","is":["Trading & End Products"]}],"part":"usual"},{"check":"prepaid","where":[{"by":"area","is":["Trading & End Products"]}],"part":"usual"}],"see":"problem","where":[]}
+Which 3 vendors would bring the biggest improvement?
+    {"kind":"view","page":"calls","where":[]}
+Can you compare Q1 and Q2 for Sales?
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"ordered":["2018-01","2018-03"]}],[{"ordered":["2018-04","2018-06"]}]],"where":[{"by":"area","is":["Sales"]}]}
+Explain the difference between Sales and Packaging
+    {"kind":"compare","measures":["problem","changed","order_paid"],"sides":[[{"by":"area","is":["Sales"]}],[{"by":"area","is":["Packaging"]}]],"where":[]}
+Why does vendorID_0282 have 100%?
+    {"kind":"why","measure":"problem","where":[{"by":"vendor","is":["vendorID_0282"]}]}
+Where should an auditor look?
+    {"kind":"view","page":"duties","where":[]}
 What is this?
     {"kind":"about","topic":"app"}
 What is this about?
@@ -2084,7 +2316,7 @@ What is the most important insight?
 What did you find out?
     {"kind":"why","measure":"problem","where":[]}
 Which supplier should I talk to first?
-    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+    {"kind":"view","page":"calls","where":[]}
 Who is responsible for this?
     {"kind":"about","topic":"author"}
 What is a good rework rate?
@@ -2240,7 +2472,7 @@ Was ist die wichtigste Erkenntnis?
 Was ist das Ergebnis?
     {"kind":"why","measure":"problem","where":[]}
 Mit welchem Lieferanten sollte ich zuerst sprechen?
-    {"kind":"rank","by":"vendor","measure":"problem","stat":"count","where":[]}
+    {"kind":"view","page":"calls","where":[]}
 Wer ist dafür verantwortlich?
     {"kind":"about","topic":"author"}
 Ist das viel?

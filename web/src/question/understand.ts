@@ -11,6 +11,7 @@ import type { Fix } from '../engine/whatif.ts'
 import { WINNER } from '../answer/answer.ts'
 import type { Claim, Plan, RankBy, Step } from '../answer/types.ts'
 import { everyday, EVERYDAY_WORDS } from './everyday.ts'
+import { exact } from './exact.ts'
 import { CLAIM, CORE, PRAISE, SPECIAL, STEMS, STOP, VOCABULARY, WISHES, type GroupWord } from './lexicon.ts'
 import { findNames, lengthIn, type Name } from './names.ts'
 import { normal, spell } from './normal.ts'
@@ -51,6 +52,8 @@ export interface Understood {
   heard?: Measure[]
   asks?: Asks
   plan: Plan
+  /** One of the rules for questions with a shape of their own took it (exact.ts). */
+  exact?: boolean
   /** True when every word is accounted for and nothing had to be guessed. */
   sure: boolean
   /** Words that nobody could explain. */
@@ -225,6 +228,13 @@ const COUNTED = new Set<Step['kind']>(['count', 'rank', 'compare', 'trend', 'tim
 // ---- The plan
 
 export function understand(question: string, items: Items, before?: Before, aliases = true): Understood {
+  const u = interpret(question, items, before, aliases)
+  // "How much did we spend with our biggest vendor, in euros?" gets shares, and first of all a no to the euros.
+  const money = u.plan.steps.some((s) => s.kind === 'spend' || s.kind === 'worth' || ('stat' in s && s.stat === 'value'))
+  return money && items.source !== 'file' && / (?:euros?|eur|€|dollars?|usd) |€/.test(` ${question.toLowerCase().replace(/[?.,!]/g, ' ')} `) ? { ...u, plan: { ...u.plan, euros: true } } : u
+}
+
+function interpret(question: string, items: Items, before: Before | undefined, aliases: boolean): Understood {
   const words = vocabulary(items)
   const text = spell(normal(question), (w) => STOP.has(w) || words.known.has(w) || words.stem.test(w), words.list)
   const named = findNames(text, items, aliases)
@@ -265,6 +275,11 @@ export function understand(question: string, items: Items, before?: Before, alia
   const praise = PRAISE.test(named.text)
   PRAISE.lastIndex = 0
   if (praise) return { plan: { steps: [{ kind: 'missing', topic: 'fake', where: filterOf(named.names), measure: all.flatMap((s) => s.measures).map((x) => x.m).find((m) => checkOf(m)) ?? 'problem' }] }, sure: true, lost: [] }
+  const shaped = exact({ raw: text, text: named.text, names: named.names, measures: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))], groups: [...new Set(parts.flatMap((p) => p.groups))], top: asks.top, topics: all.flatMap((s) => s.topics), follows: !!before }, items)
+  if (shaped) {
+    const open = all.flatMap((s) => s.lost).filter((w) => !shaped.words.test(w))
+    return { plan: shaped.plan, sure: open.length === 0, exact: true, lost: open, heard: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))], asks }
+  }
   const whole = settled()
   if (whole) return { plan: { steps: whole }, sure: true, lost: [], heard: [...new Set(all.flatMap((s) => s.measures.map((x) => x.m)))], asks }
   const write = all.find((s) => s.write)?.write
@@ -413,7 +428,7 @@ export function understand(question: string, items: Items, before?: Before, alia
     const heard = [...new Set(all.flatMap((x) => x.measures.map((y) => y.m)))]
     // Somebody who used mostly unknown words asked something else than what is left over.
     const words = text.split(' ').filter((w) => /[a-z0-9]/.test(w) && !STOP.has(w))
-    const guessed = lost.length > 2 && lost.length >= 0.6 * words.length && steps.every((s) => COUNTED.has(s.kind))
+    const guessed = lost.length > 1 && lost.length >= 0.4 * words.length && steps.every((s) => COUNTED.has(s.kind))
     if (!steps.length || guessed) return { plan: { steps: [{ kind: 'missing', topic: 'unknown' }] }, sure: false, lost, heard, asks }
     return { plan: { steps, reading }, sure: sure && lost.length === 0, lost, heard, asks }
   }

@@ -3,7 +3,7 @@
 
 import { groups, rate, share, type GroupId } from '../engine/measure.ts'
 import { select, type Filter } from '../engine/select.ts'
-import { r, type Rich } from '../text/rich.ts'
+import { num, r, type Rich } from '../text/rich.ts'
 import { count, type Piece } from './counts.ts'
 import { barsPicture, maskOf, shown, type Row } from './kit.ts'
 import { inScope, itemsPhrase } from './phrases.ts'
@@ -53,7 +53,11 @@ function ranking(c: Ctx, by: GroupId, { top = 1, least, where }: Spend): Piece {
   if (least) list.reverse()
   const label = (x: Holder) => (by === 'month' || by === 'paymonth' ? f.month(x.name) : valueName(by === 'weekday' || by === 'payday' ? 'weekday' : (by as 'vendor'), x.name, lang))
   const named = !['weekday', 'payday', 'paymonth', 'wait', 'path'].includes(by)
-  const part = (x: Holder): Rich => [named ? shown(c, 'items', 'value', [...where, ...filterFor(by, [x.name])]) : f.pct(x.value / all)]
+  // Inside one area, "the three largest" are measured against that area.
+  const within = where.length ? { within: where } : {}
+  const share = (names: string[], value: number) => (where.length ? num(f.pct(value / all), { measure: 'items', stat: 'value', where: filterFor(by, names), ...within }) : shown(c, 'items', 'value', filterFor(by, names)))
+  const part = (x: Holder): Rich => [named ? share([x.name], x.value) : f.pct(x.value / all)]
+  const sum = (xs: Holder[]) => share(xs.map((x) => x.name), xs.reduce((a, x) => a + x.value, 0))
   const few = list.slice(0, top)
   const many = say(GROUP[by].many, lang)
   const here = where.length ? ` ${inScope(where, lang)}` : ''
@@ -61,11 +65,11 @@ function ranking(c: Ctx, by: GroupId, { top = 1, least, where }: Spend): Piece {
   const more = list.slice(1, Math.max(5, top))
   const group = top > 1 && by !== 'month' && named && few.length === top
   const rest = more.flatMap((x, k): Rich => [...(k ? [k === more.length - 1 ? (de ? ' und ' : ' and ') : ', '] : []), `${label(x)} (`, ...part(x), ')'])
-  const total = de ? 'des gesamten Bestellwerts' : 'of the whole order value'
+  const total = where.length ? (de ? 'des Bestellwerts dort' : 'of the order value there') : de ? 'des gesamten Bestellwerts' : 'of the whole order value'
   const headline: Rich = group
     ? de
-      ? r`Auf die ${f.word(top)} ${least ? 'kleinsten' : 'größten'} ${many}${here} entfallen ${shown(c, 'items', 'value', [...where, ...filterFor(by, few.map((x) => x.name))])} ${total}.`
-      : r`The ${f.word(top)} ${least ? 'smallest' : 'largest'} ${many}${here} hold ${shown(c, 'items', 'value', [...where, ...filterFor(by, few.map((x) => x.name))])} ${total}.`
+      ? r`Auf die ${f.word(top)} ${least ? 'kleinsten' : 'größten'} ${many}${here} entfallen ${sum(few)} ${total}.`
+      : r`The ${f.word(top)} ${least ? 'smallest' : 'largest'} ${many}${here} hold ${sum(few)} ${total}.`
     : de
       ? r`${label(first)} hat${here} den ${least ? 'niedrigsten' : 'höchsten'} Bestellwert: ${part(first)} ${total}.`
       : r`${label(first)} has the ${least ? 'lowest' : 'highest'} order value${here}: ${part(first)} ${total}.`

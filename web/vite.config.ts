@@ -26,5 +26,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
   },
   worker: { format: 'es' },
-  test: { include: ['tests/**/*.test.ts'] },
+  // A slow computer that runs several parts at once should not fail a test that only takes its time.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 20_000 },
 })

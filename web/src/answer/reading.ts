@@ -5,9 +5,10 @@ import { isShare, isSpan, type Measure } from '../engine/query.ts'
 import type { Filter } from '../engine/select.ts'
 import { format, type Lang } from '../text/format.ts'
 import { TERMS } from './facts.ts'
-import { inScope, scopeName } from './phrases.ts'
+import { inScope, scopeName, whenPhrase } from './phrases.ts'
+import { PAGE_NAME } from '../story/pages.ts'
 import type { Plan, Step } from './types.ts'
-import { GROUP, measureWords, say, SPAN_WORDS } from './words.ts'
+import { GROUP, measureWords, say, SPAN_WORDS, stepWords } from './words.ts'
 
 const at = (where: Filter, lang: Lang) => (where.length ? ` ${inScope(where, lang)}` : '')
 const topic = (m: Measure, lang: Lang) => (isSpan(m) ? `${say(['time', 'Dauer'], lang)} ${say(SPAN_WORDS[m].from, lang)}` : say(measureWords(m).topic, lang))
@@ -57,6 +58,25 @@ function words(s: Step, lang: Lang): string | null {
       return `${de ? 'Schritte pro Position' : 'steps per item'}${at(s.where, lang)}`
     case 'automatic':
       return de ? 'automatische Schritte' : 'automatic steps'
+    case 'view':
+      return `${say(PAGE_NAME[s.page], lang)}${at(s.where, lang)}`
+    case 'cross':
+      return `${topic(s.measure, lang)}${de ? ' nach ' : ' by '}${say(GROUP[s.by].one, lang)}${de ? ' und ' : ' and '}${s.across === 'quarter' ? say(['quarter', 'Quartal'], lang) : say(GROUP[s.across].one, lang)}${at(s.where, lang)}`
+    case 'shift':
+      return `${topic(s.measure, lang)}${at(s.where, lang)}, ${say(GROUP[s.by].many, lang)} ${s.from && s.to ? `${de ? 'im Vergleich' : 'compared'} ${whenPhrase(s.from, lang)}${de ? ' und ' : ' and '}${whenPhrase(s.to, lang)}` : de ? 'im Vergleich der ersten und zweiten Hälfte der Zeit' : 'compared between the first and the second half of the time'}`
+    case 'before':
+      return `${de ? 'was zuerst kommt' : 'what comes first'}: ${[s.first, s.then].map((x) => say(stepWords(x).event, lang)).join(de ? ' oder ' : ' or ')}`
+    case 'versus':
+      return `${s.steps.map((x) => say(stepWords(x).many, lang)).join(de ? ' und ' : ' and ')} ${de ? 'im Vergleich' : 'compared'}`
+    case 'size':
+      return `${topic(s.measure, lang)} ${de ? 'nach Größe der Bestellung' : 'by size of the order'}${at(s.where, lang)}`
+    case 'within':
+      return `${say(SPAN_WORDS[s.span].from, lang)}, ${de ? `höchstens ${s.days} Tage` : `${s.days} days or less`}${at(s.where, lang)}`
+    case 'worth':
+      return `${de ? 'Wert einer Position, Durchschnitt und Median' : 'value of an item, average and median'}${at(s.where, lang)}`
+    case 'loyal':
+      if (s.free) return `${de ? 'Lieferanten ohne' : 'vendors without'} ${topic(s.free, lang)}${at(s.where, lang)}`
+      return `${de ? 'Lieferanten nach Zahl der Bestellungen' : 'vendors by number of orders'}${at(s.where, lang)}`
     case 'surprise':
       return de ? 'was am meisten auffällt' : 'what stands out most'
     default:

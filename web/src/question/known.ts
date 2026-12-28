@@ -8,6 +8,8 @@ import { ASK } from '../answer/questions.ts'
 import type { Plan, Step } from '../answer/types.ts'
 import { everyday } from './everyday.ts'
 import { MEASURES } from './lexicon.ts'
+import type { Lang } from '../text/format.ts'
+import { languageOf } from './language.ts'
 import { findNames } from './names.ts'
 import { normal } from './normal.ts'
 import { TESTED } from './tested.ts'
@@ -48,6 +50,9 @@ const part = (s: Step): string => {
   // Another set of changes, or half of them instead of all, is another question.
   if (s.kind === 'fix') return `fix:${s.fixes.map((x) => x.check + (x.part === undefined ? '' : typeof x.part === 'object' ? ':like' : ':part')).sort().join()}${s.versus ? ':versus' : ''}`
   if (s.kind === 'rank') return `rank:${s.by}:${s.measure}`
+  if (s.kind === 'view') return `view:${s.page}`
+  if (s.kind === 'cross') return `cross:${s.measure}:${[s.by, s.across].sort().join()}`
+  if (s.kind === 'time' || s.kind === 'within') return `${s.kind}:${s.span ?? 'order_paid'}`
   if (s.kind === 'compare') return `compare:${s.measures.join()}`
   return 'measure' in s ? `${s.kind}:${s.measure}` : s.kind
 }
@@ -70,6 +75,18 @@ const tested = () =>
       const text = follows ? line.slice(1).trim() : line
       return { text, follows, words: new Set(words(normal(text))) }
     }))
+
+/** The tested questions that share the most words with this one, for somebody the app did not understand. */
+export function closest(question: string, lang: Lang, n = 3): string[] {
+  const mine = new Set(words(normal(question)))
+  return tested()
+    .filter((t) => !t.follows && t.text.length > 14 && t.words.size > 1 && /^[A-ZÄÖÜ]/.test(t.text) && /[?.]$/.test(t.text) && (languageOf(normal(t.text)) ?? lang) === lang)
+    .map((t) => ({ text: t.text, s: alike(mine, t.words) }))
+    .filter((x) => x.s > 0.12)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, n)
+    .map((x) => x.text)
+}
 
 interface Read {
   plan: Plan

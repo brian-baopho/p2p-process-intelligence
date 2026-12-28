@@ -172,6 +172,13 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           <RichText text={a.note} />
         </p>
       )}
+      {a.door && (
+        <p className="door">
+          <button type="button" className="solid" onClick={() => store.tap(a.door!.tap)}>
+            {a.door.text}
+          </button>
+        </p>
+      )}
       {a.table && <Rows table={a.table} lang={lang} />}
     </section>
   )

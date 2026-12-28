@@ -135,3 +135,13 @@ test('on narrow phones the words in the picture keep apart too', async ({ page }
       }
   }
 })
+
+test('the words keep apart on a computer that draws letters a little wider', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'only for phones')
+  for (const at of ['map', 'board', 'waiting', 'matrix', 'calls', 'changes']) {
+    await open(page, `/?lang=de#${at}`)
+    await page.addStyleTag({ content: 'body { letter-spacing: 0.2px }' })
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
+    await fits(page)
+  }
+})

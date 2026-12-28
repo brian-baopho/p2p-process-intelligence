@@ -1,6 +1,7 @@
 // Answers about time: how long, where the days go, how something developed over the months.
 
-import { days, groups, openMonths, property, rate, share, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
+import { acrossOf, quarterMonths, quarterOf } from '../engine/cross.ts'
+import { days, openMonths, property, rate, share, shareBy, spanBy, type ShareId, type SpanId } from '../engine/measure.ts'
 import { isSpan, partOf, run, type Percentile } from '../engine/query.ts'
 import { legs } from '../engine/why.ts'
 import type { Filter } from '../engine/select.ts'
@@ -40,6 +41,7 @@ const DONE: Record<SpanId, { is: Pair; since: Pair }> = {
   goods_booked: { is: ['invoiced', 'abgerechnet'], since: ['the goods receipt', 'nach dem Wareneingang'] },
   order_booked: { is: ['invoiced', 'abgerechnet'], since: ['the order', 'nach der Bestellung'] },
   booked_paid: { is: ['paid', 'bezahlt'], since: ['booking the invoice', 'nach der Buchung der Rechnung'] },
+  goods_paid: { is: ['paid', 'bezahlt'], since: ['the goods receipt', 'nach dem Wareneingang'] },
   bill_paid: { is: ['paid', 'bezahlt'], since: ['the invoice date', 'nach dem Rechnungsdatum'] },
   bill_order: { is: ['ordered', 'bestellt'], since: ['the invoice', 'nach der Rechnung'] },
 }
@@ -142,8 +144,11 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   const de = lang === 'de'
   const { measure: m, where } = s
   const mask = maskOf(c, where)
-  const g = groups(items, 'month')
-  const open = openMonths(items, mask)
+  const g = acrossOf(items, s.quarters ? 'quarter' : 'month')
+  const late = openMonths(items, mask)
+  // A quarter counts as finished when all of its months are.
+  const open = s.quarters ? new Set([...late].map(quarterOf)) : late
+  const long = (name: string) => (s.quarters ? `${name.slice(5)} ${name.slice(0, 4)}` : f.month(name))
   const months = isSpan(m)
     ? spanBy(items, m, g, mask).map((x) => ({ name: x.name, key: x.key, value: x.median, size: x.n, hit: x.n }))
     : shareBy(items, m === 'items' ? 'problem' : (m as ShareId), g, mask).map((x) => ({ name: x.name, key: x.key, value: m === 'items' ? x.items : rate(x), size: x.items, hit: m === 'items' ? x.items : x.hit }))
@@ -152,9 +157,9 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   const rows = months.filter((x) => x.size >= Math.max(20, usual * 0.05) && x.value === x.value)
   const dropped = months.filter((x) => x.size > 0 && !rows.includes(x))
   const atEnd = dropped.every((x) => rows.every((y) => y.key < x.key))
-  const where1 = (name: string): Filter => [...where, { ordered: [name, name] }]
+  const where1 = (name: string): Filter => [...where, { ordered: s.quarters ? quarterMonths(name) : [name, name] }]
   if (rows.length < 2) {
-    const only = f.month((rows[0] ?? months[0]).name)
+    const only = long((rows[0] ?? months[0]).name)
     return {
       headline: [de ? `Dafür reicht die Zeit nicht: Genug Positionen gibt es nur im ${only}.` : `There is not enough time in the data for that: only ${only} has enough items.`],
       body: [],
@@ -172,7 +177,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   const topic = say(isSpan(m) ? w.title : w.topic, lang)
   // Within one year its number is said once, at the end.
   const years = [...new Set(rows.map((x) => x.name.slice(0, 4)))]
-  const month = (x: { name: string }) => (years.length > 1 ? f.month(x.name) : f.month(x.name).replace(/ \d{4}$/, ''))
+  const month = (x: { name: string }) => (years.length > 1 ? long(x.name) : long(x.name).replace(/ \d{4}$/, ''))
   const year = years.length > 1 ? '' : ` ${years[0]}`
   const paid = shareBy(items, 'paid', g, mask)
   const paidShare = (name: string) => f.pct(rate(paid.find((x) => x.name === name)!), 0)
@@ -202,13 +207,13 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     } else if (s.focus === 'end' && !where.length && dropped.length && atEnd) {
       const n = dropped.reduce((a, x) => a + x.size, 0)
       headline = de
-        ? r`Hier enden die Daten: Sie enthalten die Bestellungen aus ${years[0]}, und aus dem ${f.list(dropped.map((x) => f.month(x.name)))} sind nur noch ${f.int(n)} Positionen dabei.`
-        : r`The data ends there: it holds the orders placed in ${years[0]}, and only ${f.int(n)} items from ${f.list(dropped.map((x) => f.month(x.name)))} are in it.`
+        ? r`Hier enden die Daten: Sie enthalten die Bestellungen aus ${years[0]}, und aus dem ${f.list(dropped.map((x) => long(x.name)))} sind nur noch ${f.int(n)} Positionen dabei.`
+        : r`The data ends there: it holds the orders placed in ${years[0]}, and only ${f.int(n)} items from ${f.list(dropped.map((x) => long(x.name)))} are in it.`
       body.push(de ? r`Vorher waren es im Schnitt ${f.int(mean)} Positionen pro Monat, am wenigsten im ${month(low)} (${val(low)}).` : r`Before that it was ${f.int(mean)} items a month on average, fewest in ${month(low)} (${val(low)}).`)
     } else {
       headline = de
-        ? r`Im Schnitt ${f.int(mean)} Positionen pro Monat${scope}, am meisten im ${month(high)} (${val(high)}), am wenigsten im ${month(low)} (${val(low)}).`
-        : r`On average ${f.int(mean)} items a month${scope}, most in ${month(high)} (${val(high)}), fewest in ${month(low)} (${val(low)}).`
+        ? r`Im Schnitt ${f.int(mean)} Positionen pro ${s.quarters ? 'Quartal' : 'Monat'}${scope}, am meisten im ${month(high)} (${val(high)}), am wenigsten im ${month(low)} (${val(low)}).`
+        : r`On average ${f.int(mean)} items a ${s.quarters ? 'quarter' : 'month'}${scope}, most in ${month(high)} (${val(high)}), fewest in ${month(low)} (${val(low)}).`
     }
   } else if (s.focus === 'end' && !isSpan(m) && lateOnes.length) {
     const e = lateOnes.slice(-2)
@@ -235,8 +240,8 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   } else if (isSpan(m) && s.focus === 'end') {
     const e = lateOnes.slice(-2)
     headline = de
-      ? [`Das ist keine echte Verbesserung, sondern ein Effekt der Daten. Von den Bestellungen vom Jahresende sind erst die schnellen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
-      : [`That is not a real improvement but an effect of the data. At the end of the year only the fast orders are paid, and only paid ones have a duration.`]
+      ? [`${s.claim ? 'Nein, das' : 'Das'} ist keine echte Verbesserung, sondern ein Effekt der Daten. Von den Bestellungen vom Jahresende sind erst die schnellen bezahlt, und nur bezahlte haben eine Durchlaufzeit.`]
+      : [`${s.claim ? 'No, that' : 'That'} is not a real improvement but an effect of the data. At the end of the year only the fast orders are paid, and only paid ones have a duration.`]
     if (e.length)
       body.push(
         de
@@ -247,23 +252,26 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   } else {
     const change = first.value ? last.value / first.value - 1 : 0
     const better = m === 'clean' || m === 'paid' ? change > 0 : change < 0
-    const flat = Math.abs(change) < 0.05
-    const word = flat ? (de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
+    // Months go up and down anyway. A change within that range is not a trend.
+    const values = settled.map((x) => x.value)
+    const wobble = !isSpan(m) && settled.length > 3 && Math.abs(last.value - first.value) < 0.6 * (Math.max(...values) - Math.min(...values)) && Math.abs(last.value - first.value) < 0.01
+    const flat = Math.abs(change) < 0.05 || wobble
+    const word = flat ? (s.claim ? (de ? 'Weder besser noch schlechter' : 'Neither better nor worse') : de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
     headline = de
       ? r`${word}: von ${dative(val(first))} im ${month(first)} auf ${val(last)} im ${month(last)}${year} (${topic}${scope}).`
       : r`${word}: ${topic}${scope} went from ${val(first)} in ${month(first)} to ${val(last)} in ${month(last)}${year}.`
-    if (high !== first && !open.has(high.name)) body.push(de ? r`Am höchsten war der Wert im ${month(high)} mit ${dative(val(high))}.` : r`The highest month was ${month(high)} with ${val(high)}.`)
+    if (high !== first && !open.has(high.name)) body.push(de ? r`Am höchsten war der Wert im ${month(high)} mit ${dative(val(high))}.` : r`It was highest in ${month(high)}, at ${val(high)}.`)
     if (lateOnes.length)
       body.push(
         de
-          ? r`Die Monate danach (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) lassen sich noch nicht vergleichen: Viele dieser Bestellungen sind noch nicht abgeschlossen, aus dem ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
-          : r`The months after that (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) cannot be compared yet: many of these orders are not finished, only ${paidShare(lateOnes[lateOnes.length - 1].name)} of ${month(lateOnes[lateOnes.length - 1])} is paid.`,
+          ? r`${s.quarters ? 'Die Quartale' : 'Die Monate'} danach (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) lassen sich noch nicht vergleichen: Viele dieser Bestellungen sind noch nicht abgeschlossen, aus dem ${month(lateOnes[lateOnes.length - 1])} sind erst ${paidShare(lateOnes[lateOnes.length - 1].name)} bezahlt.`
+          : r`The ${s.quarters ? 'quarters' : 'months'} after that (${lateOnes.flatMap((x, k): Rich => [...(k ? [', '] : []), `${month(x)} `, val(x)])}) cannot be compared yet: many of these orders are not finished, only ${paidShare(lateOnes[lateOnes.length - 1].name)} of ${month(lateOnes[lateOnes.length - 1])} is paid.`,
       )
     body.push([de ? 'Warum sich die Werte ändern, steht nicht in den Daten.' : 'Why the values change is not in the data.'])
   }
   const prop = !isSpan(m) && m !== 'items' ? property(items, m as ShareId) : null
   const slot = new Map(rows.map((x, k) => [x.key, k]))
-  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0) : undefined }))
+  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: s.quarters ? x.name.slice(5) : f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0) : undefined }))
   const unripe = m === 'items' ? [] : rows.flatMap((x, k) => (open.has(x.name) ? [k] : []))
   const mixed = isSpan(m) || m === 'items' || m === 'problem'
   const ink = mixed ? byProblem(items) : paint(items, m)
@@ -273,13 +281,13 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
     headline,
     body,
     guess,
-    note: dropped.length ? [de ? `${f.list(dropped.map((x) => f.month(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen${atEnd ? ', weil die Daten dort enden' : ''}. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => f.month(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items${atEnd ? ' because the data ends there' : ''}. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
+    note: dropped.length ? [de ? `${f.list(dropped.map((x) => long(x.name)))}: nur ${f.int(dropped.reduce((a, x) => a + x.size, 0))} Positionen${atEnd ? ', weil die Daten dort enden' : ''}. ${dropped.length > 1 ? 'Diese Monate sind' : 'Dieser Monat ist'} nicht dargestellt.` : `${f.list(dropped.map((x) => long(x.name)))}: only ${f.int(dropped.reduce((a, x) => a + x.size, 0))} items${atEnd ? ' because the data ends there' : ''}. ${dropped.length > 1 ? 'These months are' : 'That month is'} not shown.`] : undefined,
     picture: barsPicture(c, bars, groupOf, (i) => (faint.has(g.of[i]) ? INK.soft : ink(i)), {
       upright: true,
       legend: mixed ? (i) => groupOf(i) >= 0 && !faint.has(g.of[i]) : undefined,
       over: unripe.length ? { from: unripe[0], to: unripe[unripe.length - 1], text: de ? 'noch offen' : 'still open' } : undefined,
     }),
-    table: { head: [de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[f.month(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },
+    table: { head: [s.quarters ? (de ? 'Quartal der Bestellung' : 'Quarter of the order') : de ? 'Monat der Bestellung' : 'Month of the order', cap(topic), de ? 'Positionen' : 'Items', de ? 'Davon bezahlt' : 'Paid so far'], rows: rows.map((x) => [[long(x.name)], [val(x)], [f.int(x.size)], [paidShare(x.name)]]) },
     next: asks(lang, 'waiting', 'first'),
   }
 }

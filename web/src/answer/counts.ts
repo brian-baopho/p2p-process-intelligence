@@ -27,6 +27,9 @@ export function fewNote(c: Ctx, base: number): Rich | undefined {
 
 const excluded = (where: Filter) => where.find((x): x is { by: 'vendor'; is: string[]; not: true } => 'by' in x && x.by === 'vendor' && !!x.not)
 
+/** The items with one of the problems, as a condition; for anything else the whole measure stays unnamed. */
+const casesOf = (m: ShareId): Filter => (m === 'problem' ? [{ check: 'any' }] : m in BIT ? [{ check: m as Check }] : m.startsWith('step:') && !m.includes('|') ? [{ step: m.slice(5) }] : [])
+
 export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   const { lang, f, items } = c
   const de = lang === 'de'
@@ -53,6 +56,19 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
     }
   }
   if (!isShare(m)) return count(c, { ...s, measure: 'items', stat: 'count' })
+  // "What share of the order value has a problem?"
+  if (stat === 'value') {
+    const who = itemsPhrase([...where, ...casesOf(m)], lang)
+    const part = shown(c, m, 'value', where)
+    const there = where.length ? ` ${inScope(where, lang)}` : ''
+    return {
+      headline: de ? r`Auf ${who} entfallen ${part} des Bestellwerts${there}.` : r`${part} of the order value${there} belongs to ${who}.`,
+      body: [de ? r`Nach der Zahl der Positionen sind es ${shown(c, m, 'share', where)}. Der Unterschied kommt daher, dass teure Positionen ${run(items, { measure: m, stat: 'value', where }) > run(items, { measure: m, stat: 'share', where }) ? 'öfter' : 'seltener'} betroffen sind.` : r`Counted by items it is ${shown(c, m, 'share', where)}. The difference means that expensive items are affected ${run(items, { measure: m, stat: 'value', where }) > run(items, { measure: m, stat: 'share', where }) ? 'more' : 'less'} often.`],
+      note: items.source === 'file' ? undefined : [de ? 'Die Beträge in den Daten sind verfremdet. Verlässlich sind nur Anteile.' : 'The amounts in the data are disguised. Only shares can be relied on.'],
+      picture: fieldPicture(c, m, where),
+      next: asks(lang, 'value', 'biggest'),
+    }
+  }
   const w = measureWords(m)
   const here = share(items, m, maskOf(c, where))
   const rest = where.filter((x) => x !== excluded(where))
@@ -65,7 +81,13 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   if (s.versus && where.length && share(items, m).base > here.base) return against(c, s, m)
   const yes = s.often && here.hit ? oftenOr(rate(here), s.often, de) : s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
   const who: Rich = stat !== 'share' ? r`${amount} ${phrase}` : de ? r`${amount} der ${phrase}` : r`${amount} of ${where.length && !out ? '' : 'the '}${phrase}`
-  const headline: Rich = r`${yes}${happened(m, who, lang, { lead: without, one })}.`
+  const every = rate(share(items, m))
+  const points = f.dec(100 * Math.abs(rate(here) - every))
+  const headline: Rich = s.points && where.length
+    ? de
+      ? r`${cap(scopeName(where, lang))} liegt ${points} Prozentpunkte ${rate(here) < every ? 'unter' : 'über'} dem Durchschnitt: ${amount} gegenüber ${shown(c, m, 'share')} (${say(w.topic, lang)}).`
+      : r`${cap(scopeName(where, lang))} is ${points} percentage points ${rate(here) < every ? 'below' : 'above'} the average: ${amount} against ${shown(c, m, 'share')} (${say(w.topic, lang)}).`
+    : r`${yes}${happened(m, who, lang, { lead: without, one })}.`
   const body: Rich[] = []
   const special = here.base !== run(items, { measure: 'items', stat: 'count', where })
   if (stat === 'share') body.push(de ? r`Das sind ${countOf(c, m, where)} Positionen${special ? ` (gezählt: ${basis(m, lang)})` : ''}.` : r`That is ${countOf(c, m, where)} items${special ? ` (counted: ${basis(m, lang)})` : ''}.`)
@@ -75,7 +97,7 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
     const all = share(items, m)
     const v = verdict(rate(here), rate(all), lang)
     if (out && !rest.length) body.push(de ? r`Mit ${f.list(out.is)} sind es ${shown(c, m, 'share')}.` : r`With ${f.list(out.is)} it is ${shown(c, m, 'share')}.`)
-    else body.push(de ? r`Im ganzen Unternehmen sind es ${shown(c, m, 'share')}, die Quote liegt hier also ${v === 'praktisch gleich' ? 'praktisch gleichauf' : `${v} dem Durchschnitt`}.` : r`The whole company is at ${shown(c, m, 'share')}, so this is ${v} average.`.map((x) => (typeof x === 'string' ? x.replace('about the same as average', 'about average') : x)))
+    else body.push(de ? r`Im ganzen Unternehmen sind es ${shown(c, m, 'share')}, die Quote liegt hier also ${v === 'praktisch gleich' ? 'praktisch gleichauf' : `${v} dem Durchschnitt${gapOf(rate(here), rate(all), f, true)}`}.` : r`The whole company is at ${shown(c, m, 'share')}, so this is ${v} average${v === 'about the same as' ? '' : gapOf(rate(here), rate(all), f, false)}.`.map((x) => (typeof x === 'string' ? x.replace('about the same as average', 'about average') : x)))
   } else if (m === 'clean') {
     const free = items.n - share(items, 'problem').hit
     body.push(
@@ -84,6 +106,7 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
         : r`Counting every item, also the ones not paid yet, ${f.pct(free / items.n)} had no problem (${num(f.int(free), { measure: 'items', stat: 'count', where: [{ check: 'any', not: true }] })} of ${shown(c, 'items', 'count')}).`,
     )
   }
+  if (m === 'step:Release Purchase Order') body.push([de ? 'Im Protokoll steht eine Freigabe nur, wenn sie als eigener Schritt gebucht wurde. Die übrigen Bestellungen können trotzdem freigegeben worden sein.' : 'The log only has approvals that were booked as a step of their own. The other orders may still have been approved.'])
   if (m.startsWith('rule:') && !where.length) body.push(de ? r`Das ist eine von vier Regeln der Funktionstrennung. Gegen mindestens eine davon verstoßen ${shown(c, 'duties', 'count')} Positionen (${shown(c, 'duties', 'share')}).` : r`That is one of four segregation of duties rules. ${shown(c, 'duties', 'count')} items (${shown(c, 'duties', 'share')}) break at least one of them.`)
   if (m === 'unpaid') {
     // Consignment goods never get an invoice. They are named, so that nobody misses them in the count.
@@ -107,7 +130,10 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   }
 }
 
-/** "Is it constant?", "is it rare?": the answer to that word, before the number. */
+/** " (4.2 percentage points apart)", after the sentence that says above or below. */
+const gapOf = (a: number, b: number, f: Ctx['f'], de: boolean) => (Math.abs(a - b) < 0.0005 ? '' : ` (${f.dec(100 * Math.abs(a - b))} ${de ? 'Prozentpunkte Unterschied' : 'percentage points apart'})`)
+
+/** "Is it constant?, "is it rare?": the answer to that word, before the number. */
 function oftenOr(x: number, asked: HowOften, de: boolean): string {
   if (asked === 'always') return x >= 0.9 ? (de ? 'Ja, fast immer: ' : 'Yes, almost every time: ') : x >= 0.5 ? (de ? 'Oft, aber nicht immer: ' : 'Often, but not every time: ') : x >= 0.2 ? (de ? 'Häufig, aber nicht ständig: ' : 'Often enough, but not constantly: ') : de ? 'Nicht ständig: ' : 'Not constantly: '
   return x < 0.02 ? (de ? 'Ja, das ist selten: ' : 'Yes, that is rare: ') : x < 0.1 ? (de ? 'Eher selten: ' : 'Fairly rarely: ') : de ? 'So selten ist das nicht: ' : 'Not that rarely: '
@@ -798,6 +824,13 @@ export function compare(c: Ctx, s: Extract<Step, { kind: 'compare' }>): Piece {
     body.push(
       ...sides.map((x): Rich => (de ? r`${cap(x.name)}: ${happened(m, r`${countOf(c, m, x.where)} Positionen`, lang)}.` : r`${cap(x.name)}: ${countOf(c, m, x.where)} items ${say(w.did, lang)}.`)),
     )
+  // "By how much?", "what factor?": the difference and how many times as much.
+  if (sides.length === 2 && !close && low.value > 0) {
+    const times = high.value / low.value
+    const factor = times >= 1.5 ? (de ? `${f.dec(times)}-mal so ${isSpan(m) ? 'lange' : 'viel'}` : `${f.dec(times)} times as ${isSpan(m) ? 'long' : 'high'}`) : ''
+    if (isSpan(m)) factor && body.push([de ? `Das ist ${factor}.` : `That is ${factor}.`])
+    else body.push([de ? `Der Unterschied beträgt ${f.dec(100 * (high.value - low.value))} Prozentpunkte${factor ? `, also ${factor.replace('viel', 'hoch')}` : ''}.` : `The difference is ${f.dec(100 * (high.value - low.value))} percentage points${factor ? `, or ${factor}` : ''}.`])
+  }
   for (const other of s.measures.slice(1)) {
     const values = both(sides.map((x) => shown(c, other, isSpan(other) ? 'median' : 'share', x.where)))
     body.push(r`${cap(say(measureWords(other).title, lang))}: ${values}.`)

@@ -225,11 +225,13 @@ export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number,
   }
   if (o.axis) labels.axis = { text: [], small: [o.axis] }
   if (o.over) labels.over = { text: [], small: [o.over.text] }
-  const deep = !o.upright && rows.some((x) => x.name.length > 25)
+  // Long names take two or three lines on a phone.
+  const longest = o.upright ? 0 : Math.max(0, ...rows.map((x) => x.name.length))
+  const deep = longest > 42 ? 2 : longest > 25 ? 1 : 0
   return {
     build: (room) => barsScene(c.items, room, bars, groupOf, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to], tint: o.tint, deep }),
     labels,
-    needs: o.upright ? undefined : (_, phone) => rows.length * (phone ? (deep ? 64 : 46) : 46),
+    needs: o.upright ? undefined : (_, phone) => rows.length * (phone ? [46, 64, 84][deep] : 46),
     legend: o.legend ? legendOf(c, o.legend) : ink === 'problem' ? legendOf(c, (i) => groupOf(i) >= 0) : undefined,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
   }

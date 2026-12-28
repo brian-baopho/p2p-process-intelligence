@@ -170,8 +170,8 @@ export class Store {
       this.set({ data: this.company, failed: false })
       if (target) this.follow(target)
       await this.wake()
-      this.answerEarly()
       await this.need(['paths', 'times'])
+      this.answerEarly()
       await this.need(['values', 'steps'])
     } catch {
       if (!this.state.data || !this.state.later) this.set({ failed: true })
@@ -311,6 +311,10 @@ export class Store {
       const c = this.ctx(show.lang)!
       const t = later!.tell(c, show.question, show.plan)
       here = { before: later!.leanOn(show.plan, t.winner, this.from.before), earlier: { question: show.question, reading: t.reading ?? plain(t.parts[0].headline).slice(0, 300) } }
+      // What was just asked is not worth asking again, not even in other words.
+      const last = t.parts[t.parts.length - 1]
+      const next = later!.leadOn(last.next, show.question, show.plan, this.whole(show.lang)!.items, show.lang, this.state.data === this.company)
+      t.parts[t.parts.length - 1] = { ...last, next }
       out = { id: key, c, question: show.question, reading: t.reading ?? (show.known ? undefined : later!.readingOf(show.plan, show.lang) || undefined), parts: t.parts, layout: 'split' }
     }
     if (this.cache.size > 60) this.cache.clear()
@@ -393,7 +397,8 @@ export class Store {
     const { later } = this.state
     const c = this.ctx()
     const typed = o.typed ?? (o.how ?? 'push') === 'push'
-    if (!c || !later) {
+    // The months come with the times: read without them, "in March" would mean nothing.
+    if (!c || !later || (this.state.data === this.company && !this.state.have.has('times'))) {
       // Too early: the question stands on the page until everything it needs has arrived.
       this.early = () => this.ask(text, { ...o, how: o.how === 'silent' ? 'silent' : 'replace', typed })
       this.display({ kind: 'asked', question: text, plan: { steps: [] }, sure: true, known: true, lost: [], lang: this.state.lang }, o.how)
@@ -405,8 +410,12 @@ export class Store {
     const from = o.how === 'silent' ? {} : this.here
     const old = this.thoughts.get(asked(lang, text, from))
     if (old && !o.plan) return this.display(old.show, o.how, old.thought, from)
-    const u: Understood = o.plan ? { plan: o.plan, sure: true, lost: [] } : this.hear(text, c.items, from)
-    const known = !!o.plan || (u.sure && (!!o.offered || this.knows(text, u.plan, c.items, from)))
+    // Names are looked up in the whole company, whatever part of it is on the page.
+    const all = this.whole()!.items
+    const u: Understood = o.plan ? { plan: o.plan, sure: true, lost: [] } : this.hear(text, all, from)
+    const known = !!o.plan || (u.sure && (!!o.offered || !!u.exact || this.knows(text, u.plan, all, from)))
+    const lens = o.how === 'silent' ? this.state.lens : later.lensFor(u.plan, this.state.lens, all)
+    if (lens !== this.state.lens) this.set({ lens })
     const show: Asked = { kind: 'asked', question: text, plan: u.plan, sure: u.sure, known, lost: u.lost, lang }
     if (known || !typed || !this.canThink()) return this.display(show, o.how, null, from)
     if (this.state.ai === 'ask') return this.set({ pending: { question: text, writes: u.plan.steps.some((s) => s.kind === 'write') } })
@@ -420,11 +429,12 @@ export class Store {
   peek(question: string): { alone: boolean; answer?: Answer } | null {
     const c = this.ctx()
     const { later, have } = this.state
-    if (!c || !later || question.trim().length < 6) return null
-    const u = this.hear(question, c.items)
-    if (!u.sure || (this.canThink() && !this.knows(question, u.plan, c.items))) return { alone: false }
+    if (!c || !later || question.trim().length < 6 || (this.state.data === this.company && !have.has('times'))) return null
+    const all = this.whole()!.items
+    const u = this.hear(question, all)
+    if (!u.sure || (this.canThink() && !u.exact && !this.knows(question, u.plan, all))) return { alone: false }
     if (![...later.needsOf(u.plan)].every((p) => have.has(p))) return { alone: true }
-    return { alone: true, answer: later.tell(this.ctx(later.languageOf(later.normal(question)))!, question, u.plan).parts[0] }
+    return { alone: true, answer: later.tell(this.ctx(later.languageOf(later.normal(question)), later.lensFor(u.plan, this.state.lens, all))!, question, u.plan).parts[0] }
   }
 
   // ---- The language model
@@ -462,7 +472,7 @@ export class Store {
   askModel() {
     const { show, later } = this.state
     const c = this.ctx()
-    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, c.items, this.from), this.from, 'replace')
+    if (show.kind === 'asked' && c && later && this.state.ai !== 'none') this.think(show, this.hear(show.question, this.whole()!.items, this.from), this.from, 'replace')
   }
   /** Puts the answer on the page into simple words. */
   explain() {

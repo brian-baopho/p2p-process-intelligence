@@ -540,7 +540,7 @@ export interface Bar {
  * `over`: the first and last of some bars that share a remark. `tint`: the ink that fills the shape
  * of the bars, for pictures in which some have very few dots.
  */
-export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number; deep?: boolean } = {}): Picture {
+export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: number) => number, inkOf: (i: number) => number, o: { upright?: boolean; axis?: boolean; over?: [number, number]; tint?: number; deep?: number } = {}): Picture {
   const f = leave(items, room)
   // The pale ones lie at the bottom, where all bars start at the same height.
   const sorted = sortInto(items.n, bars.length, groupOf, (i) => (inkOf(i) === INK.pale ? 0 : inkOf(i)))
@@ -577,7 +577,7 @@ export function barsScene(items: Items, room: Room, bars: Bar[], groupOf: (i: nu
   const label = room.phone ? 0 : Math.min(300, room.w * 0.27)
   const tail = room.phone ? 0 : 150
   // Names of two lines need more room above their bar.
-  const name = o.deep ? 42 : 24
+  const name = [24, 42, 60][o.deep ?? 0]
   const row = Math.min(room.phone ? name + 38 : 74, room.h / Math.max(1, bars.length))
   const thick = room.phone ? Math.max(4, Math.min(28, row - name - 10)) : Math.min(40, row - 12)
   const top = room.y + Math.max(0, (room.h - row * bars.length) / (room.phone ? 8 : 3))

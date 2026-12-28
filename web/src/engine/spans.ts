@@ -34,6 +34,7 @@ export const SPANS = {
   goods_booked: ['goods', 'booked'],
   order_booked: ['po', 'booked'],
   booked_paid: ['booked', 'paid'],
+  goods_paid: ['goods', 'paid'],
   bill_paid: ['bill', 'paid'],
   bill_order: ['bill', 'po'],
 } as const satisfies Record<string, readonly [Milestone, Milestone]>

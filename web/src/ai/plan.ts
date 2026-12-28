@@ -37,6 +37,7 @@ const WHAT: Record<What, Measure> = {
   days_order_to_payment: 'order_paid',
   days_order_to_goods: 'order_goods',
   days_goods_to_invoice: 'goods_booked',
+  days_goods_to_payment: 'goods_paid',
   days_invoice_to_payment: 'booked_paid',
 }
 const PROBLEMS: Partial<Record<string, Check | 'any'>> = { rework: 'changed', invoice_before_order: 'early', one_person_two_jobs: 'duties', paid_before_goods: 'prepaid', any_problem: 'any' }

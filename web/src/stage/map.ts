@@ -126,7 +126,7 @@ const PER = { often: 11, long: 24 }
 /** How high a map wants to be, so that the names of its steps do not stand on top of each other. */
 export function mapNeeds(items: Items, view: MapView, room: { w: number; phone: boolean }): number {
   const { lanes } = layout(items, shownSteps(items, view.steps), { ...room, x: 0, y: 0, h: 0, ground: 0, width: room.w }, room.w - 16, 1e4)
-  if (room.phone) return 640
+  if (room.phone) return 720
   return lanes > 3 ? 126 + 92 * lanes : 0
 }
 

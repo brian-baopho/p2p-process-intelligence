@@ -337,6 +337,11 @@ export const SPAN_WORDS: Record<SpanId, { title: Pair; from: Pair; means: Pair }
     from: ['from order to booking the invoice', 'von der Bestellung bis zur Buchung der Rechnung'],
     means: ['Days from creating the order item to booking the first invoice.', 'Tage vom Anlegen der Bestellposition bis zur Buchung der ersten Rechnung.'],
   },
+  goods_paid: {
+    title: ['Goods receipt to payment', 'Wareneingang bis Zahlung'],
+    from: ['from goods receipt to payment', 'vom Wareneingang bis zur Zahlung'],
+    means: ['Days from the first goods receipt to clearing the first invoice.', 'Tage vom ersten Wareneingang bis zum Ausgleich der ersten Rechnung.'],
+  },
   booked_paid: {
     title: ['Booked invoice to payment', 'Rechnungsbuchung bis Zahlung'],
     from: ['from booking the invoice to payment', 'von der Buchung der Rechnung bis zur Zahlung'],

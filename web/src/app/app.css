@@ -503,6 +503,17 @@ h2 {
     grid-column: 1 / -1;
   }
 }
+/* An answer that is a whole view: what leads on stands in one line, so that the picture keeps its height. */
+@media (min-width: 760px) {
+  .app[data-scene='asked'][data-layout='wide'] .next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 28px;
+    margin-top: 10px;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
 /* A low window, as on most laptops. */
 @media (min-width: 1180px) and (max-height: 780px) {
   .app {

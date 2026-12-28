@@ -76,6 +76,7 @@ export function board(c: Ctx, view: ViewState): Scene | null {
     labels[`${x.id}/title`] = { text: [x.title], tap: { page: x.id } }
   }
   // Two columns, each filled from the top; on a phone everything stands below each other.
+  const gapOf = (phone: boolean) => (phone ? 34 : 12)
   const places = (w: number, x0: number, y0: number, phone: boolean, stretch: number): { at: Rect[]; h: number } => {
     const cols = phone ? 1 : 2
     const wide = (w - GAP * (cols - 1)) / cols
@@ -85,7 +86,7 @@ export function board(c: Ctx, view: ViewState): Scene | null {
       const h = (phone ? x.phone : x.h) * stretch
       const r = { x: x0 + col * (wide + GAP), y: y[col] + TITLE, w: wide, h }
       // The columns of the heatmap have names of their own below the title.
-      if (x.id === 'matrix') (r.y += 12), (y[col] += 12)
+      if (x.id === 'matrix') (r.y += gapOf(phone)), (y[col] += gapOf(phone))
       y[col] += TITLE + h + 26
       return r
     })
@@ -116,7 +117,7 @@ export function board(c: Ctx, view: ViewState): Scene | null {
         const need = places(room.w, room.x, room.y, room.phone, 1)
         const stretch = room.phone ? 1 : Math.min(1.5, Math.max(1, (room.h - 2 * (TITLE + 26)) / Math.max(1, need.h - 2 * (TITLE + 26))))
         const { at } = places(room.w, room.x, room.y, room.phone, stretch)
-        const pieces: Piece[] = found.map((x, k) => ({ id: x.id, at: at[k], build: x.s.picture!.build }))
+        const pieces: Piece[] = found.map((x, k) => ({ id: x.id, at: at[k], gap: x.id === 'matrix' ? gapOf(room.phone) - 8 : 0, build: x.s.picture!.build }))
         return boardScene(items.n, room, pieces, owner)
       },
       labels,
