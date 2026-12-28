@@ -18,5 +18,5 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /screens\.spec/ },
   ],
-  webServer: { command: 'node e2e/server.ts', env: { PORT: String(PORT) }, url: `http://localhost:${PORT}/healthz`, reuseExistingServer: !process.env.CI },
+  webServer: { command: 'node e2e/server.ts', env: { PORT: String(PORT) }, url: `http://localhost:${PORT}/health`, reuseExistingServer: !process.env.CI },
 })

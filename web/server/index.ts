@@ -87,7 +87,7 @@ export function createApp({ root, ask }: Options): Server {
       res.end(text)
     }
     if (url.pathname === '/api/ask') return ask ? void ask(req, res) : say(404, 'off')
-    if (url.pathname === '/healthz') return say(200, 'ok')
+    if (url.pathname === '/health') return say(200, 'ok')
     if (req.method !== 'GET' && req.method !== 'HEAD') return say(405, 'method')
 
     const give = (entry: Entry, headers: Record<string, string>) => {
