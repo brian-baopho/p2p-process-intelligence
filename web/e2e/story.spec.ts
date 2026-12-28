@@ -229,8 +229,9 @@ test('everything can be reached with the keyboard', async ({ page }) => {
 test('the crowd comes back when the graphics card goes missing or refuses', async ({ page }) => {
   await open(page, '/?render=gpu#where')
   await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
-  // The first time on the card again, the second time without it.
-  for (const next of ['webgl2', '2d']) {
+  // The first time on the card again, the second time without it. Firefox on GitHub has no card to lose.
+  const card = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
+  for (const next of card ? ['webgl2', '2d'] : []) {
     await page.locator('.stage canvas').evaluate((c) => (c as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
     await expect.poll(() => page.locator('.stage canvas').evaluate((c, kind) => !!(c as HTMLCanvasElement).getContext(kind), next)).toBe(true)
     await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
