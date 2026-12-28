@@ -256,6 +256,7 @@ export function before(c: Ctx, s: Of<'before'>): Piece {
   if (!x.n) return { headline: [de ? 'Beide Schritte zusammen kommen hier nicht vor.' : 'The two steps do not occur together here.'], body: [], next: asks(lang, 'long') }
   const [a, b] = [did(s.first, de), did(s.then, de)]
   const later = de ? b.replace(/^(war|kam) (.+)$/, '$2 $1') : b
+  const often = s.yesNo ? (x.ahead >= 0.5 * x.n ? (de ? 'Ja, meistens: ' : 'Yes, mostly: ') : x.ahead >= 0.2 * x.n ? (de ? 'Ja, manchmal: ' : 'Yes, sometimes: ') : x.ahead ? (de ? 'Selten: ' : 'Rarely: ') : de ? 'Nein: ' : 'No: ') : ''
   const body: Rich[] = [[de ? `Das sind ${f.int(x.ahead)} von ${f.int(x.n)} Positionen, bei denen es beides gibt.` : `That is ${f.int(x.ahead)} of the ${f.int(x.n)} items that have both.`]]
   if (s.by) {
     const g = groups(items, s.by)
@@ -278,7 +279,7 @@ export function before(c: Ctx, s: Of<'before'>): Piece {
       )
   }
   return {
-    headline: de ? [`Bei ${f.pct(x.ahead / x.n)} der Positionen${where.length ? ` ${inScope(where, lang)}` : ''} ${a}, bevor ${later}.`] : [`For ${f.pct(x.ahead / x.n)} of the items${where.length ? ` ${inScope(where, lang)}` : ''}, ${a} before ${later}.`],
+    headline: de ? [`${often}Bei ${f.pct(x.ahead / x.n)} der Positionen${where.length ? ` ${inScope(where, lang)}` : ''} ${a}, bevor ${later}.`] : [`${often}${often ? 'for' : 'For'} ${f.pct(x.ahead / x.n)} of the items${where.length ? ` ${inScope(where, lang)}` : ''}, ${a} before ${later}.`],
     body,
     picture: barsPicture(
       c,
@@ -492,7 +493,7 @@ export function within(c: Ctx, s: Of<'within'>): Piece {
   const at = s.where.length ? ` ${inScope(s.where, lang)}` : ''
   if (!n) return { headline: [de ? 'Dafür gibt es keine Positionen.' : 'There are no items for that.'], body: [], next: asks(lang, 'long') }
   return {
-    headline: de ? [`${f.pct(hit / n)} schaffen es${at} ${from} in höchstens ${f.int(s.days)} Tagen.`] : [`${f.pct(hit / n)} make it ${from} within ${f.int(s.days)} days${at}.`],
+    headline: de ? [`${s.yesNo ? (2 * hit > n ? 'Ja: ' : 'Nein: ') : ''}${f.pct(hit / n)} schaffen es${at} ${from} in höchstens ${f.int(s.days)} Tagen.`] : [`${s.yesNo ? (2 * hit > n ? 'Yes: ' : 'No: ') : ''}${f.pct(hit / n)} make it ${from} within ${f.int(s.days)} days${at}.`],
     body: [
       [de ? `Das sind ${f.int(hit)} von ${f.int(n)} Positionen, bei denen beides vorkommt.` : `That is ${f.int(hit)} of the ${f.int(n)} items that have both dates.`],
       de ? r`Die Hälfte braucht höchstens ${median} (Median).` : r`Half of them need ${median} or less (median).`,

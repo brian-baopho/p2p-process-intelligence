@@ -48,26 +48,32 @@ gcloud alpha run deploy p2p-process-intelligence \
   --allow-unauthenticated \
   --max=1 --no-cpu-boost \
   --clear-labels \
-  --no-traffic --tag=v3
+  --no-traffic --tag=v4
 ```
 
-The command prints an address that starts with `https://v3---p2p-process-intelligence`. Open it
-on a computer and on a phone.
+The command prints an address that starts with `https://v4---p2p-process-intelligence`. Open it
+on a computer and on a phone, also with an old link such as `/#vendors?vendor=vendorID_0550` at the end.
 
-### 3. Switch over, or back again
+### 3. Switch over, or back to version 3
+
+Write down the name of the version visitors see now; it is the way back:
+
+```bash
+gcloud run revisions list --service=p2p-process-intelligence \
+  --project=<PROJECT_ID> --region=europe-west3
+```
+
+Then send everybody to the new one:
 
 ```bash
 gcloud run services update-traffic p2p-process-intelligence \
   --project=<PROJECT_ID> --region=europe-west3 --to-latest
 ```
 
-To go back to an earlier version, look up its name and send all visitors there. This takes
-seconds and needs no new build:
+If something is wrong, send all visitors back to the name you wrote down. This takes seconds
+and needs no new build:
 
 ```bash
-gcloud run revisions list --service=p2p-process-intelligence \
-  --project=<PROJECT_ID> --region=europe-west3
-
 gcloud run services update-traffic p2p-process-intelligence \
   --project=<PROJECT_ID> --region=europe-west3 --to-revisions=<REVISION>=100
 ```

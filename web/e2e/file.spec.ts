@@ -26,9 +26,9 @@ function watch(page: Page) {
 }
 
 for (const [name, lang, says] of [
-  ['bestellungen.xlsx', 'de', /2\.854 Bestellpositionen/],
-  ['event-log.csv', 'en', /498 ordered items in event-log\.csv/],
-  ['sap-ekbe.xlsx', 'de', /1\.794 Bestellpositionen/],
+  ['bestellungen.xlsx', 'de', /8\.257 Bestellpositionen/],
+  ['event-log.csv', 'en', /1,217 ordered items in event-log\.csv/],
+  ['sap-ekbe.xlsx', 'de', /3\.546 Bestellpositionen/],
 ] as const)
   test(`dropping ${name} shows its process at once`, async ({ page }) => {
     await open(page, `/?lang=${lang}`)

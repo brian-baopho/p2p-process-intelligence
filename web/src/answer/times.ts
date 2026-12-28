@@ -250,13 +250,16 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
       )
     body.push([de ? `Die Daten enden im ${period(c).end}. Fair vergleichen lassen sich nur Monate, in denen fast alles bezahlt ist.` : `The data ends in ${period(c).end}. Only months in which nearly everything is paid can be compared fairly.`])
   } else {
-    const change = first.value ? last.value / first.value - 1 : 0
+    const change = first.value ? last.value / first.value - 1 : last.value ? Infinity : 0
     const better = m === 'clean' || m === 'paid' ? change > 0 : change < 0
     // Months go up and down anyway. A change within that range is not a trend.
     const values = settled.map((x) => x.value)
     const wobble = !isSpan(m) && settled.length > 3 && Math.abs(last.value - first.value) < 0.6 * (Math.max(...values) - Math.min(...values)) && Math.abs(last.value - first.value) < 0.01
     const flat = Math.abs(change) < 0.05 || wobble
-    const word = flat ? (s.claim ? (de ? 'Weder besser noch schlechter' : 'Neither better nor worse') : de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
+    // Two cases in one month and none in another are chance, whatever their rate does.
+    const cases = isSpan(m) ? Infinity : settled.reduce((a, x) => a + x.value * x.size, 0)
+    const few = cases < 12 * settled.length && Math.max(first.size, last.size) < 1000
+    const word = few ? (de ? 'Zu wenige Fälle für einen Trend' : 'Too few cases for a trend') : flat ? (s.claim ? (de ? 'Weder besser noch schlechter' : 'Neither better nor worse') : de ? 'Kaum verändert' : 'Hardly any change') : isSpan(m) ? (better ? (de ? 'Kürzer geworden' : 'It got shorter') : de ? 'Länger geworden' : 'It got longer') : better ? (de ? 'Besser geworden' : 'It got better') : de ? 'Schlechter geworden' : 'It got worse'
     headline = de
       ? r`${word}: von ${dative(val(first))} im ${month(first)} auf ${val(last)} im ${month(last)}${year} (${topic}${scope}).`
       : r`${word}: ${topic}${scope} went from ${val(first)} in ${month(first)} to ${val(last)} in ${month(last)}${year}.`

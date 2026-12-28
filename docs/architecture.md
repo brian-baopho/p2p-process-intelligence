@@ -18,7 +18,7 @@ flowchart TB
     end
     X --> D --> I --> S --> M --> F --> E
     F --- T
-    F --> K["itempack.py<br/>every item, 2.3 MB"]
+    F --> K["itempack.py<br/>every item, in five parts"]
     K --> W["Web app<br/>counts in the browser"]
     E --> A["Streamlit dashboard<br/>and MCP tools"]
     E --> P["Power BI"]

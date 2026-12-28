@@ -51,6 +51,8 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
         : orders
           ? [de ? r`Sie stecken in ${f.int(orders)} Bestellungen, im Schnitt ${f.dec(items.n / orders)} pro Bestellung.` : r`They belong to ${f.int(orders)} purchase orders, ${f.dec(items.n / orders)} per order on average.`]
           : [],
+      // Two invoices can be two deliveries. The data does not say which of them were booked by mistake.
+      note: where.some((x) => 'step' in x && x.step === 'Record Invoice Receipt' && (x.times ?? 1) > 1) ? [de ? 'Mehrere Rechnungen sind oft Teillieferungen. Ob eine doppelt gestellt oder doppelt bezahlt wurde, steht nicht in den Daten.' : 'Several invoices are often part deliveries. Whether one was sent or paid twice is not in the data.'] : undefined,
       picture: where.length ? fieldPicture(c, 'problem', where) : linePicture(c),
       next: [askWhy('problem', where, lang), askMost('items', 'area', lang)],
     }
@@ -79,9 +81,11 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   const amount = stat === 'share' ? shown(c, m, 'share', where) : shown(c, m, 'count', where)
   // A file of one month has nothing else to compare that month with.
   if (s.versus && where.length && share(items, m).base > here.base) return against(c, s, m)
-  const yes = s.often && here.hit ? oftenOr(rate(here), s.often, de) : s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
-  const who: Rich = stat !== 'share' ? r`${amount} ${phrase}` : de ? r`${amount} der ${phrase}` : r`${amount} of ${where.length && !out ? '' : 'the '}${phrase}`
   const every = rate(share(items, m))
+  // "Is vendor 0136 a problem?" A plain yes would be unfair to somebody who does better than most.
+  const less = !!s.yesNo && where.length > 0 && (isReason(m) || m === 'problem') && here.hit > 0 && here.base >= 100 && rate(here) < 0.9 * every
+  const yes = less ? (de ? 'Ja, aber seltener als anderswo: ' : 'Yes, but less often than elsewhere: ') : s.often && here.hit ? oftenOr(rate(here), s.often, de) : s.yesNo ? (here.hit ? (de ? 'Ja: ' : 'Yes: ') : de ? 'Nein: ' : 'No: ') : !here.hit && here.base ? (de ? 'Keine einzige: ' : 'Not a single one: ') : ''
+  const who: Rich = stat !== 'share' ? r`${amount} ${phrase}` : de ? r`${amount} der ${phrase}` : r`${amount} of ${where.length && !out ? '' : 'the '}${phrase}`
   const points = f.dec(100 * Math.abs(rate(here) - every))
   const headline: Rich = s.points && where.length
     ? de
@@ -124,7 +128,8 @@ export function count(c: Ctx, s: Extract<Step, { kind: 'count' }>): Piece {
   return {
     headline,
     body,
-    note: fewNote(c, here.base),
+    // What was counted, for whoever does not tap the number.
+    note: fewNote(c, here.base) ?? ((isReason(m) || m === 'problem') ? [say(w.means, lang)] : undefined),
     picture: fieldPicture(c, m, where),
     next: isReason(m) ? followUp(c, m, where) : m === 'clean' ? asks(lang, 'biggest', 'first') : [askSlow(where, lang), ...asks(lang, 'first')],
   }
@@ -439,7 +444,9 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
   const side = s.over === undefined ? (de ? 'darunter' : 'below') : de ? 'darüber' : 'above'
   const note = tiny ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen. ${tiny === 1 ? `Ein${eine(by)} kleiner${eine(by) || 'er'} liegt` : `${f.int(tiny)} kleinere liegen`} ebenfalls ${side}.` : `Only ${many} with at least ${f.int(min)} items are compared; ${tiny === 1 ? 'one smaller one is' : `${f.int(tiny)} smaller ones are`} ${side} it as well.`] : min && small.length ? [de ? `Verglichen werden nur ${many} mit mindestens ${f.int(min)} Positionen; ${small.length === 1 ? `ein${eine(by)} ${one} mit weniger bleibt` : `${f.int(small.length)} kleinere bleiben`} außen vor.` : `Only ${many} with at least ${f.int(min)} items are compared; ${small.length === 1 ? 'one smaller one is' : `${f.int(small.length)} smaller ones are`} left out.`] : by === 'step' && list.length > 1 ? [de ? 'Eine Position kann mehrere Änderungen haben, deshalb sind die Zahlen nicht addierbar.' : 'One item can have several kinds of change, so the numbers do not add up.'] : undefined
   const ask = (x: Ranked) => (by === 'vendor' || by === 'area' ? askAbout(x.name, by, lang) : undefined)
-  const drawn = month || day ? [...list].sort((a, b) => a.key - b.key) : list
+  // The text names the first few. The picture shows as many as there is room for, the table has them all.
+  const long = !cut && !s.top && !timed && by !== 'step' && by !== 'rule'
+  const drawn = month || day ? [...list].sort((a, b) => a.key - b.key) : long ? rows.slice(0, MORE) : list
   const bars: Row[] = drawn.map((x) => ({ id: x.id, name: month ? f.monthShort(groups(items, by).names[x.key]) : x.name, tiny: day ? x.name.slice(0, de ? 2 : 3) : undefined, tinyText: (day || month) && stat === 'share' && !isSpan(m) ? f.pct(x.value, 0) : undefined, value: x.value, text: x.text, small: x.small, ask: ask(x) }))
   const slot = new Map(drawn.map((x, k) => [x.key, k]))
   const groupOf = (i: number) => (keep(i) ? (slot.get(of(i)) ?? -1) : -1)
@@ -448,12 +455,15 @@ export function rank(c: Ctx, s: Extract<Step, { kind: 'rank' }>): Piece {
     headline: start(headline),
     body,
     note,
-    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' || m === 'problem' ? 'problem' : paint(items, m), { upright: month || by === 'wait' || day }),
-    table: { head: [cap(one), cap(isSpan(m) ? (de ? 'Tage' : 'Days') : stat === 'share' ? (de ? 'Quote' : 'Rate') : title), stat === 'share' || isSpan(m) ? (de ? 'Positionen' : 'Items') : de ? 'Anteil' : 'Share'], rows: list.map((x) => [[x.name], x.text, x.small]) },
+    picture: barsPicture(c, bars, groupOf, isSpan(m) || m === 'items' || m === 'problem' ? 'problem' : paint(items, m), { upright: month || by === 'wait' || day, least: long ? most : undefined }),
+    table: { file: `${m.replace(/[^a-z]+/gi, '-')}-by-${by}`.toLowerCase(), head: [cap(one), cap(isSpan(m) ? (de ? 'Tage' : 'Days') : stat === 'share' ? (de ? 'Quote' : 'Rate') : title), stat === 'share' || isSpan(m) ? (de ? 'Positionen' : 'Items') : de ? 'Anteil' : 'Share'], rows: rows.slice(0, 2000).map((x) => [[x.name], x.text, x.small]) },
     winner,
     next: nextAfterRank(c, s, winner?.name),
   }
 }
+
+/** So many bars at most, however large the screen is. */
+const MORE = 12
 
 /** Where or when a group is: "bei Dienstleistungspositionen", "montags", "after a wait of 70–91 days". */
 function placeOf(c: Ctx, by: GroupId, x: Ranked): string {

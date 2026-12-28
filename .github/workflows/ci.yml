@@ -51,11 +51,37 @@ jobs:
         run: npm test
       - name: Type check and build
         run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Browser tests (every screen in both languages, old links, own files, accessibility)
-        run: npm run e2e
+
+  # Every screen in both languages, old links, own files and accessibility, in three engines.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: desktop, engine: chromium }
+          - { project: phone, engine: chromium }
+          - { project: firefox, engine: firefox }
+          - { project: safari, engine: webkit }
+          - { project: iphone, engine: webkit }
+    name: browser (${{ matrix.project }})
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx playwright test --project ${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: report-${{ matrix.project }}
           path: web/playwright-report

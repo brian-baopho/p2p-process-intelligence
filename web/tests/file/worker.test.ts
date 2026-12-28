@@ -63,13 +63,13 @@ describe('opening files from the page', () => {
 
     const opened = await openFiles([sample()])
     await expect(opened.build({ chosen: { order: '' } })).rejects.toMatchObject({ code: 'noItems' })
-    expect((await opened.build()).items.n).toBe(498)
+    expect((await opened.build()).items.n).toBe(1217)
   })
 
   test('without workers the page does it itself', async () => {
     vi.stubGlobal('Worker', undefined)
     const opened = await openFiles([sample()])
-    expect((await opened.build()).items.n).toBe(498)
+    expect((await opened.build()).items.n).toBe(1217)
   })
 
   test('also when a worker is there but may not start', async () => {
@@ -82,6 +82,6 @@ describe('opening files from the page', () => {
       },
     )
     const opened = await openFiles([sample()])
-    expect((await opened.build()).items.n).toBe(498)
+    expect((await opened.build()).items.n).toBe(1217)
   })
 })

@@ -17,6 +17,11 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /screens\.spec/ },
+    // The same tests in the engines of Firefox and Safari. They run on GitHub; locally they need
+    // `npx playwright install firefox webkit` once.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1360, height: 900 } } },
+    { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1360, height: 900 } } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] }, testMatch: /screens\.spec/ },
   ],
   webServer: { command: 'node e2e/server.ts', env: { PORT: String(PORT) }, url: `http://localhost:${PORT}/health`, reuseExistingServer: !process.env.CI },
 })

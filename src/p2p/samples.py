@@ -1,8 +1,8 @@
 """Cut three sample files out of the public log, to try "your own file" in the web app.
 
 Nothing in them is made up: every row is an event or an item of the BPI Challenge 2019 log. Each
-file holds *all* items of a few spend areas that were ordered in a month or two, written the way
-companies really export their purchasing data:
+file holds *all* items of two spend areas that were ordered in three to six months, so that
+there is a trend to see, written the way companies really export their purchasing data:
 
 ================= ================================================ ===========================
 file              looks like                                       what the web app gets
@@ -54,9 +54,9 @@ class Slice(NamedTuple):
     end: str
 
 
-LOG = Slice(["Marketing", "Others"], "2018-04-01", "2018-05-01")
-LIST = Slice(["Trading & End Products", "CAPEX & SOCS"], "2018-04-01", "2018-05-01")
-HISTORY = Slice(["CAPEX & SOCS", "Others"], "2018-05-01", "2018-07-01")
+LOG = Slice(["Marketing", "Enterprise Services"], "2018-01-01", "2018-07-01")
+LIST = Slice(["Trading & End Products", "CAPEX & SOCS"], "2018-01-01", "2018-04-01")
+HISTORY = Slice(["CAPEX & SOCS", "Others"], "2018-03-01", "2018-07-01")
 
 IN_SLICE = """i.in_scope and list_contains(?, i.spend_area)
     and i.po_created_at >= ?::timestamp and i.po_created_at < ?::timestamp"""

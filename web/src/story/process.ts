@@ -1,13 +1,14 @@
 // The views behind "What happens": the real process as a map, the paths the items take through it,
 // and where they wait.
 
-import { barsPicture, legendOf, shown } from '../answer/kit.ts'
+import { barsPicture, legendOf, maskOf, shown } from '../answer/kit.ts'
 import { problemName } from '../answer/lens.ts'
 import type { Ctx, Label, PictureSpec } from '../answer/types.ts'
 import { cap, say, stepWords } from '../answer/words.ts'
 import { ANY_CHECK } from '../data/items.ts'
 import { HIDDEN, handOvers, isCart, mainSteps, placeOnHandOvers, standIns, visits, waysOf } from '../engine/flow.ts'
 import { run } from '../engine/query.ts'
+import type { Filter } from '../engine/select.ts'
 import { mapNeeds, mapScene, nodesOf, roadsOf, shownSteps, stepOrder } from '../stage/map.ts'
 import { railsScene, type Rail } from '../stage/views.ts'
 import { r, type Rich } from '../text/rich.ts'
@@ -95,29 +96,48 @@ export function map(c: Ctx, view: ViewState): Scene | null {
 /** How many rails fit on the stage. */
 const RAILS = 6
 
+/** The most common paths of the items a filter names, drawn one below the other. */
+export function pathsPicture(c: Ctx, where: Filter = []): PictureSpec | undefined {
+  const { items, lang, f } = c
+  if (!items.paths) return undefined
+  const de = lang === 'de'
+  const mask = maskOf(c, where)
+  const { ways, n } = waysOf(items, mask)
+  const { activities } = items.paths
+  const top = ways.slice(0, RAILS)
+  const railOf = new Int8Array(items.paths.from.length).fill(-1)
+  top.forEach((w, k) => w.ids.forEach((id) => (railOf[id - 1] = k)))
+  const on = (i: number) => (!mask || mask[i] ? railOf[items.paths!.of[i]] : -1)
+  const rails: Rail[] = top.map((w, k) => ({ id: `way:${k}`, n: w.n, steps: w.steps.map((a) => activities[a].changes) }))
+  const names = (k: number) => ways[k].steps.map((a) => stepName(c, a))
+  const labels: Record<string, Label> = {}
+  top.forEach((w, k) => {
+    const look: Filter = [...where, { path: w.ids }]
+    labels[`way:${k}`] = { text: [f.pct(w.n / n)], small: [shown(c, 'items', 'count', look, w.n), de ? ' Positionen' : ' items'], tap: { look, page: 'map' } }
+    labels[`way:${k}:way`] = { text: [], small: [names(k).join(' → ')] }
+    names(k).forEach((name, s) => (labels[`way:${k}:${s}`] = { text: [], small: [name] }))
+  })
+  return {
+    build: (room) => railsScene(items, room, rails, on),
+    labels,
+    legend: legendOf(c, (i) => on(i) >= 0),
+    needs: (_, phone) => (phone ? 40 + 112 * rails.length : 30 + 92 * rails.length),
+    alt: top.map((w, k) => `${f.pct(w.n / n)}: ${names(k).join(' → ')}`).join('; '),
+  }
+}
+
 export function paths(c: Ctx, _: ViewState): Scene | null {
   const { items, lang, f } = c
   if (!items.paths) return null
   const de = lang === 'de'
   const { ways, n, most } = waysOf(items)
   if (!ways.length) return null
-  const { activities } = items.paths
-  const top = ways.slice(0, RAILS)
-  const railOf = new Int8Array(items.paths.from.length).fill(-1)
-  top.forEach((w, k) => w.ids.forEach((id) => (railOf[id - 1] = k)))
-  const rails: Rail[] = top.map((w, k) => ({ id: `way:${k}`, n: w.n, steps: w.steps.map((a) => activities[a].changes) }))
   const wrong = new Uint32Array(ways.length)
   const at = new Map(ways.flatMap((w, k) => w.ids.map((id) => [id - 1, k] as const)))
   for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) wrong[at.get(items.paths.of[i])!]++
   const count = (k: number) => shown(c, 'items', 'count', [{ path: ways[k].ids }], ways[k].n)
   const names = (k: number) => ways[k].steps.map((a) => stepName(c, a))
-  const labels: Record<string, Label> = {}
-  top.forEach((w, k) => {
-    labels[`way:${k}`] = { text: [f.pct(w.n / n)], small: [count(k), de ? ' Positionen' : ' items'], tap: { look: [{ path: w.ids }], page: 'map' } }
-    labels[`way:${k}:way`] = { text: [], small: [names(k).join(' → ')] }
-    names(k).forEach((name, s) => (labels[`way:${k}:${s}`] = { text: [], small: [name] }))
-  })
-  const first = top[0].n / n
+  const first = ways[0].n / n
   const one = ways.length === 1
   return {
     id: 'paths',
@@ -136,13 +156,7 @@ export function paths(c: Ctx, _: ViewState): Scene | null {
             : r`${f.pct(first)} of the items take the most common one. The longer a line, the more steps; the more dots, the more items take it. Click a path to see it on the map.`,
         ],
     note: items.source === 'file' ? undefined : [de ? 'Wiederholt sich ein Schritt direkt hintereinander, etwa bei Teillieferungen, zählt er einmal.' : 'A step that repeats directly, for example with partial deliveries, counts once.'],
-    picture: {
-      build: (room) => railsScene(items, room, rails, (i) => railOf[items.paths!.of[i]]),
-      labels,
-      legend: legendOf(c, (i) => railOf[items.paths!.of[i]] >= 0),
-      needs: (_, phone) => (phone ? 40 + 112 * rails.length : 30 + 92 * rails.length),
-      alt: top.map((w, k) => `${f.pct(w.n / n)}: ${names(k).join(' → ')}`).join('; '),
-    },
+    picture: pathsPicture(c)!,
     table: {
       file: 'paths',
       head: [de ? 'Weg' : 'Path', de ? 'Positionen' : 'Items', de ? 'Anteil' : 'Share', cap(problemName('any', lang))],

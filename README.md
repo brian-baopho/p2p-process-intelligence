@@ -13,7 +13,7 @@ On paper, every purchase runs in a straight line: order, goods, invoice, payment
   <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.avif">
   <source type="image/avif" srcset="docs/img/film-light.avif">
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.webp">
-  <img src="docs/img/film-light.webp" width="100%" alt="The app in 30 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer.">
+  <img src="docs/img/film-light.webp" width="100%" alt="The app in 30 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer. Then they walk the process map and settle into the dashboard.">
 </picture>
 
 <sub>Everything in this film is the app itself. Each dot is one real purchase.</sub>
@@ -21,7 +21,7 @@ On paper, every purchase runs in a straight line: order, goods, invoice, payment
 [![CI](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/ci.yml)
 [![Reproduce](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml/badge.svg)](https://github.com/brian-baopho/p2p-process-intelligence/actions/workflows/reproduce.yml)
 
-[What the data says](#what-the-data-says) · [Try it](#four-things-to-try) · [How it works](#how-a-number-gets-on-the-screen) · [Run it](#run-it) · [Data and limits](#the-data-and-its-limits) · [Kurzfassung auf Deutsch](#kurzfassung)
+[What the data says](#what-the-data-says) · [Look closer](#look-closer) · [Power BI](#the-same-numbers-in-power-bi) · [Try it](#four-things-to-try) · [How it works](#how-a-number-gets-on-the-screen) · [Run it](#run-it) · [Data and limits](#the-data-and-its-limits) · [Kurzfassung auf Deutsch](#kurzfassung)
 
 </div>
 
@@ -78,6 +78,46 @@ app calls its explanation a guess.
 Two pairs of eyes on every purchase, and clearer orders with seven vendors, would bring **10,053 of
 51,696** items back in line, if the changes work every time.
 
+## Look closer
+
+The story takes a minute. Behind each of its chapters are views for whoever wants to know more:
+
+| Question | Views |
+|---|---|
+| **What happens?** | The process map with every road and loop, the most common of 7,415 paths, and where items wait |
+| **Where?** | Spend areas, a heatmap of area and invoice check, the months, all vendors, and a profile for each of them |
+| **Why?** | Waiting and rework, what gets changed, blocked payments, segregation of duties |
+| **What to do?** | Measures to switch on and off, which vendors to call and what to ask them, and an action plan to copy, print or send |
+
+One filter holds everywhere. Pick a spend area, a vendor or a few months, and every picture, number
+and headline follows within a tenth of a second. The link in the address bar keeps the choice, so a
+view can be sent to a colleague.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/map-dark.webp">
+  <img src="docs/img/map-light.webp" width="100%" alt="The process map made of dots. Items flow from order to goods, invoice and payment; pink roads lead to changed quantities, changed prices and deleted items.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/board-dark.webp">
+  <img src="docs/img/board-light.webp" width="100%" alt="The dashboard: key figures with their trend, problems by month, vendors by size and problem rate, a heatmap of spend areas, and what gets changed. Everything is drawn with the same dots.">
+</picture>
+
+## The same numbers in Power BI
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/powerbi-dark.webp">
+  <img src="docs/img/powerbi-light.webp" width="100%" alt="The star schema of the Power BI model, drawn with dots: the items in the middle, the steps and the conflicts of duties beside them, and the tables for months, vendors, spend areas and rules around them.">
+</picture>
+
+[`powerbi/`](powerbi) holds a finished project: a star schema, 28 measures in DAX and a report with
+five pages in the colours of the app. It opens in Power BI Desktop and loads its data from this
+repository, so there is nothing to connect. One of its pages compares the measures with the official
+numbers of the pipeline. The app shows the model and the DAX, and offers the project as a download.
+Tests calculate the measures outside Power BI and compare them with the official numbers, and
+Microsoft's model library reads the project without a complaint. How the pages look in Power BI Desktop is not tested.
+[How to open it](powerbi/README.md)
+
 ## Four things to try
 
 <table>
@@ -119,7 +159,7 @@ flowchart LR
     A["Event log, 730 MB<br/>1,595,923 steps"] -->|"Python"| B["Parquet"]
     B -->|"dbt + DuckDB<br/>45 data tests"| C["fct_items<br/>fct_events"]
     C --> M["reports/metrics.json"]
-    C -->|"packed"| P["251,646 items<br/>2.3 MB"]
+    C -->|"packed"| P["251,646 items<br/>loaded in parts"]
     P --> W["Browser: counts, what-if,<br/>answers, dots"]
     W -.->|"the SQL the app shows<br/>is run here in the tests"| C
     C --> X["Power BI star schema"]
@@ -138,8 +178,9 @@ flowchart LR
 **Built with** Python, DuckDB, dbt and SQL for the data; TypeScript, React and WebGL 2 for the app;
 Node.js, Docker and Google Cloud Run in Frankfurt to serve it; GitHub Actions to check it.
 
-**Checked by** 45 data tests, more than 400 unit tests and a browser that opens every screen in both
-languages, on desktop and phone, including accessibility. On a simulated mid-range phone with slow
+**Checked by** 45 data tests, more than 500 unit tests, and browsers that open every screen in both
+languages, on desktop and phone, in the engines of Chrome, Firefox and Safari, including
+accessibility. On a simulated mid-range phone with slow
 4G, the first words appear after 0.7 seconds.
 
 **Read on:** the dbt models in [`docs/architecture.md`](docs/architecture.md), every measure with
@@ -183,7 +224,6 @@ van Dongen, B. F. (2019). *BPI Challenge 2019*. 4TU.ResearchData.
 * The first version, a [Streamlit dashboard](https://p2p-process-intelligence.streamlit.app) with
   five pages ([`app/`](app)), is still online.
 * [Findings with charts](analysis/insights.md), written by the code from the same numbers.
-* A star schema and a [guide](powerbi/README.md) for a management report in Power BI.
 * An [MCP server](docs/decisions/0008-governed-tools-and-mcp.md) with eleven read-only tools, so
   that an assistant can ask for the KPIs without touching the raw data (`make mcp`).
 
@@ -202,6 +242,10 @@ eines Farbenherstellers, wo das passiert, woran es liegt und was am meisten helf
   Lieferung innerhalb einer Woche, 41,9 % nach zehn bis dreizehn Wochen.
 * **Was zuerst:** Das Vier-Augen-Prinzip und klarere Bestellungen bei sieben Lieferanten brächten
   10.053 Positionen zurück in die Reihe, wenn es jedes Mal greift.
+
+Wer mehr wissen will, findet dahinter die Prozesskarte, Wartezeiten, eine Heatmap, Profile aller
+Lieferanten, ein Dashboard und einen Maßnahmenplan zum Kopieren. Ein Filter gilt überall. Dieselben
+Zahlen gibt es als fertiges [Power-BI-Projekt](powerbi) mit 28 Kennzahlen in DAX und fünf Seiten.
 
 Die App beantwortet Fragen auf Deutsch und Englisch, führt jede Zahl bis auf die Rohdaten zurück
 und liest auch eigene Exporte (CSV, Excel, Bestellentwicklung aus SAP), ohne sie irgendwohin zu

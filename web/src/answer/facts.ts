@@ -10,6 +10,7 @@ import { run, type Measure } from '../engine/query.ts'
 import { select, type Filter } from '../engine/select.ts'
 import { concentration } from '../engine/why.ts'
 import { DAY } from '../engine/spans.ts'
+import { pathsPicture } from '../story/process.ts'
 import type { Lang } from '../text/format.ts'
 import { link, num, r, type Rich } from '../text/rich.ts'
 import { rank, type Piece } from './counts.ts'
@@ -109,10 +110,10 @@ export function paths(c: Ctx, s: Extract<Step, { kind: 'paths' }>): Piece {
       ...(order[1] !== undefined ? [de ? r`Danach (${f.int(count[order[1]])}, ${f.pct(count[order[1]] / n)}): ${way(order[1])}.` : r`Then (${f.int(count[order[1]])}, ${f.pct(count[order[1]] / n)}): ${way(order[1])}.`] : []),
     ],
     note: [de ? 'Wiederholt sich ein Schritt direkt hintereinander, etwa bei Teillieferungen, zählt er einmal.' : 'A step that repeats directly, for example with partial deliveries, counts once.'],
-    picture: linePicture(c),
+    picture: pathsPicture(c, s.where) ?? linePicture(c),
     table: {
       head: [de ? 'Weg' : 'Path', de ? 'Positionen' : 'Items', de ? 'Anteil' : 'Share'],
-      rows: order.slice(0, 8).map((k) => [[way(k)], [f.int(count[k])], [f.pct(count[k] / n)]]),
+      rows: order.slice(0, 200).map((k) => [[way(k)], [f.int(count[k])], [f.pct(count[k] / n)]]),
     },
     next: [askMost('changed', 'area', lang), ...asks(lang, 'long')],
   }

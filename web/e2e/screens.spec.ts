@@ -138,10 +138,38 @@ test('on narrow phones the words in the picture keep apart too', async ({ page }
 
 test('the words keep apart on a computer that draws letters a little wider', async ({ page }) => {
   test.skip(test.info().project.name !== 'phone', 'only for phones')
-  for (const at of ['map', 'board', 'waiting', 'matrix', 'calls', 'changes']) {
+  for (const at of ['map', 'board', 'waiting', 'where', 'matrix', 'calls', 'changes', 'powerbi', 'paths', 'months', 'vendors', 'blocks', 'duties']) {
     await open(page, `/?lang=de#${at}`)
     await page.addStyleTag({ content: 'body { letter-spacing: 0.2px }' })
     await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
     await fits(page)
   }
+})
+
+test('on phones no word is tiny and every link is easy to hit', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'only for phones')
+  for (const at of ['', 'where', 'months', 'vendor=0197', 'fix', 'actions', 'powerbi', 'author']) {
+    await open(page, `/?lang=de#${at}`)
+    const wrong = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('body *')].flatMap((e) => {
+        const r = e.getBoundingClientRect()
+        if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') return []
+        const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
+        const small = own && parseFloat(getComputedStyle(e).fontSize) < 12 ? [`${e.textContent} is tiny`] : []
+        // The area around a link counts too: it is laid over the lines above and below.
+        const more = parseFloat(getComputedStyle(e, '::after').height) || 0
+        const flat = e.matches('a, button, summary, input') && Math.max(r.height, more) < 24 ? [`${e.textContent} is ${r.height} px high`] : []
+        return [...small, ...flat]
+      }),
+    )
+    expect(wrong, at).toEqual([])
+  }
+})
+
+test('on a wide screen a ranking fills the picture instead of stopping at five', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'only for large screens')
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await open(page, `/#ask?q=${encodeURIComponent('Which vendors cause the most trouble?')}`)
+  await expect.poll(() => page.locator('.label:visible', { hasText: /^Vendor \d{4}$/ }).count()).toBeGreaterThanOrEqual(10)
+  await fits(page)
 })

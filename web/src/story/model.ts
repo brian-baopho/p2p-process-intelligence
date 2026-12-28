@@ -45,7 +45,7 @@ const NARROW: Star[] = [
   { id: 'fct_events', x: 0.25, y: 0.76, r: 0.14, part: 0.28, ink: INK.calm },
   { id: 'sod_conflicts', x: 0.78, y: 0.75, r: 0.065, part: 0.06, ink: BIT.duties },
   { id: 'dim_month', x: 0, y: 0.0, r: 0, part: 0 },
-  { id: 'dim_spend_area', x: 0.5, y: 0.0, r: 0, part: 0 },
+  { id: 'dim_spend_area', x: 0.4, y: 0.0, r: 0, part: 0 },
   { id: 'dim_flow', x: 1, y: 0.0, r: 0, part: 0 },
   { id: 'dim_company', x: 0, y: 0.3, r: 0, part: 0 },
   { id: 'dim_vendor', x: 1, y: 0.24, r: 0, part: 0 },

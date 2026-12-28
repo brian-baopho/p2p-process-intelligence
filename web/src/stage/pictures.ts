@@ -384,7 +384,8 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
   const layer = [0, 0, 2, 0, 1, 0, 0, 0, 3]
   const sorted = sortInto(items.n, towers.length, (i) => (items.bits[i] & ANY_CHECK ? at(i) : -1), (i) => layer[oneInk(items.bits[i], i)])
   const gap = room.phone ? 3 : 8
-  const foot = 34
+  // On a phone a name that finds no room gets a second line.
+  const foot = room.phone ? 50 : 34
   const all = base.reduce((a, b) => a + b, 0)
   const wide = (room.w - gap * (towers.length - 1)) / Math.max(1, all)
   const high = (room.h - ACCENT - 8 - foot) / Math.max(1e-9, ...towers.map((_, k) => hit[k] / Math.max(1, base[k])))
@@ -414,6 +415,8 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
   // A name stands in the middle below its tower. If it is too long for that, it starts where the
   // tower starts, or it is left out: below the wrong tower it would be worse than missing.
   const y = ground + 8
+  const rules: Rule[] = [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }]
+  let taken = -Infinity
   names.forEach((t, k) => {
     const next = names[k + 1]
     const middle = t.x + t.w / 2
@@ -423,8 +426,13 @@ export function towersScene(items: Items, room: Room, by: ArrayLike<number>, tow
     else if (t.need <= t.w + gap) anchors.push({ id: t.id, x: middle, y, align: 'center', valign: 'top' })
     else if (!next) anchors.push({ id: t.id, x: t.x + t.w, y, align: 'right', valign: 'top' })
     else if (t.w > 14 && t.x + t.need + 5 < (next.need <= next.w + gap ? next.x + (next.w - next.need) / 2 : next.x)) anchors.push({ id: t.id, x: t.x, y, align: 'left', valign: 'top' })
+    else if (room.phone && t.x > taken && t.x + t.need < room.x + room.w) {
+      anchors.push({ id: t.id, x: t.x, y: y + 18, align: 'left', valign: 'top' })
+      rules.push({ x1: middle, y1: ground + 4, x2: middle, y2: ground + 22 })
+      taken = t.x + t.need + 10
+    }
   })
-  return { formation: f, anchors, areas, narrow, rules: [{ x1: room.x, y1: ground + 1, x2: room.x + room.w, y2: ground + 1 }] }
+  return { formation: f, anchors, areas, narrow, rules }
 }
 
 /** The crowd writes a few words. `inside` says whether a point of the text field is ink. */
@@ -432,6 +440,8 @@ export function wordScene(items: Items, room: Room, word: { w: number; h: number
   const f = leave(items, room)
   const writers: number[] = []
   for (let i = 0; i < items.n; i++) if (items.bits[i] & ANY_CHECK) writers.push(i)
+  // A small file has too few of them for a legible name, so the others help.
+  for (let i = 0; i < items.n && writers.length < 1500; i++) if (!(items.bits[i] & ANY_CHECK)) writers.push(i)
   // In a fixed random order, so that every letter gets the same mix of colours.
   writers.sort((a, b) => hash(a + 211) - hash(b + 211))
   const scale = Math.min(room.w / word.w, room.h / word.h)
@@ -636,7 +646,7 @@ export function daysScene(items: Items, room: Room, days: Float64Array, mask: Ui
     return { id: m.id, x: left ? at - 8 : at + 8, y: room.y + 4 + line * 42, align: left ? 'right' : 'left', valign: 'top', max: Math.min(260, (left ? at - room.x : after) - 8) }
   })
   const step = last > 100 ? 30 : last > 40 ? 10 : 5
-  for (let d = 0; d <= last; d += step) anchors.push({ id: `day:${d}`, x: x(d), y: base + 8, align: d === 0 ? 'left' : 'center', valign: 'top' })
+  for (let d = 0; d <= last; d += step) anchors.push({ id: `day:${d}`, x: x(d), y: base + 8, align: d === 0 ? 'left' : x(d) > room.x + room.w - 14 ? 'right' : 'center', valign: 'top' })
   return {
     formation: f,
     anchors,

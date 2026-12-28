@@ -40,12 +40,29 @@ describe('what version 3 got wrong', () => {
     ['What share of orders goes straight through without any manual change?', 'count', /82\.2% of the items went straight through/],
     ['Um wie viel Prozentpunkte liegt Packaging unter dem Durchschnitt?', 'count', /4,2 Prozentpunkte unter dem Durchschnitt/],
     ['Show me a process map', 'view map', /four steps/],
+    // A question that can be answered with yes or no is.
+    ['Is vendor 0136 a problem?', 'count', /^Yes, but less often than elsewhere: 2,176/],
+    ['Does the invoice often come before the goods?', 'before', /^Rarely: for 7\.8%/],
+    ['Are most orders paid within 60 days?', 'within', /^No: 33\.2%/],
+    ['Werden die meisten Waren innerhalb einer Woche geliefert?', 'within', /^Nein: 37,5\s%/],
+    ['Do we pay too early?', 'count', /^Yes: 655 items were paid before the goods arrived/],
+    ['Do we pay invoices twice?', 'count', /9,616 items with more than one booked invoice/],
+    ['Gibt es Lieferanten ohne Probleme?', 'loyal', /253 von 1\.972 Lieferanten/],
+    // Several problems on one item are explained.
+    ['Haben manche Positionen mehrere Probleme gleichzeitig?', 'pairs', /4\.824 zwei und 201 drei oder vier/],
   ])('%s', (question, kind, says) => {
-    const { plan, sure, says: text } = ask(question)
+    const { plan, sure, exact, says: text } = ask(question)
     const [s] = plan.steps
     expect(s.kind === 'view' ? `view ${s.page}` : s.kind).toBe(kind)
-    expect(sure).toBe(true)
+    expect(sure || exact).toBe(true)
     expect(text).toMatch(says)
+  })
+
+  test('a count says what was counted', () => {
+    for (const [q, says] of [['How many items were corrected?', /./], ['Wie viele Positionen verletzen die Funktionstrennung?', /./], ['Do we pay invoices twice?', /part deliveries/]] as const) {
+      const { parts } = ask(q)
+      expect(plain(parts[0].note ?? []), q).toMatch(says)
+    }
   })
 
   test('two different questions about vendors get two different answers', () => {

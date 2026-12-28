@@ -70,7 +70,9 @@ const QUARTERLY = '(?:quarterly|quartalsweise|(?:per|by|each|every|pro|je|nach|j
 const HEAT = '(?:heat ?maps?|heat ?matrix|matrix|matrize|cross ?tab\\w*|kreuztabelle\\w*|pivot\\w*|waermebild|waermekarte|raster)'
 
 /** A question that starts with a verb wants a yes or no. */
-const YES = /^ (?:(?:and|und|also|ok|hey|so|aber|but) )?(?:do|does|did|is|are|was|were|has|have|can|dauer\w*|braucht|brauchen|ist|sind|war|waren|wird|werden|bremst|bremsen|kostet|kosten|haben|hat|gibt|liegt|zahlen|machen) /
+/** Small numbers written as words, in "within two weeks". */
+const COUNT: Record<string, number> = { one: 1, a: 1, einer: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4 }
+const YES = /^ (?:(?:and|und|also|ok|hey|so|aber|but) )?(?:do|does|did|is|are|was|were|has|have|can|dauer\w*|braucht|brauchen|ist|sind|war|waren|wird|werden|bremst|bremsen|kostet|kosten|haben|hat|gibt|kommt|kommen|werden|bezahlen|bekommen|verlieren|liegt|zahlen|machen) /
 
 export interface Exact {
   plan: Plan
@@ -137,10 +139,12 @@ export function exact(h: Heard, items: Items): Exact | null {
     if (vendor && !by.length && has(t, '(?:what|was|which questions?|welche fragen?)(?: \\w+){0,4} (?:ask|discuss|raise|bring up|talk|fragen|frage|ansprechen|besprechen|klaeren)')) return plan({ kind: 'write', what: 'questions', where: [vendor.cond], ...(share && ['early', 'changed', 'duties', 'prepaid'].includes(share) ? { measure: share } : {}) })
     if (has(t, 'auditors?|audit|internal control|pruefer\\w*|revision|wirtschaftspruef\\w*|compliance') && has(t, 'where|what|which|wo|was|worauf|welche\\w*') && has(t, 'look\\w*|check\\w*|focus|start|examine|care|schauen|hinschauen|pruefen|ansehen|anfangen|achten|interess\\w*') && !measure) return plan({ kind: 'view', page: 'duties', where: stretch(where) ?? rest })
     if (has(t, '(?:cash |early payment )?discounts?|skonto\\w*|skonti') && !share?.match(/^(?:early|changed|duties|prepaid)/)) return plan({ kind: 'missing', topic: 'terms', where: rest })
+    // "Do we pay too early?" is one of the four checks; whether an invoice was due is not in the data.
+    if (!by.length && !why && !measure?.match(/^(?:early|rule:|step:)/) && has(t, '(?:pay|paid|paying|payments?|bezahl\\w*|zahlen|zahlung\\w*)(?: \\w+){0,4} (?:too|zu) (?:early|soon|frueh)|(?:too|zu) (?:early|soon|fruehe?n?) (?:payments?|paid|zahlungen|bezahlt|gezahlt)') && !has(t, INVOICE, 'arriv\\w*|comes?|kommen|kommt')) return plan({ kind: 'count', measure: 'prepaid', stat: 'count', yesNo: YES.test(t) || undefined, where: stretch(where) ?? rest })
     // Several invoices for one item may be part deliveries. The number is there, the reason is not.
-    if (!by.length && has(t, '(?:duplicate|double|doubled|duplicated|doppelte\\w*|mehrfache\\w*) (?:invoices?|bills?|rechnung(?:en)?)|(?:invoiced|billed) twice|doppelt (?:berechnet|abgerechnet|in rechnung|gebucht)')) return plan({ kind: 'count', measure: 'items', stat: 'count', where: [...(stretch(where) ?? rest).filter((x) => !('step' in x)), { step: 'Record Invoice Receipt', times: 2 }] })
+    if (!by.length && has(t, '(?:duplicate|double|doubled|duplicated|doppelte\\w*|mehrfache\\w*) (?:invoices?|bills?|rechnung(?:en)?)|(?:invoiced|billed) twice|doppelt (?:berechnet|abgerechnet|in rechnung|gebucht|bezahlt)|(?:pay|paid|paying|bezahl\\w*|zahlen)(?: \\w+){0,4} (?:twice|doppelt)|rechnung(?:en)?(?: \\w+){0,3} doppelt')) return plan({ kind: 'count', measure: 'items', stat: 'count', where: [...(stretch(where) ?? rest).filter((x) => !('step' in x)), { step: 'Record Invoice Receipt', times: 2 }] })
     // "What share of orders was approved?"
-    if (!by.length && !share?.match(/^(?:early|changed|duties|prepaid|rule:)/) && has(t, 'how (?:many|much|often)|share|percent\\w*|wie (?:viele?n?|oft|hoch)|anteil|prozent') && has(t, 'approvals?|approved|freigaben?|freigegeben|genehmig\\w*')) {
+    if (!by.length && !share?.match(/^(?:early|changed|duties|prepaid|rule:)/) && has(t, 'how (?:many|much|often)|share|percent\\w*|wie (?:viele?n?|oft|hoch)|anteil|prozent|problems?|probleme?n?|issues?|work|funktionier\\w*') && has(t, 'approvals?|approved|freigaben?|freigegeben|genehmig\\w*')) {
       const w = (stretch(where) ?? rest).filter((x) => !('step' in x))
       return has(t, 'no|not|without|never|keine?n?|nicht|ohne|nie') ? plan({ kind: 'count', measure: 'items', stat: 'count', where: [...w, { step: 'Release Purchase Order', not: true }] }) : plan({ kind: 'count', measure: 'step:Release Purchase Order', stat: 'share', where: w })
     }
@@ -199,7 +203,7 @@ export function exact(h: Heard, items: Items): Exact | null {
     // "The invoice before the goods" and "before the goods, the invoice" are the same order.
     const word = sooner >= 0 ? sooner : after
     const [x, y] = word < Math.min(inv, goods) ? (inv < goods ? ['Record Goods Receipt', 'Record Invoice Receipt'] : ['Record Invoice Receipt', 'Record Goods Receipt']) : inv < goods ? ['Record Invoice Receipt', 'Record Goods Receipt'] : ['Record Goods Receipt', 'Record Invoice Receipt']
-    return plan({ kind: 'before', ...(sooner >= 0 ? { first: x, then: y } : { first: y, then: x }), ...(by[0] ? { by: by[0] } : {}), where: stretch(where) ?? rest })
+    return plan({ kind: 'before', ...(sooner >= 0 ? { first: x, then: y } : { first: y, then: x }), ...(by[0] ? { by: by[0] } : {}), ...(YES.test(t) ? { yesNo: true } : {}), where: stretch(where) ?? rest })
   }
 
   // ---- Two kinds of change side by side
@@ -216,10 +220,10 @@ export function exact(h: Heard, items: Items): Exact | null {
   if (service && !why && !by.length && has(t, 'than (?:the )?(?:goods|materials?|products?)|als (?:die )?(?:waren?|material\\w*|gueter|produkte)')) return plan({ kind: 'compare', measures: [measure ?? (has(t, 'longer|slower|faster|laenger|langsamer|schneller|dauer\\w*') ? 'order_paid' : 'problem')], sides: [rest, [{ by: 'type', is: ['Service'], not: true }]], where: periods.length === 1 ? periods : [], claim: has(t, 'faster|quicker|fewer|less|better|schneller|weniger|besser|seltener') ? 'less' : 'more' })
 
   // "What share is paid within 30 days?"
-  const limit = / (?:within|inside|innerhalb(?: von)?|binnen|in (?:under|less than|at most|unter|weniger als|hoechstens|maximal)|(?:after|nach) (?:at most|spaetestens)) (\d+) (days?|tagen?|weeks?|wochen?) /.exec(h.raw)
-  if (limit && !why && !by.length && (measure === 'paid' || !measure) && has(t, 'how (?:many|much|often)|share|percent\\w*|proportion|rate|wie (?:viele?|oft|hoch)|anteil|quote|prozent')) {
+  const limit = / (?:within|inside|innerhalb(?: von)?|binnen|in (?:under|less than|at most|unter|weniger als|hoechstens|maximal)|(?:after|nach) (?:at most|spaetestens)) (\d+|one|a|einer|two|zwei|three|drei|four|vier) (days?|tagen?|weeks?|wochen?) /.exec(h.raw)
+  if (limit && !why && !by.length && (measure === 'paid' || !measure || isSpan(measure)) && has(t, 'how (?:many|much|often)|share|percent\\w*|proportion|rate|wie (?:viele?|oft|hoch)|anteil|quote|prozent|most|mostly|usually|meisten?s?|normalerweise|ueblicherweise')) {
     const goods = has(t, `${GOODS}|arriv\\w*|deliver\\w*|geliefert|da`)
-    return plan({ kind: 'within', span: goods && !has(t, 'paid|pay|payment|[a-z]*zahl\\w*') ? 'order_goods' : has(t, INVOICE) ? 'booked_paid' : 'order_paid', days: +limit[1] * (/^w/.test(limit[2]) ? 7 : 1), where: rest.filter((x) => !('took' in x)) })
+    return plan({ kind: 'within', span: goods && !has(t, 'paid|pay|payment|[a-z]*zahl\\w*') ? 'order_goods' : has(t, INVOICE) ? 'booked_paid' : 'order_paid', days: (+limit[1] || COUNT[limit[1]]) * (/^w/.test(limit[2]) ? 7 : 1), ...(YES.test(t) ? { yesNo: true } : {}), where: rest.filter((x) => !('took' in x)) })
   }
   // "Is it the standard way?" is about the path and not about standard items.
   if (has(h.raw, '(?:standard|normal|happy|planned|ideal|usual|expected|target|intended) ?(?:path|process|way|route|flow)|(?:standard|ideal|normal|soll|wunsch) ?(?:weg|prozess|ablauf|pfad)\\w*|(?:planned|geplanten?|normalen?|ueblichen?) (?:weg|ablauf|prozess)') && !why && !by.length) {
@@ -240,7 +244,7 @@ export function exact(h: Heard, items: Items): Exact | null {
   // "When were the most payments made?"
   if (!why && has(t, 'when|wann|which month|in which month|welche[rm] monat') && has(t, '(?:most|meisten|viele|many) (?:payments?|zahlungen)|(?:most|am meisten) (?:paid|bezahlt|gezahlt)') && !share?.match(/^(?:early|changed|duties|prepaid)/)) return plan({ kind: 'rank', by: 'paymonth', measure: 'items', stat: 'count', where: rest })
   // "How many vendors have no problems at all?"
-  if (by.length === 1 && by[0] === 'vendor' && !why && has(t, `(?:how many|wie viele|which|welche\\w*|share of|anteil der|percent\\w* of) (?:\\w+ )?${VENDOR}`) && has(t, '(?:no|not a single|zero|without any|never|keine?n?|ohne|null|nie|kein einziges) (?:\\w+ )?(?:problem|problems|probleme|issues?|errors?|fehler|rework|nacharbeit|corrections?|korrekturen?|early invoices?|changes?|aenderungen?|cases?)|(?:completely|perfectly|voellig|komplett|ganz) (?:clean|sauber)')) return plan({ kind: 'loyal', free: share && share !== 'clean' ? share : 'problem', where: stretch(where) ?? rest })
+  if (by.length === 1 && by[0] === 'vendor' && !why && has(t, `(?:how many|wie viele|which|welche\\w*|share of|anteil der|percent\\w* of|there|gibt es|any|some|manche|einige|have we|haben wir) (?:\\w+ )?${VENDOR}`) && has(t, '(?:no|not a single|zero|without any|without|free of|never|keine?n?|ohne|null|nie|kein einziges) (?:\\w+ )?(?:problem|problems|probleme|issues?|errors?|fehler|rework|nacharbeit|corrections?|korrekturen?|early invoices?|changes?|aenderungen?|cases?)|(?:completely|perfectly|voellig|komplett|ganz) (?:clean|sauber)')) return plan({ kind: 'loyal', free: share && share !== 'clean' ? share : 'problem', where: stretch(where) ?? rest })
   // "Which vendor has the most purchase orders?"
   if (by.length === 1 && by[0] === 'vendor' && !why && !share && has(t, 'most (?:purchase )?(?:orders|pos)|(?:die )?meisten bestellungen|am haeufigsten bestellt|order(?:ed)? (?:from )?(?:the )?most often|most often ordered|am (?:meisten|oeftesten) bestellt')) return plan({ kind: 'loyal', where: stretch(where) ?? rest })
   // "Is the price changed after the goods arrived?"

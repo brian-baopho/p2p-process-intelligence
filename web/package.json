@@ -1,6 +1,6 @@
 {
   "name": "p2p-process-intelligence-web",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,7 +13,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project desktop --project phone",
+    "e2e:all": "playwright test"
   },
   "dependencies": {
     "react": "^19.3.1",

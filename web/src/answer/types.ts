@@ -144,7 +144,7 @@ export type Step =
   /** Which group got better or worse from one period to another. */
   | { kind: 'shift'; measure: Measure; by: GroupId; /** Without periods the two halves of the finished months are compared. */ from?: [string, string]; to?: [string, string]; where: Filter; worse?: boolean }
   /** How often one step comes before another. */
-  | { kind: 'before'; first: string; then: string; by?: GroupId; where: Filter }
+  | { kind: 'before'; first: string; then: string; yesNo?: boolean; by?: GroupId; where: Filter }
   /** The usual size of an item: average and median of its value. */
   | { kind: 'worth'; where: Filter }
   /** Two kinds of change side by side: how often each happens and how long such items take. */
@@ -155,7 +155,7 @@ export type Step =
   /** "Do larger orders have more problems?" */
   | { kind: 'size'; measure: ShareId; where: Filter; claim?: Claim }
   /** "What share is paid within 30 days?" */
-  | { kind: 'within'; span: SpanId; days: number; where: Filter }
+  | { kind: 'within'; span: SpanId; days: number; yesNo?: boolean; where: Filter }
   | { kind: 'count'; measure: Measure; stat: Stat; where: Filter; yesNo?: boolean; /** "More often than others?" asks for a yes or a no against the rest. */ versus?: Claim; often?: HowOften; points?: true }
   | { kind: 'rank'; by: RankBy; measure: Measure; stat: Stat; where: Filter; top?: number; least?: boolean; min?: number; than?: 'average'; /** "Which are above 20%?": a share, a number of days or a number of items. */ over?: number; under?: number; /** "And the second?": the ones behind the first are the answer. */ after?: true; /** "How many items per vendor on average?" */ mean?: boolean; /** "How many vendors ...?": the number of groups is the answer. */ many?: boolean; /** "... never had one", "... have only one item": the groups with exactly so many. */ exactly?: number; /** Weekdays the question names, such as "on Mondays": they are the answer, the other days stand beside them. */ days?: string[]; /** "Is Monday worse than Friday?" */ claim?: Claim }
   | { kind: 'compare'; measures: Measure[]; sides: Filter[]; where: Filter; stat?: Stat; /** "Is A worse than B?": what is said about the first side. */ claim?: Claim }

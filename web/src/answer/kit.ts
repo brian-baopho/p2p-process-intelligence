@@ -215,7 +215,9 @@ export interface Row {
 }
 
 /** Bars built from the items they count. */
-export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: 'problem' | ((i: number) => number), o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string }; tint?: number; legend?(i: number): boolean } = {}): PictureSpec {
+export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number, ink: 'problem' | ((i: number) => number), o: { upright?: boolean; alt?: string; axis?: string; over?: { from: number; to: number; text: string }; tint?: number; legend?(i: number): boolean; /** At least so many bars; the others only where there is room for them. */ least?: number } = {}): PictureSpec {
+  /** Every bar needs so much height to be easy to tell apart. */
+  const fit = (h: number, phone: boolean) => (!o.least || o.least >= rows.length ? rows.length : phone ? o.least : Math.max(o.least, Math.min(rows.length, Math.floor(h / 62))))
   const top = Math.max(1e-9, ...rows.map((x) => x.value))
   const bars: Bar[] = rows.map((x) => ({ id: x.id, length: x.value / top }))
   const labels: Record<string, Label> = {}
@@ -229,9 +231,13 @@ export function barsPicture(c: Ctx, rows: Row[], groupOf: (i: number) => number,
   const longest = o.upright ? 0 : Math.max(0, ...rows.map((x) => x.name.length))
   const deep = longest > 42 ? 2 : longest > 25 ? 1 : 0
   return {
-    build: (room) => barsScene(c.items, room, bars, groupOf, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to], tint: o.tint, deep }),
+    build: (room) => {
+      const k = fit(room.h, room.phone)
+      const at = k < rows.length ? (i: number) => (groupOf(i) < k ? groupOf(i) : -1) : groupOf
+      return barsScene(c.items, room, bars.slice(0, k), at, ink === 'problem' ? byProblem(c.items) : ink, { upright: o.upright, axis: !!o.axis, over: o.over && [o.over.from, o.over.to], tint: o.tint, deep })
+    },
     labels,
-    needs: o.upright ? undefined : (_, phone) => rows.length * (phone ? [46, 64, 84][deep] : 46),
+    needs: o.upright ? undefined : (_, phone) => fit(0, phone) * (phone ? [46, 64, 84][deep] : 46),
     legend: o.legend ? legendOf(c, o.legend) : ink === 'problem' ? legendOf(c, (i) => groupOf(i) >= 0) : undefined,
     alt: o.alt ?? rows.map((x) => `${x.name}: ${x.text.map((t) => (typeof t === 'string' ? t : t.text)).join('')}`).join('; '),
   }

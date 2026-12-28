@@ -19,7 +19,6 @@ const kindOf = (c: Condition): string | null => ('by' in c ? c.by : 'ordered' in
 /** The filter on the page gives way where the question says something else: "How is Sales doing?"
     while Packaging is on the page is about Sales, and "Which area ...?" compares all of them. */
 export function lensFor(plan: Plan, lens: Filter, items: Items): Filter {
-  if (!lens.length) return lens
   const named = plan.steps.flatMap(filters).flat()
   const said = new Set(named.map(kindOf))
   for (const s of plan.steps) {
@@ -28,6 +27,9 @@ export function lensFor(plan: Plan, lens: Filter, items: Items): Filter {
     if (s.kind === 'trend' || (s.kind === 'shift' && !!s.from)) said.add('month')
   }
   const kept = lens.filter((c) => !said.has(kindOf(c)))
+  // "Show me the process map for Packaging": a view of the app looks at that part of the company.
+  if (plan.steps.length === 1 && plan.steps[0].kind === 'view' && plan.steps[0].where.length) return [...kept, ...plan.steps[0].where]
+  if (!lens.length) return lens
   // A vendor that does not deliver to this part of the company: the question wins.
   const who = named.filter((c) => 'by' in c && !c.not)
   if (kept.length && who.length && !who.some((c) => select(items, [...kept, c]).includes(1))) return []

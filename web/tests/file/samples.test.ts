@@ -41,8 +41,11 @@ function compare(items: Items): Compared {
 const NONE = { rule: 0, paid: 0, ordered: 0, goods: 0, bill: 0, booked: 0, paidDay: 0, vendor: 0, area: 0, flow: 0 }
 
 describe('sample files', () => {
-  test.each(['event-log.csv', 'bestellungen.xlsx', 'sap-ekbe.xlsx'])('%s is small and has neutral names', async (name) => {
-    expect(sample(name).size).toBeLessThan(350 * 1024)
+  test.each(['event-log.csv', 'bestellungen.xlsx', 'sap-ekbe.xlsx'])('%s is small, spans several months and has neutral names', async (name) => {
+    // The log is plain text and travels packed, at a twentieth of its size.
+    expect(sample(name).size).toBeLessThan((name.endsWith('.csv') ? 1200 : 500) * 1024)
+    const { items } = await openAll([sample(name)])
+    expect(new Set(Array.from({ length: items.n }, (_, i) => daysOf(items, i)[0].slice(0, 7))).size).toBeGreaterThanOrEqual(3)
     const [table, ...more] = await tablesOf(sample(name))
     expect(more).toEqual([])
     const texts = new Set(table.rows.flat())
@@ -56,7 +59,7 @@ describe('sample files', () => {
     expect(items.checks).toEqual([...CHECKS])
     const { checks, different } = compare(items)
     expect(different).toEqual(NONE)
-    expect(checks).toEqual({ changed: [66, 0, 0], early: [153, 0, 0], duties: [54, 0, 0], prepaid: [7, 0, 0] })
+    expect(checks).toEqual({ changed: [260, 0, 0], early: [26, 0, 0], duties: [342, 0, 0], prepaid: [8, 0, 0] })
     // The company's paths are those of one item each, with its repeated steps.
     for (let i = 0; i < items.n; i++) expect(pathOf(items, i)).toEqual(pathOf(all, at.get(itemName(items, i))).filter((s, k, path) => s !== path[k - 1]))
   })
@@ -68,7 +71,8 @@ describe('sample files', () => {
     const { checks, different } = compare(items)
     expect(different).toEqual(NONE)
     // Who lifted a payment block is not in the list, nor is a second person for the same step.
-    expect(checks).toEqual({ changed: [742, 0, 0], early: [129, 0, 0], duties: [222, 0, 136], prepaid: [65, 0, 0] })
+    // One item was paid some hours before its goods arrived, and the list only knows days.
+    expect(checks).toEqual({ changed: [2990, 0, 0], early: [559, 0, 0], duties: [934, 0, 266], prepaid: [108, 0, 1] })
   })
 
   test('SAP order history: no payments, and only changes that were posted', async () => {
@@ -79,6 +83,6 @@ describe('sample files', () => {
     const { checks, different } = compare(items)
     expect({ ...different, paid: 0, paidDay: 0, flow: 0 }).toEqual(NONE)
     // A new price or date is no posting, and neither the approver nor the payer is in the history.
-    expect(checks).toEqual({ changed: [140, 0, 75], early: [81, 0, 0], duties: [279, 0, 69], prepaid: [0, 0, 13] })
+    expect(checks).toEqual({ changed: [227, 0, 187], early: [314, 0, 0], duties: [556, 0, 106], prepaid: [0, 0, 24] })
   })
 })

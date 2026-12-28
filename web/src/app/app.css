@@ -182,6 +182,36 @@ svg {
   text-decoration-style: solid;
 }
 
+/* A finger is wider than a line of text: links between the words answer around them too. */
+@media (pointer: coarse) {
+  .plain,
+  .num,
+  .text a,
+  .panel a,
+  .label a,
+  td .look {
+    position: relative;
+  }
+  .plain::after,
+  .num::after,
+  .text a::after,
+  .panel a::after,
+  .label a::after,
+  td .look::after {
+    content: '';
+    position: absolute;
+    inset: -7px -4px;
+  }
+  .text summary,
+  .rows summary {
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+  .powerbi summary {
+    margin-block: 0;
+  }
+}
+
 /* The source of the data: in the top line where there is room for it, otherwise at the end of the page. */
 .source {
   font-size: 14px;
@@ -716,7 +746,7 @@ h2 {
 }
 .monthbars small {
   color: var(--soft);
-  font-size: 11.5px;
+  font-size: 12px;
   overflow: hidden;
   max-width: 100%;
 }
@@ -2313,7 +2343,7 @@ thead th {
 }
 @media (max-width: 411px) {
   .label.tiny {
-    font-size: 11.5px;
+    font-size: 12px;
     letter-spacing: -0.02em;
   }
 }
@@ -2459,6 +2489,10 @@ thead th {
   gap: 22px;
   padding-left: 22px;
   border-left: 1px solid var(--line);
+}
+.strip .apart:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .kpis {
   display: grid;
