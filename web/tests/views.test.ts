@@ -9,6 +9,7 @@ import { lookedAt } from '../src/answer/lens.ts'
 import { csvOf } from '../src/app/save.ts'
 import { linkTo, read } from '../src/app/links.ts'
 import { handOvers, lateSteps, standIns, waysOf } from '../src/engine/flow.ts'
+import { narrow } from '../src/engine/narrow.ts'
 import { partly, whatIf } from '../src/engine/whatif.ts'
 import type { Room } from '../src/stage/pictures.ts'
 import { VIEW, VIEWS } from '../src/story/pages.ts'
@@ -104,7 +105,9 @@ describe('tables for Excel', () => {
 describe('what to do', () => {
   test('the vendors to call are the ones with most cases beyond their size', () => {
     const text = said('calls')
-    expect(text).toMatch(/vendorID_0197, vendorID_0550 and vendorID_0282/)
+    expect(text).toMatch(/vendorID_0197, vendorID_0550 and vendorID_0316/)
+    // One person doing two jobs is our own matter: no vendor gets a call or a letter about it.
+    expect(text).not.toMatch(/vendorID_0282/)
   })
   test('a profile has facts, questions and an email', () => {
     const page = (draft: 'facts' | 'questions' | 'mail') => scene('calls', en, { ...VIEW, vendor: 'vendorID_0550', draft })!
@@ -121,6 +124,29 @@ describe('what to do', () => {
     let shown = 0
     for (let i = 0; i < items.n; i++) shown += f.look[4 * i + 3] ? 1 : 0
     expect(shown).toBe(10_053)
+  })
+  test('the plan follows the switches, a visitor’s own change and how often a change works', () => {
+    const own = [{ check: 'changed' as const, where: [{ by: 'vendor' as const, is: ['vendorID_0175'] }], part: 0.5 }]
+    const text = (doing: typeof VIEW.doing) => scene('actions', en, { ...VIEW, doing })!.letter!.map(plain).join(' ')
+    expect(text({ off: ['early'], own: [], reach: 10 })).toMatch(/^Subject.* Two changes(?!.*Place the order before)/)
+    expect(text({ off: [], own, reach: 10 })).toMatch(/Four changes.*vendorID_0175/)
+    expect(text({ off: [], own: [], reach: 6 })).toMatch(/works in 60% of the cases/)
+    expect(plain(scene('actions', en, { ...VIEW, doing: { off: ['early', 'changed', 'duties'], own: [], reach: 10 } })!.headline)).toBe('The plan is empty.')
+  })
+  test('the plan for a part of the company says so, and has something for its largest problem', () => {
+    const lens = [{ by: 'area' as const, is: ['Packaging'] }, { ordered: ['2018-03', '2018-04'] as [string, string] }]
+    const p = narrow(items, sketch, lens)
+    for (const lang of ['en', 'de'] as const) {
+      const c = { ...context(p.items, p.sketch, undefined, lang), lens, index: p.index }
+      const letter = scene('actions', c, VIEW)!.letter!.map(plain).join(' ')
+      expect(letter).toMatch(/Packaging/)
+      expect(letter).toMatch(/19[.,]700/)
+      expect(letter).toMatch(lang === 'de' ? /Menge und Preis/ : /quantity and price/)
+      expect(letter).not.toMatch(/ganzen Unternehmen|whole company/)
+      // Two pages must not say the opposite of each other.
+      expect(plain(scene('where', c, VIEW)!.headline)).toMatch(/0175/)
+      expect(plain(scene('vendors', c, VIEW)!.headline)).toMatch(/0175/)
+    }
   })
   test('a change that works in half of the cases brings back about half', () => {
     const fixes = levers(items)

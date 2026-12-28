@@ -15,7 +15,7 @@ import { select, type Filter } from '../engine/select.ts'
 import { whatIf } from '../engine/whatif.ts'
 import { drivers, outliers, standing } from '../engine/why.ts'
 import { towersScene, wordScene, type Tower } from '../stage/pictures.ts'
-import { r, type Rich } from '../text/rich.ts'
+import { ofPart, r, type Rich } from '../text/rich.ts'
 import { powerbi } from './model.ts'
 import { board } from './board.ts'
 import { actions, calls } from './doing.ts'
@@ -79,7 +79,9 @@ function where(c: Ctx): Scene | null {
     const biggest = sizes[0]
     const more = biggest.key !== worst.key && biggest.hit > worst.hit
     const most = valueName(by, biggest.name, lang)
-    headline = de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`
+    // One vendor among many rarely is the whole story; the page of the vendors draws the same line.
+    const alone = by === 'area' || worst.extra > Math.max(10, 0.02 * items.n * usual)
+    headline = alone ? (de ? `Der Ärger hat eine Adresse: ${name}.` : `The trouble has an address: ${name}.`) : de ? `Am meisten fällt ${name} auf.` : `${name} stands out most.`
     text = de
       ? r`Dort geht bei ${shown(c, 'problem', 'share', here, rate(s.inside))} der Positionen etwas schief, überall sonst zusammen bei ${shown(c, 'problem', 'share', rest, rate(s.outside))}.${more ? ` ${most} hat zwar mehr Fälle, bestellt aber auch am meisten.` : ''}`
       : r`Something goes wrong with ${shown(c, 'problem', 'share', here, rate(s.inside))} of the items there, and with ${shown(c, 'problem', 'share', rest, rate(s.outside))} everywhere else.${more ? ` ${most} has more cases, but only because it orders the most.` : ''}`
@@ -245,4 +247,7 @@ const MAKE: Record<PageId, (c: Ctx, view: ViewState) => Scene | null> = {
 }
 
 /** One page, or null when the data does not support it. */
-export const scene = (id: PageId, c: Ctx, view: ViewState): Scene | null => MAKE[id](c, view)
+export function scene(id: PageId, c: Ctx, view: ViewState): Scene | null {
+  const s = MAKE[id](c, view)
+  return s && c.lens?.length ? ofPart(s) : s
+}

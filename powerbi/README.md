@@ -54,7 +54,7 @@ Power BI runs only on Windows, so automated tests check what can be checked with
 ## Pages
 
 1. **Overview**: the key figures, months, vendors, spend areas by invoice check, kinds of change
-2. **Vendors**: whom to call first, and all vendors with their numbers
+2. **Vendors**: who has more problems than their size explains, and all vendors with their numbers
 3. **Process**: days by month, the most frequent steps and paths
 4. **Controls**: one person with two jobs, invoices before the order, payments before the goods
 5. **Check**: the official numbers next to those of the report

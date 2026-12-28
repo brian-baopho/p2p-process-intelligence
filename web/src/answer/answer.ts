@@ -14,7 +14,7 @@ import { pairs } from './pairs.ts'
 import { spend } from './spend.ts'
 import { time, trend } from './times.ts'
 import { NEEDS } from '../story/pages.ts'
-import { halve, plain } from '../text/rich.ts'
+import { halve, ofPart, plain } from '../text/rich.ts'
 import type { Answer, Ctx, Plan, Step } from './types.ts'
 
 export interface Told {
@@ -151,7 +151,7 @@ export function tell(c: Ctx, question: string, plan: Plan): Told {
     const { headline, body } = parts[0]
     parts[0] = { ...parts[0], headline: [c.lang === 'de' ? 'In Euro lässt sich das nicht sagen: Die Beträge wurden vor der Veröffentlichung verändert.' : 'Euros cannot be given: the amounts were changed before the data was published.'], body: [headline, ...body] }
   }
-  return { question, reading: plan.reading, parts, winner }
+  return { question, reading: plan.reading, parts: c.lens?.length ? parts.map(ofPart) : parts, winner }
 }
 
 /** Which data files must have arrived before a plan can be answered. */

@@ -2,6 +2,7 @@
 // wants to look closer. Only names live here, because the first screen shows them before the rest
 // of the app has arrived.
 
+import type { Fix } from '../engine/whatif.ts'
 import type { Part } from '../engine/query.ts'
 import type { Pair } from '../answer/words.ts'
 
@@ -81,5 +82,16 @@ export interface ViewState {
   /** The vendor whose profile is open, and which side of it. */
   vendor: string
   draft: 'facts' | 'questions' | 'mail'
+  /** The switches under "What would help". The action plan follows them. */
+  doing: Doing
 }
-export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', how: 'each', vendor: '', draft: 'facts' }
+export interface Doing {
+  /** Changes that are switched off: the problem they are about, or `own0` for the visitor's first own one. */
+  off: string[]
+  /** Changes a visitor has added. */
+  own: Fix[]
+  /** In how many of ten cases the changes work. Nothing works everywhere. */
+  reach: number
+}
+export const ALL_ON: Doing = { off: [], own: [], reach: 10 }
+export const VIEW: ViewState = { by: 'often', steps: 12, see: 'problem', how: 'each', vendor: '', draft: 'facts', doing: ALL_ON }

@@ -174,3 +174,13 @@ test('on a wide screen a ranking fills the picture instead of stopping at five',
   await expect.poll(() => page.locator('.label:visible', { hasText: /^Vendor \d{4}$/ }).count()).toBeGreaterThanOrEqual(10)
   await fits(page)
 })
+
+test('on phones no headline hides under the picture', async ({ page }) => {
+  test.skip(test.info().project.name !== 'phone', 'only for phones')
+  for (const at of ['fix', 'actions', 'powerbi', 'calls?open=vendorID_0197', 'ask?q=Which vendors cause the most trouble%3F']) {
+    await open(page, `/?lang=de#${at}`)
+    await expect(headline(page)).toBeVisible()
+    const [words, picture] = [await headline(page).boundingBox(), await page.locator('.stage').boundingBox()]
+    expect(words!.y + words!.height <= picture!.y + 1 || words!.y >= picture!.y + picture!.height - 1, at).toBe(true)
+  }
+})

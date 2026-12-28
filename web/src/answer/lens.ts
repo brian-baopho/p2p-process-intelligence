@@ -27,6 +27,9 @@ const FLOW: Record<string, Pair> = {
   '3-way, invoice after GR': ['Goods must come first', 'Ware muss zuerst kommen'],
   '2-way': ['No goods receipt', 'Ohne Wareneingang'],
   Consignment: ['Consignment', 'Konsignation'],
+  // What a visitor's own file may say, or not say.
+  '3-way': ['Three-way match', 'Drei-Wege-Abgleich'],
+  '': ['Check not given', 'Prüfung ohne Angabe'],
 }
 export const flowName = (name: string, lang: Lang) => (Object.hasOwn(FLOW, name) ? say(FLOW[name], lang) : valueName('flow', name, lang))
 

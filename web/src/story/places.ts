@@ -96,7 +96,7 @@ export function matrix(c: Ctx, view: ViewState, most = 8): Scene | null {
         [
           ...happened(see, r`${shown(c, see, 'share', where(best), rate(best))} ${de ? 'der' : 'of the'} ${f.int(best.base)} ${de ? 'Positionen' : 'items'}`, lang, { lead: de ? 'Dort' : '' }),
           ...(de ? r`, im ganzen Bild ${shown(c, see, 'share', [], usual)}. Das sind ${f.int(best.extra)} Fälle mehr als üblich, und nirgends sind es so viele.` : r` there, against ${shown(c, see, 'share', [], usual)} overall. That is ${f.int(best.extra)} cases more than usual, and no other cell has as many.`),
-          ...(more.length ? (de ? r` Danach kommen ${more.flatMap((x, k): Rich => [k ? ' und ' : '', `${place(x)} mit ${f.int(x.extra)}`])}.` : r` Next come ${more.flatMap((x, k): Rich => [k ? ' and ' : '', `${place(x)} with ${f.int(x.extra)}`])}.`) : []),
+          ...(more.length ? (de ? r` Danach ${more.length === 1 ? 'kommt' : 'kommen'} ${more.flatMap((x, k): Rich => [k ? ' und ' : '', `${place(x)} mit ${f.int(x.extra)}`])}.` : r` Next ${more.length === 1 ? 'comes' : 'come'} ${more.flatMap((x, k): Rich => [k ? ' and ' : '', `${place(x)} with ${f.int(x.extra)}`])}.`) : []),
         ],
       ]
     : []
@@ -127,7 +127,7 @@ export function matrix(c: Ctx, view: ViewState, most = 8): Scene | null {
         }, paint(items, see)),
       labels,
       legend: see === 'problem' ? legendOf(c, (i) => rowAt.has(area.of[i])) : undefined,
-      needs: (_, phone) => (phone ? 90 + 72 * rows.length : 80 + 58 * rows.length),
+      needs: (_, phone) => (phone ? 122 + 72 * rows.length : 80 + 58 * rows.length),
       alt: list.filter((x) => rowAt.has(x.a)).map((x) => `${place(x)}: ${f.pct(rate(x))}`).join('; '),
     },
     table: {
@@ -230,13 +230,17 @@ export function vendors(c: Ctx, view: ViewState): Scene | null {
       ? de
         ? r`Ein Lieferant ragt heraus: ${top.name}. Dort sind es ${shown(c, see, 'share', [{ by: 'vendor', is: [top.name] }], rate(top))} statt ${f.pct(usual)}.`
         : r`One vendor stands out: ${top.name}, with ${shown(c, see, 'share', [{ by: 'vendor', is: [top.name] }], rate(top))} instead of ${f.pct(usual)}.`
-      : de ? ['Kein einzelner Lieferant ragt heraus.'] : ['No single vendor stands out.'],
+      : top.extra > 0 && rate(top) > 1.15 * usual
+        ? de
+          ? r`Kein Lieferant ist allein der Grund. Am meisten fällt ${top.name} auf: ${shown(c, see, 'share', [{ by: 'vendor', is: [top.name] }], rate(top))} statt ${f.pct(usual)}.`
+          : r`No vendor is the reason alone. ${top.name} stands out most, with ${shown(c, see, 'share', [{ by: 'vendor', is: [top.name] }], rate(top))} instead of ${f.pct(usual)}.`
+        : de ? ['Kein einzelner Lieferant ragt heraus.'] : ['No single vendor stands out.'],
     body: [
       [
         ...(stands
           ? de
-            ? r`Bei ${f.int(top.base)} Positionen sind das ${f.int(top.extra)} Fälle mehr als üblich.${next.length ? r` Danach kommen ${next.flatMap((x, j): Rich => [j ? ' und ' : '', x.name, ` (${f.int(x.extra)})`])}.` : ''} `
-            : r`With ${f.int(top.base)} items, that makes ${f.int(top.extra)} cases more than usual.${next.length ? r` Next come ${next.flatMap((x, j): Rich => [j ? ' and ' : '', x.name, ` (${f.int(x.extra)})`])}.` : ''} `
+            ? r`Bei ${f.int(top.base)} Positionen sind das ${f.int(top.extra)} Fälle mehr als üblich.${next.length ? r` Danach ${next.length === 1 ? 'kommt' : 'kommen'} ${next.flatMap((x, j): Rich => [j ? ' und ' : '', x.name, ` (${f.int(x.extra)})`])}.` : ''} `
+            : r`With ${f.int(top.base)} items, that makes ${f.int(top.extra)} cases more than usual.${next.length ? r` Next ${next.length === 1 ? 'comes' : 'come'} ${next.flatMap((x, j): Rich => [j ? ' and ' : '', x.name, ` (${f.int(x.extra)})`])}.` : ''} `
           : []),
         ...(k.total ? (de ? r`Die Hälfte aller Fälle kommt von ${f.int(k.count)} der ${f.int(every.length)} Lieferanten.` : r`Half of all cases come from ${f.int(k.count)} of the ${f.int(every.length)} vendors.`) : []),
       ],

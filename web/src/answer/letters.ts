@@ -482,8 +482,8 @@ function questions(c: Ctx, s: Write): Text {
     if (first)
       add(
         3 * over,
-        r`${n('changed')} of ${all} items were corrected after ordering, on ${shown(c, first.m, 'count', own, first.n)} of them it was ${say(stepWords(first.name).many, lang)}. What do you need to know from us before we order, so that ${first.name === 'Change Price' ? 'the price' : 'the quantity'} is right the first time?`,
-        r`${n('changed')} von ${all} Positionen wurden nach der Bestellung korrigiert, bei ${shown(c, first.m, 'count', own, first.n)} davon ging es um ${say(stepWords(first.name).many, lang)}. Was müssen Sie vor der Bestellung von uns wissen, damit ${first.name === 'Change Price' ? 'der Preis' : 'die Menge'} gleich stimmt?`,
+        r`${n('changed')} of ${all} items were corrected after ordering, on ${shown(c, first.m, 'count', own, first.n)} of them it was ${say(stepWords(first.name).many, lang)}. What do you need to know from us before we order, so that ${first.name === 'Delete Purchase Order Item' ? 'nothing has to be deleted again' : `${first.name === 'Change Price' ? 'the price' : 'the quantity'} is right the first time`}?`,
+        r`${n('changed')} von ${all} Positionen wurden nach der Bestellung korrigiert, bei ${shown(c, first.m, 'count', own, first.n)} davon ging es um ${say(stepWords(first.name).many, lang)}. Was müssen Sie vor der Bestellung von uns wissen, damit ${first.name === 'Delete Purchase Order Item' ? 'wir nichts wieder löschen müssen' : `${first.name === 'Change Price' ? 'der Preis' : 'die Menge'} gleich stimmt`}?`,
       )
     if (second && second.n > 0.1 * at('changed').hit)
       add(
@@ -505,17 +505,24 @@ function questions(c: Ctx, s: Write): Text {
       r`${n('prepaid')} Positionen haben wir bezahlt, bevor der Wareneingang gebucht war. Waren Anzahlungen vereinbart, oder haben wir den Wareneingang zu spät gebucht?`,
     )
   const [wait, usual] = [median('order_goods'), median('order_goods', [])]
-  if (Number.isFinite(wait))
+  if (wait > 1.2 * usual)
     add(
-      wait > 1.2 * usual ? 2.5 * (wait / usual) : 0.4,
+      2.5 * (wait / usual),
       r`From our order to the goods receipt it takes ${shown(c, 'order_goods', 'median', own, wait)} (median), against ${f.days(usual)} in the whole company. Which delivery time can you confirm to us, and what would shorten it?`,
       r`Von der Bestellung bis zum Wareneingang vergehen im Median ${shown(c, 'order_goods', 'median', own, wait)}, im ganzen Unternehmen ${f.days(usual)}. Welche Lieferzeit können Sie uns zusagen, und was würde sie verkürzen?`,
+    )
+  // Booked on the very day of the order: somebody may order when the goods are already here.
+  if (wait < 1 && usual >= 3)
+    add(
+      2,
+      r`On half of the items we book the goods receipt on the day of the order (median ${shown(c, 'order_goods', 'median', own, wait)}). Do you deliver before you have our order, and what would you need to get it first?`,
+      r`Bei der Hälfte der Positionen buchen wir den Wareneingang schon am Tag der Bestellung (Median ${shown(c, 'order_goods', 'median', own, wait)}). Liefern Sie, bevor Ihnen unsere Bestellung vorliegt, und was bräuchten Sie, um sie vorher zu bekommen?`,
     )
   if (has('duties'))
     add(
       1,
-      r`On ${n('duties')} items the same person on our side did two steps. Could you send us the delivery notes, so that we can close the gap in our records?`,
-      r`Bei ${n('duties')} Positionen hat auf unserer Seite dieselbe Person zwei Schritte erledigt. Können Sie uns die Lieferscheine schicken, damit wir die Lücke in unseren Unterlagen schließen?`,
+      r`We are checking the goods receipts of ${n('duties')} items once more. Could you send us the delivery notes?`,
+      r`Bei ${n('duties')} Positionen prüfen wir den Wareneingang noch einmal. Können Sie uns die Lieferscheine dazu schicken?`,
     )
   add(0.1, r`What goes wrong most often in our orders from your point of view, and what would you change first?`, r`Was läuft bei unseren Bestellungen aus Ihrer Sicht am häufigsten schief, und was würden Sie als Erstes ändern?`)
   const best = list.sort((a, b) => b.weight - a.weight).slice(0, s.lines ?? 3)
@@ -549,7 +556,9 @@ function mail(c: Ctx, s: Write): Text {
   }
   const name = vendor.is[0]
   const own: Filter = [{ by: 'vendor', is: vendor.is }]
-  const m: Check = m0 ?? striking(c, own)
+  // Who did which step on our side is nothing a vendor can answer, unless there is nothing else.
+  const others = items.checks.some((k) => k !== 'duties' && share(items, k, select(items, own)).hit > 0)
+  const m: Check = m0 ?? striking(c, own, others ? 'duties' : undefined)
   const mask = select(items, own)
   const { hit } = property(items, m)
   const cases = mask.map((x, i) => x & hit[i])
@@ -581,8 +590,8 @@ function mail(c: Ctx, s: Write): Text {
           : r`we have reviewed our orders${from}. On ${n} of ${base} items (${p}) your invoice is dated before our order${gap ? r`, by ${gap} (median)` : ''}${orders ? `. This affects ${f.int(orders)} orders` : ''}.`,
       duties: () =>
         de
-          ? r`wir prüfen gerade, wie unsere Bestellungen${from} abgewickelt wurden. Bei ${n} von ${base} Positionen (${p}) hat auf unserer Seite dieselbe Person zwei Schritte erledigt, die in verschiedene Hände gehören. Das liegt nicht an Ihnen, wir brauchen aber Ihre Hilfe bei den Belegen.`
-          : r`we are checking how our orders${from} were handled. On ${n} of ${base} items (${p}) the same person on our side did two steps that belong in different hands. This is not your doing, but we need your help with the documents.`,
+          ? r`wir prüfen gerade unsere Unterlagen zu den Bestellungen${from}. Bei ${n} von ${base} Positionen (${p}) möchten wir den Wareneingang noch einmal mit Ihren Belegen abgleichen. Das liegt nicht an Ihnen.`
+          : r`we are checking our records of the orders${from}. On ${n} of ${base} items (${p}) we would like to compare the goods receipt with your documents once more. This is not your doing.`,
       prepaid: () =>
         de
           ? r`wir haben unsere Bestellungen${from} ausgewertet. Bei ${n} von ${base} bezahlten Positionen (${p}) ging unsere Zahlung raus, bevor der Wareneingang gebucht war.`

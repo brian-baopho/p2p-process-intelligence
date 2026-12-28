@@ -6,6 +6,14 @@ import { ask, dots, expect, field, headline, open, test } from './app.ts'
 test.describe('with motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
+  test('the first minute shows nothing but the story; the views come with the first touch', async ({ page }) => {
+    await page.goto('/')
+    await expect(headline(page)).toContainText('one in five')
+    await expect(page.locator('.strip')).toHaveCount(0)
+    await page.mouse.wheel(0, 1)
+    await expect(page.locator('.strip a', { hasText: 'Process map' })).toBeVisible()
+  })
+
   for (const lang of ['en', 'de'] as const)
     test(`the page that arrives first is the one that stays (${lang})`, async ({ page }) => {
       await page.goto(`/?lang=${lang}`)
@@ -254,4 +262,17 @@ test.describe('when the data cannot be loaded', () => {
     await page.goto('/')
     await expect(page.getByRole('alert')).toContainText('could not be loaded')
   })
+})
+
+test('the action plan follows the switches, and they stay as they were left', async ({ page }) => {
+  await open(page, '/#fix')
+  await expect(headline(page)).toContainText('10,053')
+  await page.locator('.whatif [role=switch]').first().click()
+  await expect(headline(page)).toContainText('Two changes')
+  const back = await headline(page).locator('.unseen').textContent()
+  await page.locator('.strip a', { hasText: 'Action plan' }).click()
+  await expect(page.locator('.letter')).toContainText(`Two changes together put ${back} of 51,696`)
+  await page.locator('.strip a', { hasText: 'What would help' }).click()
+  await expect(headline(page)).toContainText('Two changes')
+  await expect(page.locator('.whatif [role=switch]').first()).toHaveAttribute('aria-checked', 'false')
 })

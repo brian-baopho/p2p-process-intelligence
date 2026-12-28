@@ -4,7 +4,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fixName, planLine } from '../answer/causes.ts'
-import { useStore } from './store.ts'
+import { ALL_ON, type Doing } from '../story/pages.ts'
+import { useApp, useStore } from './store.ts'
 import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { measureWords, say, valueName } from '../answer/words.ts'
@@ -50,7 +51,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   c: Ctx
   fixes: Fix[]
   title: 'h1' | 'h2'
-  /** The answer to a question; it stands there until the visitor moves a switch. */
+  /** The answer to a question; it stands there until the visitor moves a switch. Without one, this is the page of the story. */
   headline?: Rich
   /** Part of the story: the switches turn on one after the other. */
   tour: boolean
@@ -60,28 +61,34 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   const { items, lang, f } = c
   const de = lang === 'de'
   const store = useStore()
-  const [own, setOwn] = useState<Fix[]>([])
-  /** In how many of ten cases the changes work. Nothing works everywhere. */
-  const [reach, setReach] = useState(10)
+  // The page of the story shares its switches with the action plan; an answer has its own.
+  const { view } = useApp()
+  const [mine, setMine] = useState(ALL_ON)
+  const doing = headline ? mine : view.doing
+  const { own, reach } = doing
   const asked = useMemo(() => [...fixes, ...own], [fixes, own])
   const all = useMemo(() => asked.map((x) => partly(items, x, reach / 10)), [items, asked, reach])
-  const [off, setOff] = useState<ReadonlySet<number>>(() => new Set(tour ? fixes.map((_, k) => k) : []))
-  const [moved, setMoved] = useState(false)
-  const touched = useRef(false)
-  const touch = () => {
-    touched.current = true
-    setMoved(true)
-  }
-
+  const id = (k: number) => (k >= fixes.length ? `own${k - fixes.length}` : headline ? String(k) : fixes[k].check)
+  const set = doing.off.length > 0 || own.length > 0 || reach < 10
+  const [touched, setTouched] = useState(false)
+  const moved = touched || set
+  /** The story switches the changes on one after the other. Whoever stops it sees the whole plan. */
+  const [turn, setTurn] = useState(0)
   useEffect(() => {
-    if (!tour) return
-    const timers = fixes.map((_, k) => window.setTimeout(() => !touched.current && setOff((o) => new Set([...o].filter((x) => x !== k))), 2200 + 2400 * k))
+    if (!tour || moved) return
+    const timers = fixes.map((_, k) => window.setTimeout(() => setTurn(k + 1), 2200 + 2400 * k))
     return () => timers.forEach(clearTimeout)
-  }, [tour, fixes])
-  // Whoever stops the story sees the whole plan.
-  useEffect(() => {
-    if (!tour && !touched.current) setOff((o) => (o.size ? new Set() : o))
-  }, [tour])
+  }, [tour, fixes, moved])
+  const off = useMemo(
+    () => new Set(asked.flatMap((_, k) => ((tour && !moved ? k >= turn : doing.off.includes(id(k))) ? [k] : []))),
+    [asked, doing, tour, moved, turn], // eslint-disable-line
+  )
+  const change = (part: Partial<Doing>) => {
+    setTouched(true)
+    const next = { ...doing, off: [...off].map(id), ...part }
+    if (headline) setMine(next)
+    else store.turn({ doing: next })
+  }
 
   const on = useMemo(() => all.filter((_, k) => !off.has(k)), [all, off])
   const outcome = useMemo(() => whatIf(items, on), [items, on])
@@ -89,15 +96,12 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   // The answer itself shows what happens with all of them switched on; from then on the switches decide.
   const sent = useRef(false)
   useEffect(() => {
-    if (!sent.current && on.length === fixes.length && !own.length && reach === 10) return
+    if (!sent.current && !moved && on.length === fixes.length) return
     sent.current = true
     onPicture(linePicture(c, { after: outcome }))
   }, [c, outcome, onPicture]) // eslint-disable-line
 
-  const toggle = (k: number) => {
-    touch()
-    setOff((o) => (o.has(k) ? new Set([...o].filter((x) => x !== k)) : new Set([...o, k])))
-  }
+  const toggle = (k: number) => change({ off: (off.has(k) ? [...off].filter((x) => x !== k) : [...off, k]).map(id) })
 
   // A measure of the visitor's own, read like a sentence.
   const [check, setCheck] = useState<Check>(items.checks[0])
@@ -116,12 +120,10 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
   const add = () => {
     const [by, ...name] = place.split(':')
     const where: Filter = place ? [{ by: by as 'area' | 'vendor', is: [name.join(':')] }] : []
-    const mine: Fix = { check, where, part: part === 1 ? undefined : part }
-    touch()
     // The same change twice would only stand there twice.
     const same = asked.findIndex((x) => JSON.stringify([x.check, x.where, x.part ?? 1]) === JSON.stringify([check, where, part]))
-    if (same < 0) setOwn((o) => [...o, mine])
-    else setOff((o) => new Set([...o].filter((x) => x !== same)))
+    if (same < 0) change({ own: [...own, { check, where, ...(part === 1 ? {} : { part }) }] })
+    else change({ off: [...off].filter((x) => x !== same).map(id) })
   }
 
   const total = share(items, 'problem').hit
@@ -208,10 +210,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
           value={reach}
           aria-valuetext={f.pct(reach / 10, 0)}
           style={{ '--done': `${(100 * (reach - 1)) / 9}%` } as object}
-          onChange={(e) => {
-            touch()
-            setReach(+e.target.value)
-          }}
+          onChange={(e) => change({ reach: +e.target.value })}
         />
       </label>
       <details className="own" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })}>
@@ -225,7 +224,7 @@ export function WhatIf({ c, fixes, title: Heading, headline, tour, still, onPict
             ))}
           </select>{' '}
           <select value={place} onChange={(e) => setPlace(e.target.value)} aria-label={de ? 'Bereich' : 'Where'}>
-            <option value="">{de ? 'im ganzen Unternehmen' : 'in the whole company'}</option>
+            <option value="">{c.lens?.length ? (de ? 'in der ganzen Auswahl' : 'in the whole selection') : de ? 'im ganzen Unternehmen' : 'in the whole company'}</option>
             {(['area', 'vendor'] as const).map(
               (by) =>
                 places[by].length > 0 && (

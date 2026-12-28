@@ -47,9 +47,9 @@ export function rulesOf(c: Ctx, where: Filter): { k: number; n: number; m: Measu
 const waitIn = (c: Ctx, where: Filter) => (c.items.times ? run(c.items, { measure: 'order_goods', stat: 'median', where }) : NaN)
 
 /** The check that stands out most inside a filter. */
-export function striking(c: Ctx, where: Filter): Check {
+export function striking(c: Ctx, where: Filter, not?: Check): Check {
   const mask = maskOf(c, where)
-  const list = c.items.checks.map((k) => {
+  const list = c.items.checks.filter((k) => k !== not).map((k) => {
     const inside = share(c.items, k, mask)
     const all = share(c.items, k)
     const usual = rate(all)
@@ -780,7 +780,7 @@ export function fixName(c: Ctx, x: Fix, own = false): { title: string; small: st
   const { lang, f } = c
   const vendors = x.where.find((w): w is Extract<Condition, { by: unknown }> => isVendor(w) && !w.not)
   const n = vendors?.is.length ?? 0
-  const at = n > 8 ? say([`at ${f.word(n)} vendors`, `bei ${f.word(n)} Lieferanten`], lang) : inScope(x.where, lang)
+  const at = n > 8 ? say([`at ${f.word(n)} vendors`, `bei ${f.word(n)} Lieferanten`], lang) : c.lens?.length && !x.where.length ? say(['in this selection', 'in dieser Auswahl'], lang) : inScope(x.where, lang)
   const what = say(MEASURE[x.check].title, lang)
   const part = isPart(x)
   const kinds = x.steps?.length ? say([`no ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`, `keine ${f.list(x.steps.map((s) => say(stepWords(s).many, lang)))}`], lang) : ''
@@ -985,17 +985,20 @@ export function fix(c: Ctx, s: Extract<Step, { kind: 'fix' }>): Piece {
   }
 }
 
+/** Some files only show cancelled receipts and invoices. Then nothing is known about changed orders. */
+const ordersChange = ({ paths }: Items) => !paths || paths.activities.some((a) => a.changes && a.stage === 'order' && a.items > 0)
+
 /** The few changes that reach the most items: a rule, or a handful of vendors each. */
 export function levers(items: Items): Fix[] {
   const out: Fix[] = []
   const all = share(items, 'problem').hit
   const has = (k: Check) => items.checks.includes(k)
   if (has('duties') && share(items, 'duties').hit > 0.01 * all) out.push({ check: 'duties', where: [] })
-  if (has('changed')) {
+  if (has('changed') && ordersChange(items)) {
     const usual = rate(share(items, 'changed'))
-    const area = outliers(items, 'changed', groups(items, 'area'), undefined, usual).filter((x) => x.base >= 30)[0]
+    const area = outliers(items, 'changed', groups(items, 'area'), undefined, usual).filter((x) => x.base >= 30 && x.base < items.n)[0]
     const d = drivers(items, 'changed', 'vendor', area && area.extra > 0 ? [{ by: 'area', is: [area.name] }] : [], undefined, 8)
-    const few = d?.few ?? outliers(items, 'changed', groups(items, 'vendor'), undefined, usual).slice(0, 6)
+    const few = d?.few.length ? d.few : outliers(items, 'changed', groups(items, 'vendor'), undefined, usual).slice(0, 6)
     if (few.length) out.push({ check: 'changed', where: [{ by: 'vendor', is: few.map((x) => x.name) }], part: 'usual' })
   }
   for (const k of ['early', 'prepaid'] as const) {

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Which vendors to call first",
+                    "value": "Vendors with more problems than their size explains",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "26pt",

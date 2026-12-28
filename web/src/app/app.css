@@ -343,6 +343,7 @@ main > * {
   min-height: 34px;
   padding: 0 var(--pad);
   font-size: 15px;
+  animation: show 0.5s both;
 }
 .strip nav {
   display: flex;
@@ -802,7 +803,8 @@ h2 {
 .choice button:hover {
   color: var(--ink);
 }
-.choice [aria-pressed='true'] {
+.choice [aria-pressed='true'],
+.choice [aria-pressed='true']:hover {
   background: var(--ink);
   color: var(--paper);
   font-weight: 600;
@@ -2087,12 +2089,14 @@ thead th {
     display: none;
   }
   .app[data-layout='split'] {
-    grid-template-rows: auto auto clamp(230px, 36svh, 400px) 1fr auto var(--floor-h);
+    --seen: clamp(230px, max(36svh, var(--needs, 0px)), max(230px, min(44svh, 400px)));
+    grid-template-rows: auto auto var(--seen) 1fr auto var(--floor-h);
   }
   .app[data-layout='split'] .stage {
     grid-area: 3 / 1 / 6;
     position: sticky;
-    height: clamp(230px, 36svh, 400px);
+    height: var(--seen);
+    min-height: 0;
     z-index: 3;
     border-bottom: 1px solid var(--line);
   }

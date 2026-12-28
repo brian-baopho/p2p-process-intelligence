@@ -37,6 +37,23 @@ export function r(strings: TemplateStringsArray, ...values: Part[]): Rich {
   return out
 }
 
+/**
+ * While only a part of the company is in view, everything is counted for that part. What the texts
+ * call the whole company is then the whole selection.
+ */
+export function ofPart<T extends { headline: Rich; body: Rich[]; note?: Rich; letter?: Rich[]; table?: { rows: Rich[][] } }>(told: T): T {
+  const say = (text: string) => text.replaceAll('im ganzen Unternehmen', 'in der ganzen Auswahl').replaceAll('Im ganzen Unternehmen', 'In der ganzen Auswahl').replaceAll('whole company', 'whole selection')
+  const own = (text: Rich): Rich => text.map((x) => (typeof x === 'string' ? say(x) : x))
+  return {
+    ...told,
+    headline: own(told.headline),
+    body: told.body.map(own),
+    ...(told.note && { note: own(told.note) }),
+    ...(told.letter && { letter: told.letter.map(own) }),
+    ...(told.table && { table: { ...told.table, rows: told.table.rows.map((row) => row.map(own)) } }),
+  }
+}
+
 export const plain = (text: Rich): string => text.map((x) => (typeof x === 'string' ? x : x.text)).join('')
 
 /**

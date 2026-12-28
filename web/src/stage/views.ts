@@ -147,7 +147,8 @@ export function gridScene(items: Items, room: Room, grid: Grid, inkOf: (i: numbe
   )
   const { phone } = room
   const left = phone ? 0 : Math.min(210, room.w * 0.24)
-  const head = phone ? 44 : 42
+  // A name such as "Invoice may come first" takes three lines on a phone.
+  const head = phone ? 76 : 42
   const gapX = phone ? 7 : 16
   const w = (room.w - left - gapX * (cols - 1)) / cols
   const row = Math.min(phone ? 72 : 74, (room.h - head) / Math.max(1, rows))

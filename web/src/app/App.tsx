@@ -151,8 +151,18 @@ export function App() {
   const ghost = !file && <Ghost gone={here} />
   // An answer that is a whole view, or a picture too tall to stand above the text on a phone, gets the page to itself.
   const alone = !!asked && told?.parts.length === 1 && !reads && (asked.plan.steps[0]?.kind === 'view' || (innerWidth < 760 && (tall ?? 0) > 340))
-  const layout = alone ? 'wide' : told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
+  // On a phone only the switches need their picture in sight; a long text to read gets the room.
+  const read = !!scene && scene !== 'fix' && scene !== 'line' && innerWidth < 760
+  const layout = alone || read ? 'wide' : told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
   const wait = <h1 className="wait">{ui('counting', lang).replace('#', format[lang].int(c?.items.n ?? FIRST.items))}</h1>
+  // While the story runs, nothing else asks for attention. The row of views comes as soon as somebody
+  // takes over, but not under a finger that is still down: what it touches must not move away.
+  const [alive, setAlive] = useState(!playing)
+  useEffect(() => {
+    if (playing) return setAlive(false)
+    const timer = window.setTimeout(() => setAlive(true), 400)
+    return () => clearTimeout(timer)
+  }, [playing])
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
@@ -161,7 +171,7 @@ export function App() {
         {ui('skip', lang)}
       </a>
       <Header />
-      <Strip />
+      {alive && <Strip />}
       <Speech value={told?.c.lang ?? lang}>
       <main data-id={id}>
         {scene === 'line' ? (

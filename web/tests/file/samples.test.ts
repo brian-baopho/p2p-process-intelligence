@@ -2,7 +2,13 @@
 // has to give what dbt says about the same items.
 
 import { describe, expect, test } from 'vitest'
+import { levers } from '../../src/answer/causes.ts'
+import { context } from '../../src/answer/kit.ts'
 import { BIT, CHECKS, itemName, PAID, RULE_SHIFT, type Check, type Items } from '../../src/data/items.ts'
+import { sketchOf } from '../../src/stage/pictures.ts'
+import { VIEW } from '../../src/story/pages.ts'
+import { scene } from '../../src/story/scenes.ts'
+import { plain } from '../../src/text/rich.ts'
 import { company, file as load } from '../data.ts'
 import { daysOf, nameOf, openAll, pathOf, tablesOf } from './make.ts'
 
@@ -84,5 +90,15 @@ describe('sample files', () => {
     expect({ ...different, paid: 0, paidDay: 0, flow: 0 }).toEqual(NONE)
     // A new price or date is no posting, and neither the approver nor the payer is in the history.
     expect(checks).toEqual({ changed: [227, 0, 187], early: [314, 0, 0], duties: [556, 0, 106], prepaid: [0, 0, 24] })
+  })
+  test('SAP order history: no advice about changed orders, and every corner has a name', async () => {
+    const { items } = await openAll([sample('sap-ekbe.xlsx')])
+    // It only shows cancelled receipts and invoices, not what was changed on an order.
+    expect(levers(items).map((x) => x.check)).not.toContain('changed')
+    for (const lang of ['en', 'de'] as const) {
+      const heatmap = scene('matrix', context(items, sketchOf(items), undefined, lang), VIEW)!
+      expect(plain(heatmap.headline)).not.toMatch(/, ?\.$|3-way/)
+      for (const [id, x] of Object.entries(heatmap.picture!.labels)) if (id.startsWith('col:')) expect(plain(x.small!)).toMatch(/\w{3}/)
+    }
   })
 })

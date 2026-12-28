@@ -45,7 +45,7 @@ export const STEPS: Record<string, StepWords> = {
   'Change Quantity': step('Quantity changed', 'Menge geändert', 'a quantity change', 'eine Mengenänderung', 'quantity changes', 'Mengenänderungen'),
   'Change Price': step('Price changed', 'Preis geändert', 'a price change', 'eine Preisänderung', 'price changes', 'Preisänderungen'),
   'Change Approval for Purchase Order': step('Order approval changed', 'Freigabe der Bestellung geändert', 'a changed approval', 'eine geänderte Freigabe', 'changed approvals', 'geänderte Freigaben'),
-  'Change Delivery Indicator': step('Delivery flag changed', 'Endlieferungskennzeichen geändert', 'a changed delivery flag', 'ein geändertes Endlieferungskennzeichen', 'changed delivery flags', 'geänderte Endlieferungskennzeichen'),
+  'Change Delivery Indicator': step('Delivery flag changed', 'Endlieferung geändert', 'a changed delivery flag', 'ein geändertes Endlieferungskennzeichen', 'changed delivery flags', 'geänderte Endlieferungskennzeichen'),
   'Change Storage Location': step('Storage location changed', 'Lagerort geändert', 'a new storage location', 'einen geänderten Lagerort', 'storage location changes', 'Lagerortänderungen'),
   'Change Currency': step('Currency changed', 'Währung geändert', 'a currency change', 'eine Währungsänderung', 'currency changes', 'Währungsänderungen'),
   'Change Vendor': step('Vendor changed', 'Lieferant geändert', 'a vendor change', 'einen Lieferantenwechsel', 'vendor changes', 'Lieferantenwechsel'),
