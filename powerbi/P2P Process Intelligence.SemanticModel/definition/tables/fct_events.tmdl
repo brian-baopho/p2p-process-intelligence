@@ -1,0 +1,52 @@
+/// One row per step of an item, in order. Never sum values of items over it.
+table fct_events
+	isHidden
+	lineageTag: 4d46510b-fc64-5cd9-be27-6a5ba0e9d22f
+
+	column case_id
+		dataType: string
+		isHidden
+		lineageTag: 2b900ce5-5871-5827-8be0-9411d4a84098
+		summarizeBy: none
+		sourceColumn: case_id
+
+		annotation SummarizationSetBy = User
+
+	column event_seq
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1759ee7f-7688-5f72-a8fd-5a6d5da894bc
+		summarizeBy: none
+		sourceColumn: event_seq
+
+		annotation SummarizationSetBy = User
+
+	column activity
+		dataType: string
+		isHidden
+		lineageTag: 4a173a42-2c95-5769-b6fa-6f871a544ab2
+		summarizeBy: none
+		sourceColumn: activity
+
+		annotation SummarizationSetBy = User
+
+	column is_rework
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e933884b-25a8-55cc-a146-5230ee81fc2e
+		summarizeBy: none
+		sourceColumn: is_rework
+
+		annotation SummarizationSetBy = User
+
+	partition fct_events = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "fct_events.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

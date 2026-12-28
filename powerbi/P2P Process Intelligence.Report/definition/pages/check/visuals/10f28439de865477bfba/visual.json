@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "10f28439de865477bfba",
+  "position": {
+    "x": 48,
+    "y": 176,
+    "z": 5000,
+    "height": 520,
+    "width": 900,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "official"
+                    }
+                  },
+                  "Property": "measure"
+                }
+              },
+              "queryRef": "official.measure",
+              "nativeQueryRef": "measure",
+              "displayName": "Number"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Official Number"
+                }
+              },
+              "queryRef": "fct_items.Official Number",
+              "nativeQueryRef": "Official Number",
+              "displayName": "Official"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Number in This Report"
+                }
+              },
+              "queryRef": "fct_items.Number in This Report",
+              "nativeQueryRef": "Number in This Report",
+              "displayName": "In this report"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Check"
+                }
+              },
+              "queryRef": "fct_items.Check",
+              "nativeQueryRef": "Check"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "official"
+                  }
+                },
+                "Property": "measure"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Official numbers next to the numbers of this report'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

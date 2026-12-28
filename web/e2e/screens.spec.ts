@@ -22,6 +22,7 @@ const SCREENS = {
   profile: { en: ['#calls?open=0550&draft=mail', /./], de: ['#calls?open=0550&draft=mail', /./] },
   actions: { en: ['#actions', /19%/], de: ['#actions', /19\s%/] },
   board: { en: ['#board', /one in five/], de: ['#board', /jede fünfte/] },
+  powerbi: { en: ['#powerbi', /in Power BI/], de: ['#powerbi', /in Power BI/] },
   narrowed: { en: ['#board?area=Packaging&month=2018-03', /./], de: ['#board?area=Packaging&month=2018-03', /./] },
   ranking: { en: ['Which vendors cause the most trouble?', /Vendor 0197 has/], de: ['Welche Lieferanten machen die meisten Probleme?', /Lieferant 0197 hat/] },
   time: { en: ['How long does it take from order to payment?', /77 days/], de: ['Wie lange dauert es von der Bestellung bis zur Zahlung?', /77 Tage/] },

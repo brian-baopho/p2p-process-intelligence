@@ -1,0 +1,49 @@
+/// Vendors by order value: rank, cumulative share and ABC class.
+table kpi_vendor_pareto
+	lineageTag: be2f82a7-7429-523b-95c9-b4651b8df110
+
+	column vendor_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 65360789-1f4e-52b3-a1f8-cd803bb2a80c
+		summarizeBy: none
+		sourceColumn: vendor_id
+
+		annotation SummarizationSetBy = User
+
+	column value_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: fcfd3919-4ed0-5aef-a1f0-fcbc8914cf87
+		summarizeBy: none
+		sourceColumn: value_rank
+
+		annotation SummarizationSetBy = User
+
+	column cumulative_share
+		dataType: double
+		formatString: 0.0%
+		lineageTag: a0daccef-1ed5-5e31-a1b4-e7d88e6a2e82
+		summarizeBy: none
+		sourceColumn: cumulative_share
+
+		annotation SummarizationSetBy = User
+
+	column abc_class
+		dataType: string
+		lineageTag: a19e8ecc-5335-55fd-b2b5-e4b5f30655cf
+		summarizeBy: none
+		sourceColumn: abc_class
+
+		annotation SummarizationSetBy = User
+
+	partition kpi_vendor_pareto = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "kpi_vendor_pareto.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

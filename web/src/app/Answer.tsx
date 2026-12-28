@@ -12,6 +12,7 @@ import { ui } from '../text/ui.ts'
 import { AuthorCard } from './Author.tsx'
 import { Calls } from './Calls.tsx'
 import { Code } from './Number.tsx'
+import { PowerBi } from './PowerBi.tsx'
 import { RichText } from './Rich.tsx'
 import { saveTable } from './save.ts'
 import { useStore } from './store.ts'
@@ -158,6 +159,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
         </p>
       )}
       {a.extra === 'author' && <AuthorCard lang={lang} brief={a.body.some((b) => plain(b).includes(say(AUTHOR.wants, lang)))} />}
+      {a.extra === 'powerbi' && <PowerBi lang={lang} />}
       {a.extra === 'file' && (
         <p>
           <button type="button" className="solid" onClick={() => store.open({ kind: 'file' })}>

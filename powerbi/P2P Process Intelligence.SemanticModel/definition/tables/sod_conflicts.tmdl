@@ -1,0 +1,32 @@
+/// Items on which one person did both jobs of a rule. The person is not in the data.
+table sod_conflicts
+	isHidden
+	lineageTag: d1516323-463c-508a-9397-39ed0d80bfce
+
+	column case_id
+		dataType: string
+		isHidden
+		lineageTag: 7839b1f8-8179-58d3-9f04-4c1a208e1434
+		summarizeBy: none
+		sourceColumn: case_id
+
+		annotation SummarizationSetBy = User
+
+	column rule_id
+		dataType: string
+		isHidden
+		lineageTag: 354fa347-32f4-563d-b8d5-5c2bc180eb92
+		summarizeBy: none
+		sourceColumn: rule_id
+
+		annotation SummarizationSetBy = User
+
+	partition sod_conflicts = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "sod_conflicts.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

@@ -16,6 +16,7 @@ import { whatIf } from '../engine/whatif.ts'
 import { drivers, outliers, standing } from '../engine/why.ts'
 import { towersScene, wordScene, type Tower } from '../stage/pictures.ts'
 import { r, type Rich } from '../text/rich.ts'
+import { powerbi } from './model.ts'
 import { board } from './board.ts'
 import { actions, calls } from './doing.ts'
 import { line, type Scene } from './opening.ts'
@@ -238,10 +239,9 @@ function letters(lines: string[]) {
   return { w, h, inside: (x: number, y: number) => data[4 * (Math.floor(y) * w + Math.floor(x)) + 3] > 127 }
 }
 
-const nothing = () => null
 const MAKE: Record<PageId, (c: Ctx, view: ViewState) => Scene | null> = {
   line, where, why, fix, author,
-  map, paths, waiting: waits, matrix, months, vendors, changes, blocks, duties, calls, actions, board, powerbi: nothing,
+  map, paths, waiting: waits, matrix, months, vendors, changes, blocks, duties, calls, actions, board, powerbi,
 }
 
 /** One page, or null when the data does not support it. */

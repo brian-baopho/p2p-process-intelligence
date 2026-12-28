@@ -1,0 +1,40 @@
+/// The ways items take through the process, the most frequent first.
+table kpi_variants
+	lineageTag: c59a9823-2ca3-57ad-8c64-9a3a84109bc0
+
+	column variant_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 56ea0eca-840e-51c7-b7ce-fedda428a0c5
+		summarizeBy: none
+		sourceColumn: variant_id
+
+		annotation SummarizationSetBy = User
+
+	column variant_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 00f6737a-7f79-57e2-a42e-d25aff7e90b5
+		summarizeBy: none
+		sourceColumn: variant_rank
+
+		annotation SummarizationSetBy = User
+
+	column variant
+		dataType: string
+		lineageTag: 31a0e9f4-eb6c-5991-80ae-939a3ee724c4
+		summarizeBy: none
+		sourceColumn: variant
+
+		annotation SummarizationSetBy = User
+
+	partition kpi_variants = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "kpi_variants.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

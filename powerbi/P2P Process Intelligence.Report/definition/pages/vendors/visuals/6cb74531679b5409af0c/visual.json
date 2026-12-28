@@ -1,0 +1,181 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "6cb74531679b5409af0c",
+  "position": {
+    "x": 684.0,
+    "y": 136,
+    "z": 8000,
+    "height": 636,
+    "width": 708.0,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_vendor"
+                    }
+                  },
+                  "Property": "vendor"
+                }
+              },
+              "queryRef": "dim_vendor.vendor",
+              "nativeQueryRef": "vendor",
+              "displayName": "Vendor"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_vendor_pareto"
+                    }
+                  },
+                  "Property": "abc_class"
+                }
+              },
+              "queryRef": "kpi_vendor_pareto.abc_class",
+              "nativeQueryRef": "abc_class",
+              "displayName": "ABC"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Items"
+                }
+              },
+              "queryRef": "fct_items.Items",
+              "nativeQueryRef": "Items"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Problem Items"
+                }
+              },
+              "queryRef": "fct_items.Problem Items",
+              "nativeQueryRef": "Problem Items",
+              "displayName": "Problems"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Problem Rate"
+                }
+              },
+              "queryRef": "fct_items.Problem Rate",
+              "nativeQueryRef": "Problem Rate",
+              "displayName": "Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Extra Problem Items"
+                }
+              },
+              "queryRef": "fct_items.Extra Problem Items",
+              "nativeQueryRef": "Extra Problem Items",
+              "displayName": "Extra"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_items"
+                    }
+                  },
+                  "Property": "Median Days Order to Payment"
+                }
+              },
+              "queryRef": "fct_items.Median Days Order to Payment",
+              "nativeQueryRef": "Median Days Order to Payment",
+              "displayName": "Days to payment"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fct_items"
+                  }
+                },
+                "Property": "Extra Problem Items"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'All vendors'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Every vendor with its numbers'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

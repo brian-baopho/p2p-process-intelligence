@@ -1,0 +1,41 @@
+/// The official numbers from reports/metrics.json. The page Check compares them with the measures of this model.
+table official
+	lineageTag: 9dd23bf0-c9ce-5042-b222-a145257902dc
+
+	column sort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 43b6a8e0-9c53-58ca-90e4-a48bf2001c16
+		summarizeBy: none
+		sourceColumn: sort
+
+		annotation SummarizationSetBy = User
+
+	column measure
+		dataType: string
+		lineageTag: 95c420b7-934d-5488-84d3-db6e71ada367
+		summarizeBy: none
+		sourceColumn: measure
+		sortByColumn: sort
+
+		annotation SummarizationSetBy = User
+
+	column official
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 206da9bc-dff6-5aab-ab91-515b97d0a4ca
+		summarizeBy: none
+		sourceColumn: official
+
+		annotation SummarizationSetBy = User
+
+	partition official = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "official.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

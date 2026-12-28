@@ -1,0 +1,31 @@
+/// Spend areas.
+table dim_spend_area
+	lineageTag: 35ecefd9-b311-5394-956b-fcd67492fd0d
+
+	column spend_area
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: b66f5c12-6253-5bb6-a90a-e8723af24351
+		summarizeBy: none
+		sourceColumn: spend_area
+
+		annotation SummarizationSetBy = User
+
+	column area
+		dataType: string
+		lineageTag: 727b82c3-9ef7-593d-8448-58614a337ead
+		summarizeBy: none
+		sourceColumn: area
+
+		annotation SummarizationSetBy = User
+
+	partition dim_spend_area = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "dim_spend_area.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

@@ -11,6 +11,8 @@ export const AUTHOR = {
   linkedin: 'https://www.linkedin.com/in/brian-baopho/',
   github: 'https://github.com/brian-baopho',
   repo: 'https://github.com/brian-baopho/p2p-process-intelligence',
+  /** The address of the published Power BI report, once there is one. */
+  powerBi: '',
   study: ['M.Sc. International Information Systems, FAU Erlangen-Nürnberg', 'M.Sc. International Information Systems, FAU Erlangen-Nürnberg'] as Pair,
   wants: [
     'Looking for a working student job in data analysis, BI, purchasing and supply chain, or ERP',

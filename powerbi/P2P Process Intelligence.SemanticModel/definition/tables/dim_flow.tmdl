@@ -1,0 +1,42 @@
+/// How an invoice is checked against the order and the goods receipt.
+table dim_flow
+	lineageTag: 2af8b6d7-cffc-5b59-8618-7e2a32878296
+
+	column flow
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 83636fa5-9122-5ad2-89b7-1639bcfe4c92
+		summarizeBy: none
+		sourceColumn: flow
+
+		annotation SummarizationSetBy = User
+
+	column invoice_check
+		dataType: string
+		lineageTag: 7d2523ad-a46e-551c-ba12-ff8c7434ee81
+		summarizeBy: none
+		sourceColumn: invoice_check
+		sortByColumn: sort
+
+		annotation SummarizationSetBy = User
+
+	column sort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 33772dda-1e35-5cbd-9d26-1adcfd4a7b38
+		summarizeBy: none
+		sourceColumn: sort
+
+		annotation SummarizationSetBy = User
+
+	partition dim_flow = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "dim_flow.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

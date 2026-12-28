@@ -290,3 +290,80 @@ export function boardScene(n: number, room: Room, pieces: Piece[], owner: Uint8A
   })
   return out
 }
+
+export interface Star {
+  id: string
+  /** Where it stands, as a share of the room, and its size as a share of the shorter side. */
+  x: number
+  y: number
+  r: number
+  /** Share of the dots that stand in it; 0 = a small table, only a name with a ring. */
+  part: number
+  /** The colour of all its dots; without one, each dot shows the problem of its item. */
+  ink?: number
+}
+
+/** The tables of a data model: the facts are discs of dots, and the dots of the small tables stream to them. */
+export function starScene(items: Items, room: Room, stars: Star[], links: [string, string][]): Picture {
+  const f = leave(items, room)
+  f.walks = true
+  f.roads = new Float32Array(MOST_ROADS * ROAD_SIZE)
+  const { phone } = room
+  const box: Rect = { x: room.x + (phone ? 4 : 10), y: room.y + 16, w: room.w - (phone ? 8 : 20), h: room.h - 50 }
+  const size = Math.min(box.w, box.h)
+  const at = new Map(stars.map((s) => [s.id, { ...s, x: box.x + s.x * box.w, y: box.y + s.y * box.h, r: s.r * size }]))
+  const anchors: Anchor[] = []
+  const rings: Picture['rings'] = []
+  for (const s of at.values()) {
+    if (s.part) anchors.push({ id: s.id, x: s.x, y: s.y + s.r + 8, align: 'center', valign: 'top', max: 200 })
+    else {
+      rings.push({ id: s.id, x: s.x, y: s.y, size: phone ? 11 : 14, ink: INK.strong })
+      const edge = s.x < box.x + 60 ? 'left' : s.x > box.x + box.w - 60 ? 'right' : 'center'
+      anchors.push({ id: s.id, x: edge === 'left' ? s.x - 6 : edge === 'right' ? s.x + 6 : s.x, y: s.y + 11, align: edge, valign: 'top', max: phone ? 104 : 150 })
+    }
+  }
+  links.forEach(([from, to], k) => {
+    const [a, b] = [at.get(from)!, at.get(to)!]
+    const long = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const [x, y] = [b.x - ((b.x - a.x) / long) * b.r * 0.92, b.y - ((b.y - a.y) / long) * b.r * 0.92]
+    const [x0, y0] = [a.x + ((b.x - a.x) / long) * a.r * 0.92, a.y + ((b.y - a.y) / long) * a.r * 0.92]
+    setRoad(f.roads!, k, [x0, y0, x0 + (x - x0) / 3, y0 + (y - y0) / 3, x0 + ((x - x0) * 2) / 3, y0 + ((y - y0) * 2) / 3, x, y], phone ? 2 : 2.6, clamp(1500 / long, 2, 20))
+  })
+  const discs = [...at.values()].filter((s) => s.part)
+  const dot = roomy(items.n)
+  const onRoad = 0.04
+  /** Where an item stands: in a disc (0, 1, …) or, below 0, on its way to one. */
+  const placeOf = (i: number) => {
+    let pick = hash(i + 4_211)
+    if (pick < onRoad) return -1
+    pick = (pick - onRoad) / (1 - onRoad)
+    return Math.max(0, discs.findIndex((d) => (pick -= d.part) < 0))
+  }
+  // Ring after ring: each colour takes its share of the disc, with the calm items outside.
+  const sorted = sortInto(items.n, discs.length, placeOf, (i) => oneInk(items.bits[i], i) || 31)
+  const turn = Math.PI * (3 - Math.sqrt(5))
+  discs.forEach((s, d) => {
+    const [from, to] = [sorted.from[d], sorted.from[d + 1]]
+    for (let j = from; j < to; j++) {
+      const k = 4 * sorted.index[j]
+      const way = s.r * Math.sqrt((j - from + 0.5) / (to - from))
+      f.place[k] = s.x + way * Math.cos(j * turn)
+      f.place[k + 1] = s.y + way * Math.sin(j * turn)
+      f.look[k] = 0
+      f.look[k + 1] = s.ink ?? oneInk(items.bits[sorted.index[j]], sorted.index[j])
+      f.look[k + 2] = clamp(1.3 * dot * 8, 5, 60)
+    }
+  })
+  for (let i = 0; i < items.n; i++) {
+    const k = 4 * i
+    f.look[k + 3] = 255
+    if (placeOf(i) >= 0) continue
+    f.look[k + 1] = INK.calm
+    f.place[k] = hash(i + 31)
+    f.place[k + 1] = 0.9 * (hash(i) + hash(i + 7_919) - 1)
+    f.place[k + 2] = Math.floor((hash(i + 4_211) / onRoad) * links.length)
+    f.look[k] = ON_ROAD
+    f.look[k + 2] = clamp(1.4 * dot * 8, 6, 60)
+  }
+  return { formation: f, anchors, rings }
+}

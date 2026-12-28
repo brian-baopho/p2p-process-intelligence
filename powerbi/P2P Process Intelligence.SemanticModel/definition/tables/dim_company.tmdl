@@ -1,0 +1,22 @@
+/// Company codes.
+table dim_company
+	lineageTag: fe7c99f0-5130-5b0b-9b65-3640855243d9
+
+	column company_id
+		dataType: string
+		isKey
+		lineageTag: 8929841d-e1e7-524e-9bc6-72976261515f
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = User
+
+	partition dim_company = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "dim_company.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

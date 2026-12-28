@@ -1,0 +1,471 @@
+/// One row per purchase order item. What is wrong with an item was decided once, in dbt.
+table fct_items
+	lineageTag: 5ea8e169-608f-5411-8659-bdfee4f949f0
+
+	/// Purchase order items.
+	measure Items = COUNTROWS(fct_items)
+		formatString: #,0
+		displayFolder: Items
+		lineageTag: c0b70112-1ed9-5bde-be40-0727b0412f1a
+
+	/// Items with at least one of the four problems. An item with several counts once.
+	measure 'Problem Items' = CALCULATE([Items], fct_items[has_problem] = TRUE())
+		formatString: #,0
+		displayFolder: Problems
+		lineageTag: ab4a7aa2-a0fd-5049-b609-fa4eae5fc5c6
+
+	/// Share of all items with a problem.
+	measure 'Problem Rate' = DIVIDE([Problem Items], [Items])
+		formatString: 0.0%
+		displayFolder: Problems
+		lineageTag: 9813836a-2268-5788-a0ce-96f45bbdf27f
+
+	/// Items on which something was changed, cancelled or undone after ordering.
+	measure 'Corrected Items' = CALCULATE([Items], fct_items[has_rework] = TRUE())
+		formatString: #,0
+		displayFolder: Problems
+		lineageTag: f74cf605-685a-55c4-aaea-6b071a403e9f
+
+	/// Share of all items.
+	measure 'Corrected Rate' = DIVIDE([Corrected Items], [Items])
+		formatString: 0.0%
+		displayFolder: Problems
+		lineageTag: 84c6ed9d-f2c0-5fec-b01c-35b9439822af
+
+	/// Items whose invoice is dated before the order.
+	measure 'Invoiced Too Early Items' = CALCULATE([Items], fct_items[invoice_before_po] = TRUE())
+		formatString: #,0
+		displayFolder: Problems
+		lineageTag: 21d47cbc-9661-5365-8ff7-cc6a53352009
+
+	/// Share of the items that expect an invoice.
+	measure 'Invoiced Too Early Rate' = DIVIDE([Invoiced Too Early Items], CALCULATE([Items], fct_items[expects_invoice] = TRUE()))
+		formatString: 0.00%
+		displayFolder: Problems
+		lineageTag: a36dc8cc-ad99-5688-86b9-e1be1aa9545f
+
+	/// Items on which one person did two jobs that belong apart.
+	measure 'One Person Two Jobs Items' = CALCULATE([Items], fct_items[has_sod_conflict] = TRUE())
+		formatString: #,0
+		displayFolder: Problems
+		lineageTag: ca082d34-f8be-53bf-9f2c-57e0dcbcd9eb
+
+	/// Share of all items.
+	measure 'One Person Two Jobs Rate' = DIVIDE([One Person Two Jobs Items], [Items])
+		formatString: 0.0%
+		displayFolder: Problems
+		lineageTag: 059805b4-4eea-551e-a775-d36585540c2b
+
+	/// Items paid before the goods arrived, where goods are needed.
+	measure 'Paid Too Early Items' = CALCULATE([Items], fct_items[paid_before_goods_receipt] = TRUE())
+		formatString: #,0
+		displayFolder: Problems
+		lineageTag: 9edd60a2-9b3c-538a-b44a-57d25c194ad0
+
+	/// Share of the paid items that need goods.
+	measure 'Paid Too Early Rate' = DIVIDE([Paid Too Early Items], CALCULATE([Items], fct_items[needs_goods_receipt] = TRUE(), NOT ISBLANK(fct_items[first_cleared_at])))
+		formatString: 0.00%
+		displayFolder: Problems
+		lineageTag: 8d953079-6789-5ea8-8927-e851fa10f000
+
+	/// Items that have been paid.
+	measure 'Paid Items' = CALCULATE([Items], fct_items[is_completed] = TRUE())
+		formatString: #,0
+		displayFolder: Items
+		lineageTag: 98c0a898-2332-5da2-a63d-f1059a700186
+
+	/// Share of the paid items without any of the four problems.
+	measure 'Straight-Through Rate' = DIVIDE(CALCULATE([Items], fct_items[is_clean] = TRUE()), [Paid Items])
+		formatString: 0.0%
+		displayFolder: Items
+		lineageTag: 887a24d1-b780-5286-b2e6-ba7b33a5ea60
+
+	/// Half of the paid items took longer than this.
+	measure 'Median Days Order to Payment' = MEDIAN(fct_items[days_po_to_first_payment])
+		formatString: #,0.0
+		displayFolder: Time
+		lineageTag: 3f5effff-73ce-5a84-bb48-dd870cd135ab
+
+	/// One in ten paid items took longer than this.
+	measure 'Slowest Tenth, Days Order to Payment' = PERCENTILE.INC(fct_items[days_po_to_first_payment], 0.9)
+		formatString: #,0.0
+		displayFolder: Time
+		lineageTag: b91a87f0-70e2-5168-b3f2-898a69879883
+
+	/// From booking the invoice to paying it.
+	measure 'Median Days Invoice to Payment' = MEDIAN(fct_items[days_invoice_to_payment])
+		formatString: #,0.0
+		displayFolder: Time
+		lineageTag: ede14b18-312c-51c2-bc08-68aa39cee637
+
+	/// The same rate without any filter.
+	measure 'Problem Rate, Whole Company' = CALCULATE([Problem Rate], REMOVEFILTERS())
+		formatString: 0.0%
+		displayFolder: Comparison
+		lineageTag: bd780cc7-6e22-58c6-8e05-796528680bbd
+
+	/// Problem items beyond what the average rate would give a group of this size.
+	measure 'Extra Problem Items' = [Problem Items] - [Items] * [Problem Rate, Whole Company]
+		formatString: #,0;-#,0;0
+		displayFolder: Comparison
+		lineageTag: cff46aeb-8bf1-559a-91d4-6e19af9a4db2
+
+	/// For months in which most items are paid.
+	measure 'Problem Rate, Finished Months' = CALCULATE([Problem Rate], KEEPFILTERS(dim_month[is_open] = FALSE()))
+		formatString: 0.0%
+		displayFolder: Comparison
+		lineageTag: 4045c28e-d5c4-5018-a8aa-259bfe2df45b
+
+	/// For months in which many items are still on their way, so the rate will rise.
+	measure 'Problem Rate, Open Months' = CALCULATE([Problem Rate], KEEPFILTERS(dim_month[is_open] = TRUE()))
+		formatString: 0.0%
+		displayFolder: Comparison
+		lineageTag: a8c8a968-3905-576e-b643-fa9dae1adfb2
+
+	/// Items on which a step happened at least once.
+	measure 'Items with Step' = DISTINCTCOUNT(fct_events[case_id])
+		formatString: #,0
+		displayFolder: Steps
+		lineageTag: 69ac4dfb-5f57-5c96-b085-fe7f7b22b5a9
+
+	/// Items on which a step that changes or undoes something happened.
+	measure 'Items with Correction' = CALCULATE([Items with Step], KEEPFILTERS(fct_events[is_rework] = TRUE()))
+		formatString: #,0
+		displayFolder: Steps
+		lineageTag: b4c577e7-aa02-5811-998e-4039cd83ba82
+
+	/// Items on which one person did both jobs of a rule.
+	measure 'Items against Rule' = DISTINCTCOUNT(sod_conflicts[case_id])
+		formatString: #,0
+		displayFolder: Steps
+		lineageTag: 22560f23-aeee-54ca-8161-8b14c5c8e610
+
+	/// Share of the items in the current selection.
+	measure 'Share of Items' = DIVIDE([Items], CALCULATE([Items], ALLSELECTED()))
+		formatString: 0.0%
+		displayFolder: Items
+		lineageTag: 7597b7cc-8508-580e-88f5-3e842274a0ff
+
+	/// The sentence at the top of the first page.
+	measure Headline =
+			IF(
+				ISBLANK([Items]),
+				"No items match this selection.",
+				FORMAT([Problem Rate], "0.0%") & " of " & FORMAT([Items], "#,0") & " items have a problem."
+			)
+		displayFolder: Texts
+		lineageTag: 12b8a029-7d80-5086-935f-e5561c9a9f01
+
+	/// The number from reports/metrics.json.
+	measure 'Official Number' = SUM(official[official])
+		formatString: #,0.####
+		displayFolder: Check
+		lineageTag: 2116e9a1-4b71-5e6d-87d4-4e474c615556
+
+	/// The same number, calculated by this model.
+	measure 'Number in This Report' =
+			SWITCH(
+				SELECTEDVALUE(official[measure]),
+				"Items", CALCULATE([Items], REMOVEFILTERS()),
+				"Paid Items", CALCULATE([Paid Items], REMOVEFILTERS()),
+				"Straight-Through Rate", CALCULATE([Straight-Through Rate], REMOVEFILTERS()),
+				"Corrected Items", CALCULATE([Corrected Items], REMOVEFILTERS()),
+				"Corrected Rate", CALCULATE([Corrected Rate], REMOVEFILTERS()),
+				"Invoiced Too Early Items", CALCULATE([Invoiced Too Early Items], REMOVEFILTERS()),
+				"Invoiced Too Early Rate", CALCULATE([Invoiced Too Early Rate], REMOVEFILTERS()),
+				"Paid Too Early Items", CALCULATE([Paid Too Early Items], REMOVEFILTERS()),
+				"Paid Too Early Rate", CALCULATE([Paid Too Early Rate], REMOVEFILTERS()),
+				"One Person Two Jobs Items", CALCULATE([One Person Two Jobs Items], REMOVEFILTERS()),
+				"Median Days Order to Payment", CALCULATE([Median Days Order to Payment], REMOVEFILTERS()),
+				"Median Days Invoice to Payment", CALCULATE([Median Days Invoice to Payment], REMOVEFILTERS())
+			)
+		formatString: #,0.####
+		displayFolder: Check
+		lineageTag: 164b020e-0dd5-5cf0-b548-9f790fc2927b
+
+	/// Whether both are the same.
+	measure Check =
+			IF(
+				ABS([Number in This Report] - [Official Number]) <= 0.000001 * ABS([Official Number]),
+				"equal",
+				"different"
+			)
+		displayFolder: Check
+		lineageTag: 588582ef-adc8-5c06-a745-2509b5f4b37b
+
+	column case_id
+		dataType: string
+		isHidden
+		lineageTag: 0900e882-3abc-5da7-9fcc-1bd8d177b05d
+		summarizeBy: none
+		sourceColumn: case_id
+
+		annotation SummarizationSetBy = User
+
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: e7ee94a7-be29-56d9-b768-05d20b159d1d
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SummarizationSetBy = User
+
+	column vendor_id
+		dataType: string
+		isHidden
+		lineageTag: f2302247-623b-5e29-b458-17ae1870fa99
+		summarizeBy: none
+		sourceColumn: vendor_id
+
+		annotation SummarizationSetBy = User
+
+	column spend_area
+		dataType: string
+		isHidden
+		lineageTag: 1f0d6a94-026f-51a3-b266-eb412553b27a
+		summarizeBy: none
+		sourceColumn: spend_area
+
+		annotation SummarizationSetBy = User
+
+	column flow
+		dataType: string
+		isHidden
+		lineageTag: b7140616-0c85-5af0-be1c-09b1ffbad260
+		summarizeBy: none
+		sourceColumn: flow
+
+		annotation SummarizationSetBy = User
+
+	column item_type
+		dataType: string
+		lineageTag: 94fb4016-803a-5c9f-9815-2b70b862c5ac
+		summarizeBy: none
+		sourceColumn: item_type
+
+		annotation SummarizationSetBy = User
+
+	column document_type
+		dataType: string
+		lineageTag: 41905e91-2760-5ada-a1f6-b32d84d05933
+		summarizeBy: none
+		sourceColumn: document_type
+
+		annotation SummarizationSetBy = User
+
+	column variant_id
+		dataType: string
+		isHidden
+		lineageTag: e3a74fa5-a4de-5c8b-adcd-77ea73bf1db5
+		summarizeBy: none
+		sourceColumn: variant_id
+
+		annotation SummarizationSetBy = User
+
+	column po_month
+		dataType: dateTime
+		isHidden
+		formatString: mmm yyyy
+		lineageTag: a5610919-dbb3-571b-a836-92743ff39574
+		summarizeBy: none
+		sourceColumn: po_month
+
+		annotation SummarizationSetBy = User
+
+	column po_created_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: b4a1f5aa-8a94-5db8-959b-93579bf18a8f
+		summarizeBy: none
+		sourceColumn: po_created_at
+
+		annotation SummarizationSetBy = User
+
+	column first_vendor_invoice_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 3651baab-a08d-5564-bd08-4bb0c145536b
+		summarizeBy: none
+		sourceColumn: first_vendor_invoice_at
+
+		annotation SummarizationSetBy = User
+
+	column first_invoice_booked_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 48d101a7-1ee8-567c-86f2-30936ad812c9
+		summarizeBy: none
+		sourceColumn: first_invoice_booked_at
+
+		annotation SummarizationSetBy = User
+
+	column first_goods_receipt_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: a9905190-54a0-5c3e-a4ea-592efde175c4
+		summarizeBy: none
+		sourceColumn: first_goods_receipt_at
+
+		annotation SummarizationSetBy = User
+
+	column first_cleared_at
+		dataType: dateTime
+		isHidden
+		formatString: General Date
+		lineageTag: 125bc982-5159-56b6-b906-46e30770c063
+		summarizeBy: none
+		sourceColumn: first_cleared_at
+
+		annotation SummarizationSetBy = User
+
+	column days_po_to_first_payment
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 8b845d82-ccf6-501f-9604-64b5ac4d61ba
+		summarizeBy: none
+		sourceColumn: days_po_to_first_payment
+
+		annotation SummarizationSetBy = User
+
+	column days_invoice_to_payment
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 95875cfc-815d-519d-8c71-b8679f63e699
+		summarizeBy: none
+		sourceColumn: days_invoice_to_payment
+
+		annotation SummarizationSetBy = User
+
+	column item_value_units
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 65261494-ba14-5b4d-8204-7859536e1706
+		summarizeBy: none
+		sourceColumn: item_value_units
+
+		annotation SummarizationSetBy = User
+
+	column in_scope
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: dfb5ccf3-ceca-5621-b78a-174c00027c74
+		summarizeBy: none
+		sourceColumn: in_scope
+
+		annotation SummarizationSetBy = User
+
+	column expects_invoice
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2b24503c-e18f-597f-a5b2-90aa0426fabb
+		summarizeBy: none
+		sourceColumn: expects_invoice
+
+		annotation SummarizationSetBy = User
+
+	column needs_goods_receipt
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 9df43bba-3429-58ee-bd5c-33c4a8277b0f
+		summarizeBy: none
+		sourceColumn: needs_goods_receipt
+
+		annotation SummarizationSetBy = User
+
+	column is_completed
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d86b45da-5fdd-55a3-b969-f661eb9404e2
+		summarizeBy: none
+		sourceColumn: is_completed
+
+		annotation SummarizationSetBy = User
+
+	column is_clean
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6f91f041-ead1-5973-bfea-b7f38169a328
+		summarizeBy: none
+		sourceColumn: is_clean
+
+		annotation SummarizationSetBy = User
+
+	column has_rework
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 12e7c1ca-6549-50f2-ac44-7b5a68f54575
+		summarizeBy: none
+		sourceColumn: has_rework
+
+		annotation SummarizationSetBy = User
+
+	column invoice_before_po
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 56378904-4604-5b18-8e7e-a6d65ef98d0b
+		summarizeBy: none
+		sourceColumn: invoice_before_po
+
+		annotation SummarizationSetBy = User
+
+	column has_sod_conflict
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 710bc16f-b095-5ce2-889a-c36e2a8962b5
+		summarizeBy: none
+		sourceColumn: has_sod_conflict
+
+		annotation SummarizationSetBy = User
+
+	column paid_before_goods_receipt
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 34267336-c400-5b87-b402-5cac682ab162
+		summarizeBy: none
+		sourceColumn: paid_before_goods_receipt
+
+		annotation SummarizationSetBy = User
+
+	column has_problem
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8a6bb6c5-b2d7-55c6-af2d-a09488ace23f
+		summarizeBy: none
+		sourceColumn: has_problem
+
+		annotation SummarizationSetBy = User
+
+	column was_blocked
+		dataType: boolean
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4efbdbcd-f477-5eeb-ae5c-612e9047febc
+		summarizeBy: none
+		sourceColumn: was_blocked
+
+		annotation SummarizationSetBy = User
+
+	partition fct_items = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "fct_items.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

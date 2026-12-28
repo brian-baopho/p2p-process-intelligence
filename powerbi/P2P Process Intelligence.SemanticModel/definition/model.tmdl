@@ -1,0 +1,28 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder","fct_items","fct_events","sod_conflicts","dim_month","dim_spend_area","dim_flow","dim_vendor","kpi_vendor_pareto","dim_company","activity_catalog","sod_rules","kpi_variants","official"]
+
+ref table fct_items
+ref table fct_events
+ref table sod_conflicts
+ref table dim_month
+ref table dim_spend_area
+ref table dim_flow
+ref table dim_vendor
+ref table kpi_vendor_pareto
+ref table dim_company
+ref table activity_catalog
+ref table sod_rules
+ref table kpi_variants
+ref table official
+
+ref cultureInfo en-US

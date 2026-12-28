@@ -4,7 +4,7 @@
   number typed by hand. ``tests/test_readme_numbers.py`` checks the README against it.
 * ``reports/app_data/*.parquet`` - small pre-aggregated tables for the Streamlit app
   (a few thousand rows in total, no event-level data).
-* ``data/powerbi/*.parquet`` (with ``--powerbi``) - the star schema for Power BI Desktop.
+* ``powerbi/data/*.parquet`` (with ``--powerbi``) - the tables of the Power BI report.
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ from pathlib import Path
 
 import duckdb
 
-from p2p.paths import data_dir, reports_dir, warehouse_path
+from p2p.paths import ROOT, reports_dir, warehouse_path
+from p2p.powerbi import FOLDER, export_powerbi
 
 APP_TABLES = {
     "kpi_overview": "select * from kpi_overview",
@@ -39,19 +40,6 @@ APP_TABLES = {
         "select * from kpi_cube_cycle_days order by flow, spend_area, po_month, day"
     ),
 }
-
-POWERBI_TABLES = [
-    "fct_items",
-    "fct_events",
-    "dim_vendor",
-    "dim_company",
-    "activity_catalog",
-    "sod_rules",
-    "sod_conflicts",
-    "kpi_vendor_pareto",
-    "kpi_variants",
-    "vendor_risk",
-]
 
 DATASET = {
     "name": "BPI Challenge 2019",
@@ -203,7 +191,12 @@ def build_metrics(con: duckdb.DuckDBPyConnection) -> dict:
     }
 
 
-def export(db: Path | None = None, out: Path | None = None, powerbi: bool = False) -> dict:
+def export(
+    db: Path | None = None,
+    out: Path | None = None,
+    powerbi: bool = False,
+    powerbi_folder: Path | None = None,
+) -> dict:
     db = db or warehouse_path()
     out = out or reports_dir()
     app_dir = out / "app_data"
@@ -215,11 +208,7 @@ def export(db: Path | None = None, out: Path | None = None, powerbi: bool = Fals
         metrics = build_metrics(con)
         (out / "metrics.json").write_text(json.dumps(metrics, indent=2, default=str) + "\n")
         if powerbi:
-            pbi = data_dir() / "powerbi"
-            pbi.mkdir(parents=True, exist_ok=True)
-            for table in POWERBI_TABLES:
-                con.sql(f"select * from {table}").write_parquet(str(pbi / f"{table}.parquet"))
-                con.sql(f"select * from {table}").write_csv(str(pbi / f"{table}.csv"))
+            export_powerbi(con, metrics["overview"], powerbi_folder or ROOT / FOLDER)
     finally:
         con.close()
     return metrics

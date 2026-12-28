@@ -1,0 +1,58 @@
+/// The steps of the process, with their stage, and whether a step changes or undoes something.
+table activity_catalog
+	lineageTag: 62b0a45d-c920-541b-8b68-6bcce81775f4
+
+	column activity
+		dataType: string
+		isKey
+		lineageTag: 268a4673-ab8d-5775-93a8-989456217f5c
+		summarizeBy: none
+		sourceColumn: activity
+
+		annotation SummarizationSetBy = User
+
+	column stage
+		dataType: string
+		lineageTag: b06e9f1e-0c1e-5a56-b4b3-43e2a6f339bd
+		summarizeBy: none
+		sourceColumn: stage
+		sortByColumn: stage_order
+
+		annotation SummarizationSetBy = User
+
+	column stage_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 09657163-1938-5310-a5d6-c17fd5caf1ce
+		summarizeBy: none
+		sourceColumn: stage_order
+
+		annotation SummarizationSetBy = User
+
+	column is_rework
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: f7ba03fc-ac3c-5839-8e7b-5ea605e98b24
+		summarizeBy: none
+		sourceColumn: is_rework
+
+		annotation SummarizationSetBy = User
+
+	column description
+		dataType: string
+		lineageTag: 1af6b4d6-3ecb-5e04-a9a9-5a295a19bccd
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = User
+
+	partition activity_catalog = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "activity_catalog.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

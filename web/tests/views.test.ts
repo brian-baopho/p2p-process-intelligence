@@ -150,3 +150,18 @@ describe('the dashboard', () => {
     for (const id of titles) expect(anchors.has(id)).toBe(true)
   })
 })
+
+describe('the Power BI page', () => {
+  test('shows the public data only', () => {
+    expect(scene('powerbi', { ...en, items: { ...items, source: 'file' } }, VIEW)).toBeNull()
+  })
+  test('has a name for every table in the picture, and every item has a place', () => {
+    for (const phone of [false, true]) {
+      const { picture } = scene('powerbi', en, VIEW)!
+      const built = picture!.build({ x: 0, y: 0, w: phone ? 354 : 800, h: 560, phone, ground: 600, width: phone ? 390 : 1440 })
+      expect(built.anchors.map((a) => a.id).sort()).toEqual(Object.keys(picture!.labels).sort())
+      const { look } = built.formation
+      for (let i = 0; i < items.n; i++) if (!look[4 * i + 3]) throw new Error(`item ${i} is missing`)
+    }
+  })
+})

@@ -1,0 +1,5 @@
+/// Where the tables are. Change it to load them from a folder of your own.
+expression DataFolder = "https://raw.githubusercontent.com/brian-baopho/p2p-process-intelligence/main/powerbi/data/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: a536037b-5615-5d1d-89d3-86b2a6866bf5
+
+	annotation PBI_ResultType = Text

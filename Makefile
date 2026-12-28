@@ -1,7 +1,7 @@
 # One command per step. `make all` rebuilds every number from the raw log.
 PY ?= python
 
-.PHONY: install data ingest model export powerbi report all demo test lint ci app pack web web-test mcp docs clean
+.PHONY: install data ingest model export powerbi powerbi-pack report all demo test lint ci app pack web web-test mcp docs clean
 
 install:            ## install the project, dev tools and the MCP server
 	$(PY) -m pip install -e ".[dev,mcp]"
@@ -18,8 +18,12 @@ model:              ## dbt: build the warehouse and run all data tests
 export:             ## reports/metrics.json + small tables for the app
 	$(PY) -m p2p.cli export
 
-powerbi:            ## also write the star schema for Power BI to data/powerbi/
+powerbi:            ## also write the tables of the Power BI report to powerbi/data/
 	$(PY) -m p2p.cli export --powerbi
+	$(PY) -m p2p.powerbi
+
+powerbi-pack:       ## the Power BI project as the web app offers it, after a change in powerbi/
+	$(PY) -m p2p.powerbi
 
 report:             ## analysis/insights.md + SVG charts, from reports/metrics.json
 	$(PY) -m p2p.report

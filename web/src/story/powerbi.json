@@ -1,0 +1,205 @@
+{
+ "tables": {
+  "activity_catalog": 43,
+  "dim_company": 4,
+  "dim_flow": 4,
+  "dim_month": 13,
+  "dim_spend_area": 21,
+  "dim_vendor": 1975,
+  "fct_events": 1592842,
+  "fct_items": 251646,
+  "kpi_variants": 7415,
+  "kpi_vendor_pareto": 1972,
+  "official": 12,
+  "sod_conflicts": 10021,
+  "sod_rules": 4
+ },
+ "links": [
+  [
+   "fct_items",
+   "dim_month"
+  ],
+  [
+   "fct_items",
+   "dim_spend_area"
+  ],
+  [
+   "fct_items",
+   "dim_flow"
+  ],
+  [
+   "fct_items",
+   "dim_vendor"
+  ],
+  [
+   "fct_items",
+   "dim_company"
+  ],
+  [
+   "fct_items",
+   "kpi_variants"
+  ],
+  [
+   "fct_events",
+   "fct_items"
+  ],
+  [
+   "fct_events",
+   "activity_catalog"
+  ],
+  [
+   "sod_conflicts",
+   "fct_items"
+  ],
+  [
+   "sod_conflicts",
+   "sod_rules"
+  ],
+  [
+   "kpi_vendor_pareto",
+   "dim_vendor"
+  ]
+ ],
+ "measures": [
+  {
+   "name": "Items",
+   "about": "Purchase order items.",
+   "dax": "COUNTROWS(fct_items)"
+  },
+  {
+   "name": "Problem Items",
+   "about": "Items with at least one of the four problems. An item with several counts once.",
+   "dax": "CALCULATE([Items], fct_items[has_problem] = TRUE())"
+  },
+  {
+   "name": "Problem Rate",
+   "about": "Share of all items with a problem.",
+   "dax": "DIVIDE([Problem Items], [Items])"
+  },
+  {
+   "name": "Corrected Items",
+   "about": "Items on which something was changed, cancelled or undone after ordering.",
+   "dax": "CALCULATE([Items], fct_items[has_rework] = TRUE())"
+  },
+  {
+   "name": "Corrected Rate",
+   "about": "Share of all items.",
+   "dax": "DIVIDE([Corrected Items], [Items])"
+  },
+  {
+   "name": "Invoiced Too Early Items",
+   "about": "Items whose invoice is dated before the order.",
+   "dax": "CALCULATE([Items], fct_items[invoice_before_po] = TRUE())"
+  },
+  {
+   "name": "Invoiced Too Early Rate",
+   "about": "Share of the items that expect an invoice.",
+   "dax": "DIVIDE([Invoiced Too Early Items], CALCULATE([Items], fct_items[expects_invoice] = TRUE()))"
+  },
+  {
+   "name": "One Person Two Jobs Items",
+   "about": "Items on which one person did two jobs that belong apart.",
+   "dax": "CALCULATE([Items], fct_items[has_sod_conflict] = TRUE())"
+  },
+  {
+   "name": "One Person Two Jobs Rate",
+   "about": "Share of all items.",
+   "dax": "DIVIDE([One Person Two Jobs Items], [Items])"
+  },
+  {
+   "name": "Paid Too Early Items",
+   "about": "Items paid before the goods arrived, where goods are needed.",
+   "dax": "CALCULATE([Items], fct_items[paid_before_goods_receipt] = TRUE())"
+  },
+  {
+   "name": "Paid Too Early Rate",
+   "about": "Share of the paid items that need goods.",
+   "dax": "DIVIDE([Paid Too Early Items], CALCULATE([Items], fct_items[needs_goods_receipt] = TRUE(), NOT ISBLANK(fct_items[first_cleared_at])))"
+  },
+  {
+   "name": "Paid Items",
+   "about": "Items that have been paid.",
+   "dax": "CALCULATE([Items], fct_items[is_completed] = TRUE())"
+  },
+  {
+   "name": "Straight-Through Rate",
+   "about": "Share of the paid items without any of the four problems.",
+   "dax": "DIVIDE(CALCULATE([Items], fct_items[is_clean] = TRUE()), [Paid Items])"
+  },
+  {
+   "name": "Median Days Order to Payment",
+   "about": "Half of the paid items took longer than this.",
+   "dax": "MEDIAN(fct_items[days_po_to_first_payment])"
+  },
+  {
+   "name": "Slowest Tenth, Days Order to Payment",
+   "about": "One in ten paid items took longer than this.",
+   "dax": "PERCENTILE.INC(fct_items[days_po_to_first_payment], 0.9)"
+  },
+  {
+   "name": "Median Days Invoice to Payment",
+   "about": "From booking the invoice to paying it.",
+   "dax": "MEDIAN(fct_items[days_invoice_to_payment])"
+  },
+  {
+   "name": "Problem Rate, Whole Company",
+   "about": "The same rate without any filter.",
+   "dax": "CALCULATE([Problem Rate], REMOVEFILTERS())"
+  },
+  {
+   "name": "Extra Problem Items",
+   "about": "Problem items beyond what the average rate would give a group of this size.",
+   "dax": "[Problem Items] - [Items] * [Problem Rate, Whole Company]"
+  },
+  {
+   "name": "Problem Rate, Finished Months",
+   "about": "For months in which most items are paid.",
+   "dax": "CALCULATE([Problem Rate], KEEPFILTERS(dim_month[is_open] = FALSE()))"
+  },
+  {
+   "name": "Problem Rate, Open Months",
+   "about": "For months in which many items are still on their way, so the rate will rise.",
+   "dax": "CALCULATE([Problem Rate], KEEPFILTERS(dim_month[is_open] = TRUE()))"
+  },
+  {
+   "name": "Items with Step",
+   "about": "Items on which a step happened at least once.",
+   "dax": "DISTINCTCOUNT(fct_events[case_id])"
+  },
+  {
+   "name": "Items with Correction",
+   "about": "Items on which a step that changes or undoes something happened.",
+   "dax": "CALCULATE([Items with Step], KEEPFILTERS(fct_events[is_rework] = TRUE()))"
+  },
+  {
+   "name": "Items against Rule",
+   "about": "Items on which one person did both jobs of a rule.",
+   "dax": "DISTINCTCOUNT(sod_conflicts[case_id])"
+  },
+  {
+   "name": "Share of Items",
+   "about": "Share of the items in the current selection.",
+   "dax": "DIVIDE([Items], CALCULATE([Items], ALLSELECTED()))"
+  },
+  {
+   "name": "Headline",
+   "about": "The sentence at the top of the first page.",
+   "dax": "IF(\n\tISBLANK([Items]),\n\t\"No items match this selection.\",\n\tFORMAT([Problem Rate], \"0.0%\") & \" of \" & FORMAT([Items], \"#,0\") & \" items have a problem.\"\n)"
+  },
+  {
+   "name": "Official Number",
+   "about": "The number from reports/metrics.json.",
+   "dax": "SUM(official[official])"
+  },
+  {
+   "name": "Number in This Report",
+   "about": "The same number, calculated by this model.",
+   "dax": "SWITCH(\n\tSELECTEDVALUE(official[measure]),\n\t\"Items\", CALCULATE([Items], REMOVEFILTERS()),\n\t\"Paid Items\", CALCULATE([Paid Items], REMOVEFILTERS()),\n\t\"Straight-Through Rate\", CALCULATE([Straight-Through Rate], REMOVEFILTERS()),\n\t\"Corrected Items\", CALCULATE([Corrected Items], REMOVEFILTERS()),\n\t\"Corrected Rate\", CALCULATE([Corrected Rate], REMOVEFILTERS()),\n\t\"Invoiced Too Early Items\", CALCULATE([Invoiced Too Early Items], REMOVEFILTERS()),\n\t\"Invoiced Too Early Rate\", CALCULATE([Invoiced Too Early Rate], REMOVEFILTERS()),\n\t\"Paid Too Early Items\", CALCULATE([Paid Too Early Items], REMOVEFILTERS()),\n\t\"Paid Too Early Rate\", CALCULATE([Paid Too Early Rate], REMOVEFILTERS()),\n\t\"One Person Two Jobs Items\", CALCULATE([One Person Two Jobs Items], REMOVEFILTERS()),\n\t\"Median Days Order to Payment\", CALCULATE([Median Days Order to Payment], REMOVEFILTERS()),\n\t\"Median Days Invoice to Payment\", CALCULATE([Median Days Invoice to Payment], REMOVEFILTERS())\n)"
+  },
+  {
+   "name": "Check",
+   "about": "Whether both are the same.",
+   "dax": "IF(\n\tABS([Number in This Report] - [Official Number]) <= 0.000001 * ABS([Official Number]),\n\t\"equal\",\n\t\"different\"\n)"
+  }
+ ]
+}

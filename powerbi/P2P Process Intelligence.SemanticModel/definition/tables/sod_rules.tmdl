@@ -1,0 +1,39 @@
+/// Pairs of jobs that one person should not do on the same item.
+table sod_rules
+	lineageTag: 4c76a7a4-ca28-5eb6-85ec-abf2dc395bef
+
+	column rule_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 04753c2c-e944-56a4-89c8-b715d43f3137
+		summarizeBy: none
+		sourceColumn: rule_id
+
+		annotation SummarizationSetBy = User
+
+	column rule_name
+		dataType: string
+		lineageTag: 65498618-e1e2-5b4f-9034-3db6a8dbef66
+		summarizeBy: none
+		sourceColumn: rule_name
+
+		annotation SummarizationSetBy = User
+
+	column why_it_matters
+		dataType: string
+		lineageTag: 523ad85d-3c8f-5fb0-917a-f77939408b64
+		summarizeBy: none
+		sourceColumn: why_it_matters
+
+		annotation SummarizationSetBy = User
+
+	partition sod_rules = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "sod_rules.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

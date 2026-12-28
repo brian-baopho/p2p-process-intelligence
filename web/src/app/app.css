@@ -2506,3 +2506,29 @@ thead th {
     font-size: 23px;
   }
 }
+
+/* ---- Power BI */
+.powerbi {
+  margin-top: 20px;
+}
+.powerbi .doors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin: 0 0 14px;
+}
+.powerbi summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+.powerbi details :is(p, li) {
+  font-size: 17px;
+}
+.powerbi ol {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+}
+.powerbi li {
+  margin: 4px 0;
+}

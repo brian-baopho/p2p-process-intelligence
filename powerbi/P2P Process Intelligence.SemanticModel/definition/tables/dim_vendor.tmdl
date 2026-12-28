@@ -1,0 +1,31 @@
+/// Vendors, under the anonymous numbers of the source.
+table dim_vendor
+	lineageTag: 193fba76-850d-5fc1-87c8-cf4b0260fe59
+
+	column vendor_id
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 3b1c74e0-9fa1-5621-8e99-453d122a2dda
+		summarizeBy: none
+		sourceColumn: vendor_id
+
+		annotation SummarizationSetBy = User
+
+	column vendor
+		dataType: string
+		lineageTag: db7e3b57-3c7a-5825-9746-05e48c01a61d
+		summarizeBy: none
+		sourceColumn: vendor
+
+		annotation SummarizationSetBy = User
+
+	partition dim_vendor = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "dim_vendor.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

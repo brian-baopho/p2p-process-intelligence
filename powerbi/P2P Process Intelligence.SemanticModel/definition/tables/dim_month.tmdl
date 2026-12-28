@@ -1,0 +1,41 @@
+/// Months of ordering. A month is open while clearly fewer of its items are paid than usual, so its numbers will still rise.
+table dim_month
+	lineageTag: 46f3ff64-71e8-53c3-bf8d-d0b010ca5031
+
+	column po_month
+		dataType: dateTime
+		isKey
+		formatString: mmm yyyy
+		lineageTag: 263aa69f-62d7-5cac-b182-12dc5d533926
+		summarizeBy: none
+		sourceColumn: po_month
+
+		annotation SummarizationSetBy = User
+
+	column month
+		dataType: string
+		lineageTag: d0d21afd-ee92-5ff1-b694-cb4bfccc56cd
+		summarizeBy: none
+		sourceColumn: month
+		sortByColumn: po_month
+
+		annotation SummarizationSetBy = User
+
+	column is_open
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5ba819da-5b45-5e1a-a5e6-9f6773025105
+		summarizeBy: none
+		sourceColumn: is_open
+
+		annotation SummarizationSetBy = User
+
+	partition dim_month = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(Web.Contents(DataFolder & "dim_month.parquet"))
+				in
+					Source
+
+	annotation PBI_ResultType = Table

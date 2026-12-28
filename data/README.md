@@ -9,7 +9,6 @@ Nothing in this folder is committed except this file.
 | `processed/*.parquet` | `make ingest` | `items` (251,734 rows) and `events` (1,595,923 rows) |
 | `processed/ingest_profile.json` | `make ingest` | Attribute keys seen in the file, so nothing is silently dropped |
 | `warehouse.duckdb` | `make model` | The dbt warehouse |
-| `powerbi/` | `make powerbi` | Star schema for Power BI Desktop |
 | `demo/` | `make demo` | Same pipeline on the 11-item test fixture |
 
 **Licence.** BPI Challenge 2019 by B. F. van Dongen, 4TU.ResearchData,

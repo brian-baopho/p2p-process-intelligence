@@ -1,0 +1,45 @@
+relationship f6efc553-6844-5f19-a8b7-6c21a10bf976
+	fromColumn: fct_items.po_month
+	toColumn: dim_month.po_month
+
+relationship 9cda199b-6a93-58b7-9554-4ff266ae18ce
+	fromColumn: fct_items.spend_area
+	toColumn: dim_spend_area.spend_area
+
+relationship a103f85e-1bd2-58a0-b197-ed3d02e32e55
+	fromColumn: fct_items.flow
+	toColumn: dim_flow.flow
+
+relationship 23a57554-f07c-5a31-8f9e-91cb0d5c9a5d
+	fromColumn: fct_items.vendor_id
+	toColumn: dim_vendor.vendor_id
+
+relationship 9aea0ba7-2474-562a-bbee-f233e0fd066b
+	fromColumn: fct_items.company_id
+	toColumn: dim_company.company_id
+
+relationship 15583271-9b06-5d08-b8b2-e36b1348aa4e
+	fromColumn: fct_items.variant_id
+	toColumn: kpi_variants.variant_id
+
+relationship 6a9e8cb2-cb7b-5f4e-a5f7-a84065725d76
+	fromColumn: fct_events.case_id
+	toColumn: fct_items.case_id
+
+relationship d7c94dba-be02-54bf-aeab-e0ff1b6d6b25
+	fromColumn: fct_events.activity
+	toColumn: activity_catalog.activity
+
+relationship 628fd6c2-65b9-5f35-af1c-3403c5696ac1
+	fromColumn: sod_conflicts.case_id
+	toColumn: fct_items.case_id
+
+relationship 380bb30c-3841-5c39-a5ec-ab2552e73b3d
+	fromColumn: sod_conflicts.rule_id
+	toColumn: sod_rules.rule_id
+
+relationship 96d4e96d-c8c7-5813-a9e6-e71a90bd3ba2
+	fromCardinality: one
+	crossFilteringBehavior: bothDirections
+	fromColumn: kpi_vendor_pareto.vendor_id
+	toColumn: dim_vendor.vendor_id
