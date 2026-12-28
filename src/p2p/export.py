@@ -49,6 +49,7 @@ POWERBI_TABLES = [
     "sod_rules",
     "sod_conflicts",
     "kpi_vendor_pareto",
+    "kpi_variants",
     "vendor_risk",
 ]
 

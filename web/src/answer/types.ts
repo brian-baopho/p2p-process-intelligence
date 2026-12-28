@@ -5,8 +5,9 @@ import type { Check, CompanyFacts, Items, Sketch } from '../data/items.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { GroupId, SpanId } from '../engine/measure.ts'
 import type { Measure, Percentile, Stat } from '../engine/query.ts'
-import type { Filter } from '../engine/select.ts'
+import type { Condition, Filter } from '../engine/select.ts'
 import type { Picture, Room } from '../stage/pictures.ts'
+import type { ViewState } from '../story/pages.ts'
 import type { Format, Lang } from '../text/format.ts'
 import type { Rich } from '../text/rich.ts'
 
@@ -17,6 +18,10 @@ export interface Ctx {
   facts?: CompanyFacts
   lang: Lang
   f: Format
+  /** The visitor looks at a part of the company: `items` holds only that part. */
+  lens?: Filter
+  /** Number of each item in the whole data, while there is a lens. */
+  index?: Uint32Array
 }
 
 export interface Label {
@@ -25,6 +30,8 @@ export interface Label {
   /** The name of a station on the line, and whether a visitor's file leaves it out. */
   stop?: boolean
   gone?: boolean
+  /** The name of a step on the map: small, on paper, so that roads pass behind it. */
+  sign?: boolean
   /** What fits where there is little room, such as under nine bars on a phone. */
   tiny?: Rich
   text: Rich
@@ -36,6 +43,8 @@ export interface Label {
   ink?: number
   /** The question a tap on the label asks. */
   ask?: string
+  /** What a tap on the label narrows everything down to. */
+  look?: Condition
 }
 
 export interface PictureSpec {
@@ -45,6 +54,8 @@ export interface PictureSpec {
   labels: Record<string, Label>
   /** What the colours mean, where no label says it. The most frequent comes first. */
   legend?: { ink: number; text: string; tiny?: string }[]
+  /** The height it needs to be readable, for a given width. */
+  needs?(width: number, phone: boolean): number
   /** What the picture shows, for people who cannot see it. */
   alt: string
 }
@@ -77,9 +88,16 @@ export interface Answer {
   fixes?: Fix[]
   /** The headline follows the switches from the start, not only once a visitor moves one. */
   live?: true
+  /** What a visitor can set on this view, above the picture. */
+  tools?: Tool[]
   /** Shows how to reach the author, or how to open a file. */
   extra?: 'author' | 'file'
 }
+
+/** A few words to choose from, or a slider. */
+export type Tool =
+  | { kind: 'choice'; id: keyof ViewState; name: string; now: string; options: { value: string; text: string; ink?: number }[] }
+  | { kind: 'range'; id: keyof ViewState; name: string; now: number; min: number; max: number; says: string }
 
 export type RankBy = GroupId | 'check' | 'rule' | 'step'
 /** What a yes-or-no question claims. */

@@ -14,7 +14,10 @@ import type { Part, Query } from '../engine/query.ts'
 import type { Fix } from '../engine/whatif.ts'
 import type { Answers, Built, Note, Opened } from '../file/contract.ts'
 import type { Before, Understood } from '../question/understand.ts'
-import { line, SCENES, type SceneId } from '../story/opening.ts'
+import { narrow } from '../engine/narrow.ts'
+import { needs, type Filter } from '../engine/select.ts'
+import { line, type Layout } from '../story/opening.ts'
+import { chapterOf, isScene, NEEDS, SCENES, VIEW, type PageId, type SceneId, type ViewState } from '../story/pages.ts'
 import type { Lang } from '../text/format.ts'
 import { plain } from '../text/rich.ts'
 import { linkTo, read, type Target } from './links.ts'
@@ -45,7 +48,7 @@ export interface Asked {
   /** The language model read the question; otherwise the app did. */
   by?: 'model'
 }
-export type Show = { kind: 'scene'; id: SceneId } | Asked
+export type Show = { kind: 'scene'; id: PageId } | Asked
 
 /** What the language model is doing for the answer on the page. */
 export interface Thought {
@@ -67,6 +70,9 @@ export interface State {
   have: ReadonlySet<Part>
   later: Later | null
   show: Show
+  /** The part of the company everything on the page is about; empty means all of it. */
+  lens: Filter
+  view: ViewState
   /** The app leads through the story on its own. */
   playing: boolean
   /** The dots walk. Off after "pause" and for visitors who prefer less motion. */
@@ -93,14 +99,13 @@ interface Context {
 /** A page in the browser history. A question such as "and there?" keeps its meaning on the way back. */
 interface Page {
   show: Show
+  lens: Filter
+  view: ViewState
   from: Context
   thought: Thought | null
 }
 
 const PARTS: Part[] = ['paths', 'times', 'values', 'steps']
-/** Which data a scene needs before it can be told. */
-const NEEDS: Record<SceneId, Part[]> = { line: [], where: [], why: ['paths', 'times'], fix: [], author: [] }
-
 /** What stands on the page: one or more answers, or nothing while data is on its way. */
 export interface Told {
   id: string
@@ -109,7 +114,7 @@ export interface Told {
   question?: string
   reading?: string
   parts: Answer[]
-  layout: 'wide' | 'split'
+  layout: Layout
 }
 
 export class Store {
@@ -130,7 +135,7 @@ export class Store {
   /** Pages of this visit. The name of the visit keeps them apart from those before a reload. */
   private pages = new Map<string, Page>()
   private readonly visitId = Math.random().toString(36).slice(2)
-  private contexts?: { data: Data } & Partial<Record<Lang, Ctx>>
+  private contexts = new Map<string, Ctx>()
   private cache = new Map<string, { told: Told | null; here: Context }>()
   private waking?: Promise<Later>
   /** A question asked before the app could answer. */
@@ -139,7 +144,7 @@ export class Store {
   typed?: string
 
   constructor(first: Pick<State, 'lang'> & Partial<State>) {
-    this.state = { theme: 'light', data: null, have: new Set(), later: null, show: { kind: 'scene', id: 'line' }, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
+    this.state = { theme: 'light', data: null, have: new Set(), later: null, show: { kind: 'scene', id: 'line' }, lens: [], view: VIEW, playing: false, moving: true, sheet: null, ai: 'none', pending: null, thought: null, marked: -1, part: 0, failed: false, ...first }
   }
 
   subscribe = (f: () => void) => {
@@ -204,12 +209,13 @@ export class Store {
       this.file = null
     }
     this.cache.clear()
+    this.contexts.clear()
     this.thoughts.clear()
     this.pages.clear()
     this.from = this.here = {}
     const next = data ?? this.company
     const have = new Set(PARTS.filter((p) => (p === 'values' ? next?.items.value : next?.items[p])))
-    this.set({ data: next, have, sheet: null, playing: false })
+    this.set({ data: next, have, lens: [], view: VIEW, sheet: null, playing: false })
     this.go('line', 'replace')
   }
 
@@ -220,18 +226,40 @@ export class Store {
     this.use({ items: file.built.items, sketch, notes: file.built.notes })
   }
 
-  ctx(lang: Lang = this.state.lang): Ctx | null {
-    const { data } = this.state
+  /** The data as the page tells it: only the part a visitor looks at. */
+  ctx(lang: Lang = this.state.lang, lens: Filter = this.state.lens): Ctx | null {
+    const { data, have } = this.state
     if (!data) return null
-    if (this.contexts?.data !== data) this.contexts = { data }
-    return (this.contexts[lang] ??= context(data.items, data.sketch, data.facts, lang))
+    // Until everything the filter looks at has arrived, there is nothing to narrow down.
+    if (data === this.company && ![...needs(lens)].every((p) => have.has(p))) lens = []
+    // What arrives later belongs to the part as well.
+    const key = lens.length ? `${JSON.stringify(lens)} ${have.size} ` : ''
+    const old = this.contexts.get(key + lang)
+    if (old) return old
+    let c: Ctx
+    if (!lens.length) c = context(data.items, data.sketch, data.facts, lang)
+    else {
+      const twin = this.contexts.get(key + (lang === 'de' ? 'en' : 'de'))
+      if (twin) c = { ...context(twin.items, twin.sketch, undefined, lang), lens, index: twin.index }
+      else {
+        const part = narrow(data.items, data.sketch, lens)
+        c = { ...context(part.items, part.sketch, undefined, lang), lens, index: part.index }
+      }
+    }
+    // Every part is a copy of its items, so only the last few are kept.
+    if (this.contexts.size > 12) this.contexts.clear()
+    this.contexts.set(key + lang, c)
+    return c
   }
+  /** The whole data, whatever part is on the page. */
+  whole = (lang: Lang = this.state.lang) => this.ctx(lang, [])
 
   // ---- What is on the page
 
   ready(show: Show = this.state.show): boolean {
-    const { data, have, later } = this.state
+    const { data, have, later, lens } = this.state
     if (!data) return false
+    if (data === this.company && ![...needs(lens)].every((p) => have.has(p))) return false
     if (show.kind === 'scene' && show.id === 'line') return true
     if (!later || (show.kind === 'asked' && !show.plan.steps.length)) return false
     if (data !== this.company) return true
@@ -242,14 +270,29 @@ export class Store {
   scenes(): SceneId[] {
     const c = this.ctx()
     if (!c || c.facts) return [...SCENES]
-    return SCENES.filter((id) => this.told({ kind: 'scene', id }))
+    return SCENES.filter((id) => !this.ready({ kind: 'scene', id }) || this.told({ kind: 'scene', id }))
+  }
+  /** The views of a chapter that have something to show for this data. */
+  views(ids: PageId[]): PageId[] {
+    if (!this.state.data || this.state.data === this.company) return ids
+    return ids.filter((id) => this.told({ kind: 'scene', id }))
+  }
+
+  /** The page before or after: the story goes from scene to scene, the views of a chapter follow each other. */
+  beside(id: PageId, by: number): PageId | undefined {
+    const scenes = this.scenes()
+    if (isScene(id)) return scenes[scenes.indexOf(id) + by]
+    const { scene, pages } = chapterOf(id)
+    const order = this.views(pages)
+    const next = order[order.indexOf(id) + by]
+    return next ?? (by > 0 && isScene(scene) ? scenes[scenes.indexOf(scene) + 1] : undefined)
   }
 
   told(show: Show = this.state.show): Told | null {
     if (!this.ready(show) || (show === this.state.show && this.state.thought?.now === 'reading')) return null
-    const { lang, have, later } = this.state
+    const { lang, have, later, lens, view } = this.state
     // A scene keeps its picture while more data arrives; an answer may use what came in.
-    const key = JSON.stringify(show.kind === 'scene' ? [show, lang] : [show, lang, have.has('steps'), have.has('values')])
+    const key = JSON.stringify(show.kind === 'scene' ? [show, lang, lens, isScene(show.id) || view] : [show, lang, lens, have.has('steps'), have.has('values')])
     const shown = show === this.state.show
     const old = this.cache.get(key)
     if (old) {
@@ -260,7 +303,7 @@ export class Store {
     let here: Context = {}
     if (show.kind === 'scene') {
       const c = this.ctx()!
-      const s = show.id === 'line' ? line(c) : later!.scene(show.id, c)
+      const s = show.id === 'line' ? line(c) : later!.scene(show.id, c, view)
       out = s && { id: `${show.id}:${lang}`, c, question: s.question, parts: [s], layout: s.layout }
       if (s?.reads && s.question) here = { before: { plan: { steps: s.reads.steps }, winner: s.reads.winner }, earlier: { question: s.question, reading: plain(s.headline).slice(0, 300) } }
     } else {
@@ -284,21 +327,39 @@ export class Store {
     this.here = show.kind === 'asked' && show.plan.steps.length && this.state.later ? { before: this.state.later.leanOn(show.plan, undefined, from.before) } : {}
     this.set({ show, thought, pending: null, marked: -1, part: 0, sheet: null })
     void this.need(show.kind === 'scene' ? NEEDS[show.id] : (this.state.later?.needsOf(show.plan) ?? [])).catch(() => {})
+    this.record(how, thought, from)
+  }
+  /** Puts the page into the browser history, with the part of the company and what is set on the view. */
+  private record(how: 'push' | 'replace' | 'silent', thought: Thought | null = this.state.thought, from: Context = this.from) {
     if (typeof history === 'undefined' || how === 'silent') return
-    const url = `${location.pathname}${location.search}${linkTo(show)}`
+    const { show, lens, view } = this.state
+    const url = `${location.pathname}${location.search}${linkTo(show, lens, view)}`
     const at = `${this.visitId}-${this.pages.size}`
-    this.pages.set(at, { show, from, thought: thought?.now === 'done' ? thought : null })
+    this.pages.set(at, { show, lens, view, from, thought: thought?.now === 'done' ? thought : null })
     if (how === 'push') history.pushState({ at }, '', url)
     else history.replaceState({ at }, '', url)
+  }
+
+  /** Looks at a part of the company; everything on the page is counted again for it. */
+  look(lens: Filter) {
+    if (JSON.stringify(lens) === JSON.stringify(this.state.lens)) return
+    this.set({ lens, marked: -1, playing: false })
+    void this.need(needs(lens)).catch(() => {})
+    this.record('push')
+  }
+  /** Changes what is set on a view. */
+  turn(change: Partial<ViewState>) {
+    this.set({ view: { ...this.state.view, ...change }, marked: -1, playing: false })
+    this.record('replace')
   }
   /** The page of this visit that the browser stands on. */
   private page = () => (typeof history === 'undefined' ? undefined : this.pages.get(history.state?.at))
 
   /** Shows a scene. While the story plays, it does not fill the browser history. */
   /** The scene a visitor left for a question, to come back to. */
-  left: SceneId = 'line'
+  left: PageId = 'line'
 
-  go(id: SceneId, how: 'push' | 'replace' = 'push') {
+  go(id: PageId, how: 'push' | 'replace' = 'push') {
     this.left = id
     this.display({ kind: 'scene', id }, how)
   }
@@ -474,21 +535,30 @@ export class Store {
   }
 
   follow(target: Target, how: 'replace' | 'silent' = 'silent') {
+    const lens = target.lens ?? []
+    this.set({ lens, view: { ...VIEW, ...target.view } })
+    void this.need(needs(lens)).catch(() => {})
     if ('scene' in target) {
       this.display({ kind: 'scene', id: target.scene }, how)
       if (target.file) this.set({ sheet: { kind: 'file' } })
-    } else this.ask(target.question, { how, plan: 'plan' in target ? target.plan : undefined })
+    } else this.ask(target.question, { how })
   }
 
   /** The address bar changed: back, forward or an old link. */
   visit() {
     this.set({ playing: false })
     const page = this.page()
-    if (page) this.display(page.show, 'silent', page.thought, page.from)
-    else this.follow(read(location.hash, this.state.lang))
+    if (page) {
+      this.set({ lens: page.lens, view: page.view })
+      this.display(page.show, 'silent', page.thought, page.from)
+    }
+    else this.follow(read(location.hash))
   }
 
   open(sheet: Sheet) {
+    const { lens } = this.state
+    // A number belongs to the part of the company it was counted for.
+    if (sheet.kind === 'number' && lens.length && !sheet.query.within) sheet = { ...sheet, query: { ...sheet.query, within: lens } }
     this.set({ sheet, playing: false })
     void this.wake().catch(() => {})
   }

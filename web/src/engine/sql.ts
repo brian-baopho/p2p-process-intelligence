@@ -1,9 +1,9 @@
 // The SQL and the DAX behind a number. tests/test_sql_trace.py runs the SQL of many numbers
 // against the packed items and checks that it returns exactly what the app shows.
 
-import { isPercentile, isSpan, partOf, type Measure, type Query } from './query.ts'
+import { conditions, isPercentile, isSpan, partOf, type Measure, type Query } from './query.ts'
 import type { SpanId } from './measure.ts'
-import { GOODS_IN, WEEKDAYS, type Condition } from './select.ts'
+import { GOODS_IN, WEEKDAYS, type Condition, type Filter } from './select.ts'
 import type { Fix } from './whatif.ts'
 import { CHECKS, type Check, type DimensionId } from '../data/items.ts'
 
@@ -73,6 +73,7 @@ function condition(c: Condition): string {
   if ('weekday' in c) return `isodow(po_created_at) ${c.not ? 'not ' : ''}in (${dayNumbers(c)})`
   if ('corrected' in c)
     return `case_id in (\n    select case_id from fct_events group by case_id\n    having min(event_seq) filter (where is_rework)\n         ${c.corrected === 'before' ? '<' : '>'} min(event_seq) filter (where activity = ${q(GOODS_IN)}))`
+  if ('path' in c) return `variant_id in (select variant_id from kpi_variants where variant_rank in (${c.path.join(', ')}))`
   if ('ordered' in c) return `po_created_at >= date '${c.ordered[0]}-01' and po_created_at < date '${nextMonth(c.ordered[1])}-01'`
   const [a, b] = SPAN_TIMES[c.took].map((t) => TIME[t])
   const days = `date_diff('minute', ${a}, ${b}) / 1440.0`
@@ -96,12 +97,13 @@ function flag(m: Measure): { hit: string; base?: string } {
   return { hit: withStep(m.slice(5).split('|')) }
 }
 
-export function toSql({ measure, stat, where = [] }: Query): string {
-  const filters = ['in_scope', ...where.map(condition)]
+export function toSql(q: Query): string {
+  const { measure, stat, where = [], within = [] } = q
+  const filters = ['in_scope', ...conditions(q).map(condition)]
   const tail = `from fct_items\nwhere ${filters.join('\n  and ')}`
   if (measure === 'items' && stat === 'value') {
     const some = where.map(condition).join('\n         and ')
-    return `select sum(item_value_units)${some ? ` filter (where ${some})` : ''}\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope`
+    return `select sum(item_value_units)${some ? ` filter (where ${some})` : ''}\n     / sum(item_value_units)\nfrom fct_items\nwhere ${['in_scope', ...within.map(condition)].join('\n  and ')}`
   }
   if (measure === 'items') return `select count(*)\n${tail}`
   if (isSpan(measure)) {
@@ -123,7 +125,7 @@ export function toSql({ measure, stat, where = [] }: Query): string {
  * "What if" as one statement: the items with a problem today, those that would still have one, and
  * the difference. It asks whatif.ts for nothing; the tests compare the two.
  */
-export function recountSql(fixes: Fix[]): string {
+export function recountSql(fixes: Fix[], within: Filter = []): string {
   const parts: string[] = []
   const gone: Record<Check, string[]> = { changed: [], early: [], duties: [], prepaid: [] }
   fixes.forEach((x, k) => {
@@ -162,7 +164,7 @@ export function recountSql(fixes: Fix[]): string {
   })
   const left = CHECKS.flatMap((c) => (gone[c].includes('true') ? [] : [gone[c].length ? `${FLAG[c]} and not (${gone[c].join(' or ')})` : FLAG[c]]))
   return `with items as (
-  select * from fct_items where in_scope
+  select * from fct_items where ${['in_scope', ...within.map((c) => condition(c).replaceAll('\n', '\n    '))].join('\n    and ')}
 )${parts.map((p) => `, ${p}`).join('')}
 select
   count(*) filter (where today) as today,
@@ -210,6 +212,7 @@ function daxCondition(c: Condition): string {
     // A missing step is BLANK, and BLANK counts as 0 in a comparison.
     return `FILTER(\n        VALUES(${D('case_id')}),\n        VAR fixed = ${first('fct_events[is_rework] = TRUE()')}\n        VAR came = ${goods}\n        RETURN NOT ISBLANK(fixed) && NOT ISBLANK(came) && fixed ${c.corrected === 'before' ? '<' : '>'} came\n    )`
   }
+  if ('path' in c) return `TREATAS(CALCULATETABLE(VALUES(kpi_variants[variant_id]), kpi_variants[variant_rank] IN {${c.path.join(', ')}}), ${D('variant_id')})`
   if ('ordered' in c) {
     const date = (ym: string) => `DATE(${+ym.slice(0, 4)}, ${+ym.slice(5, 7)}, 1)`
     return `${D('po_created_at')} >= ${date(c.ordered[0])} && ${D('po_created_at')} < ${date(nextMonth(c.ordered[1]))}`
@@ -238,12 +241,13 @@ function daxFlag(m: Measure): { hit: string; base?: string } {
   return { hit: yes(f.hit), base }
 }
 
-export function toDax({ measure, stat, where = [] }: Query): string {
-  const filters = [`${D('in_scope')} = TRUE()`, ...where.map(daxCondition)]
+export function toDax(q: Query): string {
+  const { measure, stat, within = [] } = q
+  const filters = [`${D('in_scope')} = TRUE()`, ...conditions(q).map(daxCondition)]
   const calc = (what: string, more: (string | undefined)[] = []) =>
     `CALCULATE(\n    ${[what, ...filters, ...more.filter((x): x is string => !!x)].join(',\n    ')}\n)`
   if (measure === 'items' && stat === 'value') {
-    const all = `CALCULATE(SUM(fct_items[item_value_units]), ${D('in_scope')} = TRUE())`
+    const all = `CALCULATE(\n      ${['SUM(fct_items[item_value_units])', `${D('in_scope')} = TRUE()`, ...within.map(daxCondition)].join(',\n      ')}\n  )`
     return `DIVIDE(\n  ${calc('SUM(fct_items[item_value_units])').replaceAll('\n', '\n  ')},\n  ${all}\n)`
   }
   if (measure === 'items') return calc('COUNTROWS(fct_items)')

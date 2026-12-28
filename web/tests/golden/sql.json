@@ -76,6 +76,14 @@
   "value": 46500
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 51130
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 40089
+ },
+ {
   "sql": "select sum(item_value_units)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
   "value": 1
  },
@@ -150,6 +158,14 @@
  {
   "sql": "select sum(item_value_units) filter (where isodow(po_created_at) not in (6, 7)\n         and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
   "value": 0.18954807772931256
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where variant_id in (select variant_id from kpi_variants where variant_rank in (1)))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.1300488187570574
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415)))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope",
+  "value": 0.08761679410709496
  },
  {
   "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -240,6 +256,14 @@
   "value": 7890
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 51130
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 0.032025977326879805
+ },
+ {
   "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.17161011897665768
  },
@@ -326,6 +350,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
   "value": 46500
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_rework)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 0
+ },
+ {
+  "sql": "select count(*) filter (where has_rework)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 0
  },
  {
   "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -416,6 +448,14 @@
   "value": 0.0022563806141662184
  },
  {
+  "sql": "select count(*) filter (where invoice_before_po)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and expects_invoice",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))\n  and expects_invoice\n  and invoice_before_po",
+  "value": 0
+ },
+ {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.03764415091040589
  },
@@ -502,6 +542,14 @@
  {
   "sql": "select count(*) filter (where has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
   "value": 0.01535483870967742
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and has_sod_conflict",
+  "value": 223
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 40089
  },
  {
   "sql": "select count(*) filter (where paid_before_goods_receipt)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and needs_goods_receipt and first_cleared_at is not null",
@@ -592,6 +640,14 @@
   "value": 28
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and needs_goods_receipt and first_cleared_at is not null",
+  "value": 51130
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where paid_before_goods_receipt)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 0
+ },
+ {
   "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and is_completed",
   "value": 0.8222263376054643
  },
@@ -678,6 +734,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and is_completed",
   "value": 22116
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where is_clean)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 0.9820584417337034
+ },
+ {
+  "sql": "select count(*) filter (where is_clean)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))\n  and is_completed",
+  "value": 0.9926411893833567
  },
  {
   "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -768,6 +832,14 @@
   "value": 0.43094223990147673
  },
  {
+  "sql": "select count(*) filter (where is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and expects_invoice",
+  "value": 1
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))\n  and expects_invoice\n  and is_completed",
+  "value": 40088
+ },
+ {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
   "value": 0.22582943984347328
  },
@@ -854,6 +926,14 @@
  {
   "sql": "select count(*) filter (where expects_invoice and not is_completed)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')\n  and expects_invoice",
   "value": 0.4939709415398696
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and expects_invoice\n  and expects_invoice and not is_completed",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))\n  and expects_invoice",
+  "value": 40089
  },
  {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and expects_invoice",
@@ -944,6 +1024,14 @@
   "value": 9938
  },
  {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and expects_invoice",
+  "value": 51130
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from fct_events where activity = 'Remove Payment Block'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 0.3057411790297593
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.020445387568250636
  },
@@ -1030,6 +1118,14 @@
  {
   "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
   "value": 46500
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 0.017904078624485776
+ },
+ {
+  "sql": "select count(*) filter (where case_id in (select case_id from int_sod_conflicts where rule_id = 'SOD-1'))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 0.006859737084985907
  },
  {
   "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope",
@@ -1120,6 +1216,14 @@
   "value": 0.007833592886061332
  },
  {
+  "sql": "select count(*) filter (where has_rework and has_sod_conflict)\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))\n  and has_rework and has_sod_conflict",
+  "value": 0
+ },
+ {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope",
   "value": 0.10518347202021888
  },
@@ -1206,6 +1310,86 @@
  {
   "sql": "select count(*) filter (where case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity')))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and isodow(po_created_at) not in (6, 7)\n  and case_id in (select case_id from fct_events where activity = 'Create Purchase Requisition Item')",
   "value": 0.10501075268817205
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1))\n  and case_id in (select case_id from fct_events where activity in ('Change Price', 'Change Quantity'))",
+  "value": 0
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (2, 7, 7415))",
+  "value": 40089
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 22281
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.610819761135001
+ },
+ {
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.44118307077779273
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from fct_events where activity = 'Change Price')\n  and spend_area = 'Trading & End Products'\n  and expects_invoice",
+  "value": 2154
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'",
+  "value": 0.18613382621965605
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and spend_area = 'Trading & End Products'\n  and is_completed",
+  "value": 62.40277777777778
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'",
+  "value": 2904
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'",
+  "value": 0.27379309171924693
+ },
+ {
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'",
+  "value": 0.22865013774104684
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from fct_events where activity = 'Change Price')\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and expects_invoice",
+  "value": 53
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'",
+  "value": 0.0056667630401877585
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and vendor_id in ('vendorID_0136', 'vendorID_0550')\n  and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n  and is_completed",
+  "value": 126.1048611111111
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'",
+  "value": 78509
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where (\n    has_rework or invoice_before_po or\n    has_sod_conflict or paid_before_goods_receipt))\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'",
+  "value": 0.021014318347203916
+ },
+ {
+  "sql": "select count(*) filter (where (\n         has_rework or invoice_before_po or\n         has_sod_conflict or paid_before_goods_receipt))\n     / count(*)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'",
+  "value": 0.005133169445541276
+ },
+ {
+  "sql": "select count(*)\nfrom fct_items\nwhere in_scope\n  and case_id in (select case_id from fct_events where activity = 'Change Price')\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'\n  and expects_invoice",
+  "value": 0
+ },
+ {
+  "sql": "select sum(item_value_units) filter (where has_sod_conflict)\n     / sum(item_value_units)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'",
+  "value": 0.021014318347203916
+ },
+ {
+  "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n  and flow = '3-way, invoice before GR'\n  and is_completed",
+  "value": 69.86527777777778
  },
  {
   "sql": "select median(date_diff('minute', po_created_at, first_cleared_at) / 1440.0)\nfrom fct_items\nwhere in_scope\n  and is_completed",

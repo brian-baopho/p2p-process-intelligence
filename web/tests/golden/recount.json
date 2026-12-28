@@ -86,5 +86,29 @@
    0,
    51696
   ]
+ },
+ {
+  "sql": "with items as (\n  select * from fct_items where in_scope\n    and spend_area = 'Trading & End Products'\n), solved_2 as (\n  -- Down to the average rate. Which items? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by invoice_before_po, has_sod_conflict, paid_before_goods_receipt, case_id) as nr,\n      count(*) over () as cases,\n      (select round(count(*) filter (where has_rework) - count(*)\n               * (select avg(has_rework::int) from items))\n       from items where vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')) as goal\n    from items where has_rework\n      and vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework and not (case_id in (select case_id from solved_2))\n      or invoice_before_po and not (vendor_id = 'vendorID_0550')\n      or paid_before_goods_receipt as still\n  from items\n)",
+  "value": [
+   9830,
+   4952,
+   4878
+  ]
+ },
+ {
+  "sql": "with items as (\n  select * from fct_items where in_scope\n    and vendor_id in ('vendorID_0136', 'vendorID_0550')\n    and po_created_at >= date '2018-03-01' and po_created_at < date '2018-05-01'\n), solved_2 as (\n  -- Down to the average rate. Which items? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by invoice_before_po, has_sod_conflict, paid_before_goods_receipt, case_id) as nr,\n      count(*) over () as cases,\n      (select round(count(*) filter (where has_rework) - count(*)\n               * (select avg(has_rework::int) from items))\n       from items where vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')) as goal\n    from items where has_rework\n      and vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework and not (case_id in (select case_id from solved_2))\n      or invoice_before_po and not (vendor_id = 'vendorID_0550')\n      or paid_before_goods_receipt as still\n  from items\n)",
+  "value": [
+   664,
+   449,
+   215
+  ]
+ },
+ {
+  "sql": "with items as (\n  select * from fct_items where in_scope\n    and variant_id in (select variant_id from kpi_variants where variant_rank in (1, 2))\n    and flow = '3-way, invoice before GR'\n), solved_2 as (\n  -- Down to the average rate. Which items? Spread evenly over those with\n  -- and without a second problem.\n  select case_id from (\n    select case_id,\n      row_number() over (order by invoice_before_po, has_sod_conflict, paid_before_goods_receipt, case_id) as nr,\n      count(*) over () as cases,\n      (select round(count(*) filter (where has_rework) - count(*)\n               * (select avg(has_rework::int) from items))\n       from items where vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')) as goal\n    from items where has_rework\n      and vendor_id in ('vendorID_0197', 'vendorID_0316', 'vendorID_0176', 'vendorID_0269', 'vendorID_0555', 'vendorID_0673')\n  )\n  where floor(nr * goal / cases) > floor((nr - 1) * goal / cases)\n)\nselect\n  count(*) filter (where today) as today,\n  count(*) filter (where still) as still,\n  count(*) filter (where today and not still) as back_in_line\nfrom (\n  select\n    has_rework\n      or invoice_before_po\n      or has_sod_conflict\n      or paid_before_goods_receipt as today,\n    has_rework and not (case_id in (select case_id from solved_2))\n      or invoice_before_po and not (vendor_id = 'vendorID_0550')\n      or paid_before_goods_receipt as still\n  from items\n)",
+  "value": [
+   403,
+   0,
+   403
+  ]
  }
 ]

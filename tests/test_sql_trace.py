@@ -62,6 +62,7 @@ def from_pack() -> duckdb.DuckDBPyConnection:
             "sub_spend_area": text(names["subareas"], paths["subarea"]),
             "document_type": text(names["documents"], paths["document"]),
             "company_id": text(names["companies"], paths["company"]),
+            "variant_id": paths["variant"].astype(int),
             "item_value_units": pack["values"][1]["value"].astype(float),
             "has_rework": bits & 1 > 0,
             "invoice_before_po": bits & 2 > 0,
@@ -109,6 +110,11 @@ def from_pack() -> duckdb.DuckDBPyConnection:
         " select case_id, event_seq, activity, is_rework from t join s using (event_seq)"
     )
     con.execute("create table int_sod_conflicts as select * from r")
+    # The pack keeps the paths in the order of their rank.
+    con.execute(
+        "create table kpi_variants as select variant_id, variant_id + 1 as variant_rank,"
+        " count(*) as n_items from i group by variant_id"
+    )
     pareto = (ROOT / "dbt" / "models" / "marts" / "kpi_vendor_pareto.sql").read_text("utf-8")
     con.execute("create table kpi_vendor_pareto as " + REF.sub(r"\1", pareto))
     return con

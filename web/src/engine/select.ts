@@ -25,6 +25,8 @@ export type Condition =
   | { took: SpanId; days: [number, number] }
   /** First corrected while the goods were still on their way, or only after they had come. */
   | { corrected: 'before' | 'after' }
+  /** Took one of these paths; 1 is the most common one. */
+  | { path: number[] }
 
 export type Filter = Condition[]
 
@@ -103,7 +105,7 @@ export function needs(filter: Filter): Set<'times' | 'paths' | 'values' | 'steps
   const out = new Set<'times' | 'paths' | 'values' | 'steps'>()
   for (const c of filter) {
     if ('ordered' in c || 'took' in c || 'weekday' in c) out.add('times')
-    if ('step' in c || 'corrected' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
+    if ('step' in c || 'corrected' in c || 'path' in c || ('by' in c && (c.by === 'subarea' || c.by === 'document' || c.by === 'company'))) out.add('paths')
     if ('step' in c && c.times) out.add('steps')
     if ('by' in c && c.by === 'class') out.add('values')
   }
@@ -148,6 +150,11 @@ export function select(items: Items, filter: Filter, from?: Uint8Array): Uint8Ar
       const of = items.paths!.of
       const want = c.corrected === 'before' ? 1 : 2
       for (let i = 0; i < n; i++) if (when[of[i]] !== want) out[i] = 0
+    } else if ('path' in c) {
+      const of = items.paths!.of
+      const yes = new Uint8Array(items.paths!.from.length)
+      for (const k of c.path) yes[k - 1] = 1
+      for (let i = 0; i < n; i++) if (!yes[of[i]]) out[i] = 0
     } else if ('ordered' in c) {
       const po = times(items).po
       const [a, b] = c.ordered.map(parseMonth)

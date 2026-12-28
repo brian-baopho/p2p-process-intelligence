@@ -3,7 +3,8 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { asks, openQuestion } from '../answer/questions.ts'
-import { ONWARD, TABS, type SceneId } from '../story/opening.ts'
+import { ONWARD, TABS } from '../story/opening.ts'
+import { chapterOf, type PageId, type SceneId } from '../story/pages.ts'
 import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { Clip, Pause, Play, Send } from './icons.tsx'
@@ -15,7 +16,8 @@ function Tabs({ ms }: { ms: number }) {
   const { lang, show, playing } = useApp()
   const de = lang === 'de' ? 1 : 0
   const order = store.scenes()
-  const now = show.kind === 'scene' ? order.indexOf(show.id) : -1
+  /** A view belongs to its scene: the step stays lit while a visitor looks closer. */
+  const now = show.kind === 'scene' ? order.indexOf(chapterOf(show.id).scene as SceneId) : -1
   const next = now >= 0 ? order[now + 1] : undefined
   const play = () => {
     if (playing) return store.set({ playing: false, moving: false })
@@ -23,7 +25,7 @@ function Tabs({ ms }: { ms: number }) {
     if (now < 0) store.go(store.left)
     else if (!next) store.go(order[0])
   }
-  const go = (id: SceneId) => {
+  const go = (id: PageId) => {
     store.set({ playing: false })
     store.go(id)
   }

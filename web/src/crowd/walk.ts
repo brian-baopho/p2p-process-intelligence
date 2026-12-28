@@ -35,6 +35,8 @@ export const DEEP = [1.25, 1.2] as const
 export const FLAT = [0.3, 0.65] as const
 
 export const STILL = 0
+/** On a road of the process map; `place` is then phase, lane (-1..1), number of the road. */
+export const ON_ROAD = 1
 export const WALKS = 0x80
 /** Set for items that are back in line. */
 export const BACK = 0x40
@@ -105,8 +107,54 @@ vec4 walk(vec4 p, int kind, Line L, float time) {
 }
 `
 
+/**
+ * A road is a cubic curve: its four points, half its width, and how often a dot travels it while
+ * the clock runs once round (a whole number, so that nobody jumps when the clock starts again).
+ */
+export const ROAD_SIZE = 12
+/** Roads a picture can have at once. */
+export const MOST_ROADS = 85
+export function setRoad(into: Float32Array, k: number, points: ArrayLike<number>, width: number, rounds: number) {
+  into.set(points, k * ROAD_SIZE)
+  into[k * ROAD_SIZE + 8] = width
+  into[k * ROAD_SIZE + 9] = Math.max(0, Math.round(rounds))
+}
+
+export const ROAD_GLSL = /* glsl */ `
+vec4 onRoad(vec4 p, float inkOf, sampler2D roads, int side, float time) {
+  int k = int(p.z + .5) * 3;
+  vec4 a = texelFetch(roads, ivec2(k, side), 0), b = texelFetch(roads, ivec2(k + 1, side), 0), c = texelFetch(roads, ivec2(k + 2, side), 0);
+  float s = fract(p.x + time * c.y), q = 1. - s;
+  vec2 at = q * q * q * a.xy + 3. * q * q * s * a.zw + 3. * q * s * s * b.xy + s * s * s * b.zw;
+  vec2 d = q * q * (a.zw - a.xy) + 2. * q * s * (b.xy - a.zw) + s * s * (b.zw - b.xy);
+  float l = length(d);
+  if (l > .0001) at += vec2(-d.y, d.x) / l * p.y * c.x;
+  return vec4(at, 1., inkOf);
+}
+`
+
 const out = new Float32Array(4)
-/** The same as the GLSL above; the result is overwritten by the next call. */
+/** The same as `onRoad` above; the result is overwritten by the next call. */
+export function onRoad(roads: Float32Array, k: number, phase: number, lane: number, time: number): Float32Array {
+  const r = k * ROAD_SIZE
+  const u = phase + time * roads[r + 9]
+  const s = u - Math.floor(u)
+  const q = 1 - s
+  const [w0, w1, w2, w3] = [q * q * q, 3 * q * q * s, 3 * q * s * s, s * s * s]
+  const x = w0 * roads[r] + w1 * roads[r + 2] + w2 * roads[r + 4] + w3 * roads[r + 6]
+  const y = w0 * roads[r + 1] + w1 * roads[r + 3] + w2 * roads[r + 5] + w3 * roads[r + 7]
+  const dx = q * q * (roads[r + 2] - roads[r]) + 2 * q * s * (roads[r + 4] - roads[r + 2]) + s * s * (roads[r + 6] - roads[r + 4])
+  const dy = q * q * (roads[r + 3] - roads[r + 1]) + 2 * q * s * (roads[r + 5] - roads[r + 3]) + s * s * (roads[r + 7] - roads[r + 5])
+  const l = Math.hypot(dx, dy)
+  const side = l > 0.0001 ? (lane * roads[r + 8]) / l : 0
+  out[0] = x - dy * side
+  out[1] = y + dx * side
+  out[2] = 1
+  out[3] = 0
+  return out
+}
+
+/** The same as `walk` in the GLSL above; the result is overwritten by the next call. */
 export function walk(phase: number, lane0: number, loop: number, arc: number, kind: number, L: Line, time: number): Float32Array {
   const prepaid = (kind >> 3) & 1
   const changed = (kind & 1) * (1 - prepaid)

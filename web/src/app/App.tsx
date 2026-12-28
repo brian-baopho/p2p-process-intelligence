@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { linePicture } from '../answer/kit.ts'
 import type { Ctx, PictureSpec } from '../answer/types.ts'
 import { share } from '../engine/measure.ts'
+import type { Filter } from '../engine/select.ts'
 import { FIRST } from '../story/opening.ts'
 import { format, type Lang } from '../text/format.ts'
 import { named } from '../text/names.ts'
@@ -15,12 +16,13 @@ import { Header } from './Header.tsx'
 import { Opening } from './Opening.tsx'
 import { Ask, RichText, Source, Speech } from './Rich.tsx'
 import { Stage } from './Stage.tsx'
+import { Strip } from './Strip.tsx'
 import { useStory } from './story.ts'
 import { useApp, useStore, type Asked } from './store.ts'
 
 export function App() {
   const store = useStore()
-  const { lang, theme, data, show, playing, moving, sheet, part, marked, failed, thought, later } = useApp()
+  const { lang, theme, data, show, lens, playing, moving, sheet, part, marked, failed, thought, later } = useApp()
   const c = store.ctx()
   const told = store.told()
   const ms = useStory(told)
@@ -59,8 +61,7 @@ export function App() {
   useEffect(() => {
     if (!scene) return
     const turn = (by: number) => {
-      const order = store.scenes()
-      const next = order[order.indexOf(scene) + by]
+      const next = store.beside(scene, by)
       if (!next) return
       store.set({ playing: false })
       store.go(next)
@@ -124,7 +125,13 @@ export function App() {
     }
   }, [scene, store])
 
-  const calm = useMemo(() => (c ? linePicture(c, { out: false }) : null), [data, lang]) // eslint-disable-line
+  const calm = useMemo(() => (c ? linePicture(c, { out: false }) : null), [c])
+  /** The page stays and only what a visitor has set on it changes: the crowd goes there straight away. */
+  const page = useRef({ id: '', part: 0 })
+  const same = page.current.id === id && page.current.part === part
+  useEffect(() => {
+    page.current = { id, part }
+  }, [id, part])
   const switched = live !== null && live.id === id && live.part === part
   /** An answer without a picture of its own leaves the crowd on its way. */
   const usual = useMemo(() => (told ? linePicture(told.c) : null), [told])
@@ -139,21 +146,24 @@ export function App() {
   const first = useRef(id)
   const turned = useRef(false)
   if (id !== first.current) turned.current = true
+  /** Some pictures cannot be read below a certain height; the page then grows with them. */
+  const tall = picture?.needs?.(hole.current?.clientWidth || innerWidth - 60, innerWidth < 760)
   const ghost = !file && <Ghost gone={here} />
   const layout = told?.layout ?? (asked || scene === 'fix' ? 'split' : 'wide')
   const wait = <h1 className="wait">{ui('counting', lang).replace('#', format[lang].int(c?.items.n ?? FIRST.items))}</h1>
   const onPicture = useCallback((part: number, spec: PictureSpec) => setLive({ id, part, spec }), [id])
 
   return (
-    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'} data-turned={turned.current || undefined} data-reads={reads || undefined}>
+    <div className="app" data-layout={layout} data-scene={scene ?? 'asked'} data-turned={turned.current || undefined} data-reads={reads || undefined} style={tall ? ({ '--needs': `${tall}px` } as object) : undefined}>
       <a className="skip" href="#ask" onClick={(e) => (e.preventDefault(), document.getElementById('ask')?.focus())}>
         {ui('skip', lang)}
       </a>
       <Header />
+      <Strip />
       <Speech value={told?.c.lang ?? lang}>
       <main data-id={id}>
         {scene === 'line' ? (
-          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={file && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={later && data?.notes ? later.gapsText(data.notes, lang) : ''} out={out} />
+          <Opening key="opening" lang={lang} n={c?.items.n ?? FIRST.items} problems={(file || lens.length) && c ? count(c) : FIRST.problems} file={file} checked={!data || data.items.checks.length > 0} gaps={later && data?.notes ? later.gapsText(data.notes, lang) : ''} lens={c?.lens ?? NONE} out={out} />
         ) : layout === 'wide' ? (
           <div className="head" key={`${id}:head`}>
             {told && later ? (
@@ -165,7 +175,7 @@ export function App() {
             )}
           </div>
         ) : null}
-        <Stage picture={picture} intro={file ? null : calm} hold={scene === 'line' ? 1100 : 200} swift={switched} hole={hole} onHere={() => setHere(true)} onOut={() => setOut(true)} onSpot={setSpot}>
+        <Stage picture={picture} index={(told?.c ?? c)?.index} intro={file ? null : calm} hold={scene === 'line' ? 1100 : 200} swift={switched || same} hole={hole} onHere={() => setHere(true)} onOut={() => setOut(true)} onSpot={setSpot}>
           {ghost}
         </Stage>
         {reads && asked && later ? (
@@ -265,4 +275,5 @@ function Next({ asked, questions, lang, explain }: { asked: Asked; questions: st
   )
 }
 
+const NONE: Filter = []
 const count = (c: Ctx) => share(c.items, 'problem').hit

@@ -8,7 +8,7 @@ import { NEVER, type Items } from '../../src/data/items.ts'
 import { sketchOf } from '../../src/stage/pictures.ts'
 import { languageOf } from '../../src/question/language.ts'
 import { normal } from '../../src/question/normal.ts'
-import { SCENES } from '../../src/story/opening.ts'
+import { SCENES, VIEW } from '../../src/story/pages.ts'
 import { scene } from '../../src/story/scenes.ts'
 import { plain } from '../../src/text/rich.ts'
 import { file as load } from '../data.ts'
@@ -33,7 +33,7 @@ function problems(items: Items): string[] {
       out.push(`${what} | ${(e as Error).stack?.split('\n').slice(0, 3).join(' ')}`)
     }
   }
-  for (const c of Object.values(ctx)) for (const id of SCENES) check(id, () => { const s = scene(id, c); return s ? [s] : [] })
+  for (const c of Object.values(ctx)) for (const id of SCENES) check(id, () => { const s = scene(id, c, VIEW); return s ? [s] : [] })
   // The public vendors and dates in the questions are not in these files, and that is fine.
   for (const { question, u } of readAll(items, ctx.en, false)) check(question, () => tell(ctx[languageOf(normal(question)) ?? 'en'], question, u.plan).parts)
   return out

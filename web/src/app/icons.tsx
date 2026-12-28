@@ -19,3 +19,5 @@ export const Sun = icon(
   </>,
 )
 export const Moon = icon(<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />)
+export const Funnel = icon(<path d="M4 6h16M7.5 12h9M10.5 18h3" />)
+export const Cross = icon(<path d="m7 7 10 10M17 7 7 17" />)

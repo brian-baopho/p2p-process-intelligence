@@ -4,7 +4,7 @@
 
 import { dotAt, hash, INK, LAG, NO_LINE, type Dot, type Formation, type Scene } from './formation.ts'
 import { palette, type Palette, type Theme } from './palette.ts'
-import { BACK, WALK_GLSL, type Line } from './walk.ts'
+import { BACK, MOST_ROADS, ON_ROAD, ROAD_GLSL, ROAD_SIZE, WALK_GLSL, type Line } from './walk.ts'
 
 export interface ShowOptions {
   /** Duration in milliseconds; 0 = at once. */
@@ -54,27 +54,32 @@ uniform float dpr, t, time, swirl, grow;
 uniform int marked;
 uniform bool over;
 uniform sampler2D ink;
+uniform highp sampler2D roads;
 flat out vec4 color;
 flat out float px;
 ${WALK_GLSL}
+${ROAD_GLSL}
 uniform Line A, B;
 float hash(uint i) {
   uint h = (i ^ 0x9e3779b9u) * 0x85ebca6bu;
   h = (h ^ (h >> 13)) * 0xc2b2ae35u;
   return float(h ^ (h >> 16)) / 4294967296.;
 }
-vec4 locate(vec4 p, uvec4 look, Line L) { return look.x == 0u ? vec4(p.xy, 1., float(look.y)) : walk(p, int(look.x), L, time); }
+vec4 locate(vec4 p, uvec4 look, Line L, int side) {
+  if (look.x == 0u) return vec4(p.xy, 1., float(look.y));
+  return look.x == ${ON_ROAD}u ? onRoad(p, float(look.y), roads, side, time) : walk(p, int(look.x), L, time);
+}
 vec3 paint(vec4 at) { return mix(texelFetch(ink, ivec2(0), 0).rgb, texelFetch(ink, ivec2(int(at.w + .5), 0), 0).rgb, at.z); }
 void main() {
   // The second round is only for items that are back in line.
   if (over && ((la.x | lb.x) & ${BACK}u) == 0u) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; return; }
   float r = hash(uint(gl_VertexID));
-  vec4 b = locate(pb, lb, B);
+  vec4 b = locate(pb, lb, B, 1);
   vec2 p = b.xy;
   float e = 1.;
   vec3 c = paint(b);
   if (t < 1.) {
-    vec4 a = locate(pa, la, A);
+    vec4 a = locate(pa, la, A, 0);
     float lag = ${LAG} * (.62 * (b.x / size.x) + .38 * r);
     float d = clamp((t - lag) / (1. - ${LAG}), 0., 1.);
     e = d * d * (6. - 8. * d + 3. * d * d);
@@ -353,6 +358,7 @@ export class GpuCrowd extends Base {
   private flip = 0
   private slow = 0
   private part = 1
+  private roads: (Float32Array | undefined | null)[] = [null, null]
 
   constructor(canvas: HTMLCanvasElement, n: number, gl: WebGL2RenderingContext) {
     super(canvas, n)
@@ -380,9 +386,13 @@ export class GpuCrowd extends Base {
       return vao
     })
     gl.bindVertexArray(null)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    // Unit 0 holds the colours, unit 1 the roads of both formations, one row each.
+    for (const unit of [gl.TEXTURE1, gl.TEXTURE0]) {
+      gl.activeTexture(unit)
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    }
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     this.theme('light')
@@ -446,6 +456,19 @@ export class GpuCrowd extends Base {
     return this.part > 0.4
   }
 
+  private setRoads(a: Formation, b: Formation) {
+    if (a.roads === this.roads[0] && b.roads === this.roads[1]) return
+    this.roads = [a.roads, b.roads]
+    const { gl } = this
+    const wide = MOST_ROADS * (ROAD_SIZE / 4)
+    const both = new Float32Array(2 * 4 * wide)
+    if (a.roads) both.set(a.roads)
+    if (b.roads) both.set(b.roads, 4 * wide)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, wide, 2, 0, gl.RGBA, gl.FLOAT, both)
+    gl.activeTexture(gl.TEXTURE0)
+  }
+
   private setLine(name: 'A' | 'B', l: Line) {
     const { gl } = this
     gl.uniform4f(this.at(`${name}.at`), ...l.at)
@@ -473,6 +496,9 @@ export class GpuCrowd extends Base {
     gl.uniform4f(this.at('lens'), this.glass?.x ?? 0, this.glass?.y ?? 0, this.glass?.radius ?? 0, 5)
     this.setLine('A', s.a.line)
     this.setLine('B', s.b.line)
+    this.setRoads(s.a, s.b)
+    gl.uniform1i(this.at('ink'), 0)
+    gl.uniform1i(this.at('roads'), 1)
     gl.uniform1i(this.at('marked'), this.marked)
     const count = Math.round(this.n * part)
     for (const over of s.b.over || (moving && s.a.over) ? [0, 1] : [0]) {

@@ -139,6 +139,7 @@ function filterGap(c: Ctx, where: Filter): Gap | null {
       : 'step' in x ? measureGap(c, `step:${x.step}`, undefined, [])
       : 'corrected' in x ? measureGap(c, 'changed', undefined, [])
       : 'ordered' in x || 'weekday' in x ? groupGap(c, 'month')
+      : 'path' in x ? measureGap(c, 'changed', undefined, [])
       : spanGap(c, x.took, [])
     if (gap) return gap
   }

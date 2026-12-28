@@ -3,11 +3,12 @@
 // of its own.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { toggled } from '../answer/lens.ts'
 import type { PictureSpec } from '../answer/types.ts'
 import { createCrowd, type CrowdView } from '../crowd/crowd.ts'
-import { INK } from '../crowd/formation.ts'
+import { INK, type Formation } from '../crowd/formation.ts'
 import { ANY_CHECK } from '../data/items.ts'
-import type { Anchor, Picture, Room } from '../stage/pictures.ts'
+import { spread, type Anchor, type Picture, type Room } from '../stage/pictures.ts'
 import { named } from '../text/names.ts'
 import { ui } from '../text/ui.ts'
 import { RichText, useSpeech } from './Rich.tsx'
@@ -39,7 +40,8 @@ export const inkVar = (ink: number): string => {
 /**
  * How long the words are is only known once they stand there. Labels move back in from the edge.
  * Of the repeated ones, such as the value on every bar, those that touch a neighbour first lose
- * their small words and then go; the taller bar comes first. All values are also in the table.
+ * their small words and then go; the taller bar comes first, on the map the busier road. All values
+ * are also in the table.
  */
 function tidy(labels: HTMLElement) {
   const edge = labels.getBoundingClientRect()
@@ -52,11 +54,11 @@ function tidy(labels: HTMLElement) {
     small(el)?.style.removeProperty('display')
   }
   const kept: DOMRect[] = []
-  const repeated: { el: HTMLElement; r: DOMRect; day: boolean }[] = []
+  const repeated: { el: HTMLElement; r: DOMRect; day: boolean; road: boolean }[] = []
   for (const el of all) {
     const r = words(el)
     if (/:value$|^day:/.test(el.dataset.id!)) {
-      repeated.push({ el, r, day: el.dataset.id!.startsWith('day:') })
+      repeated.push({ el, r, day: el.dataset.id!.startsWith('day:'), road: el.dataset.id!.includes('>') })
       continue
     }
     const by = Math.max(0, edge.left + 6 - r.left) - Math.max(0, r.right - (edge.right - 6))
@@ -65,7 +67,7 @@ function tidy(labels: HTMLElement) {
   }
   const fits = (r: DOMRect) =>
     r.left > edge.left && r.right < edge.right && !kept.some((k) => Math.min(k.right, r.right) - Math.max(k.left, r.left) > -3 && Math.min(k.bottom, r.bottom) - Math.max(k.top, r.top) > 3)
-  for (const { el, r } of repeated.sort((a, b) => (a.day && b.day ? a.r.left - b.r.left : a.r.top - b.r.top))) {
+  for (const { el, r } of repeated.sort((a, b) => (a.road && b.road ? 0 : a.day && b.day ? a.r.left - b.r.left : a.r.top - b.r.top))) {
     let at = r
     const extra = small(el)
     if (extra && !fits(at)) {
@@ -86,8 +88,10 @@ const place = (a: Anchor, rim = 0): CSSProperties => ({
   transform: `translate(${a.align === 'left' ? `${-rim}px` : a.align === 'right' ? `calc(-100% + ${rim}px)` : '-50%'}, ${a.valign === 'bottom' ? -100 : a.valign === 'top' ? 0 : -50}%)`,
 })
 
-export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere, onOut, onSpot }: {
+export function Stage({ picture, index, intro, hold = 0, swift, hole, children, onHere, onOut, onSpot }: {
   picture: PictureSpec | null
+  /** Which items the picture is about, when it is only a part of the company. */
+  index?: Uint32Array
   /** Shown first, for a moment: everybody in line. */
   intro?: PictureSpec | null
   /** For how long, in milliseconds. */
@@ -171,15 +175,17 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     c.resize(w, h, Math.min(devicePixelRatio || 1, 2))
     const above = picture.legend ? (room.phone ? 26 : 36) : 0
     const next = picture.build({ ...room, y: room.y + above, h: room.h - above })
+    const whole = (f: Formation) => (index ? spread(f, index, data!.items.n, room) : f)
+    const formation = whole(next.formation)
     let timer = 0
     if (!same && !swift) turn.current.n++
     const reveal = () => setPlaced({ spec: picture, picture: next, room, turn: turn.current.n })
     if (fresh) requestAnimationFrame(() => onHere?.())
     if (fresh && intro && !still) {
-      c.show(intro.build(room).formation, { ms: 0 })
+      c.show(whole(intro.build(room).formation), { ms: 0 })
       timer = window.setTimeout(() => {
         shown.current = { spec: picture, room }
-        c.show(next.formation, { ms: 2600, swirl: 0 })
+        c.show(formation, { ms: 2600, swirl: 0 })
         reveal()
         onOut?.()
       }, hold)
@@ -187,8 +193,8 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     }
     // A moment after the crowd has set off, a new text can move the room, or a switch the goal.
     const now = performance.now()
-    if (same || (swift && now - turn.current.began < 150)) c.aim(next.formation)
-    else c.show(next.formation, fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
+    if (same || (swift && now - turn.current.began < 150)) c.aim(formation)
+    else c.show(formation, fresh || still ? { ms: 0 } : swift ? { ms: 1300, swirl: 0 } : { ms: 1900 })
     if (!same && !swift) turn.current.began = now
     shown.current = { spec: picture, room }
     reveal()
@@ -230,8 +236,10 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
     }
     // A tap beside the question field only leaves the field.
     if (from.busy || Math.hypot(dx, p.y - from.y) > 8) return
-    const group = e.pointerType === 'mouse' ? undefined : placed?.picture.areas?.find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h)
-    const question = group && placed?.spec.labels[group.id]?.ask
+    const group = placed?.picture.areas?.find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h)
+    const label = group && placed?.spec.labels[group.id]
+    if (label?.look) return store.look(toggled(store.state.lens, label.look))
+    const question = e.pointerType === 'mouse' ? undefined : label?.ask
     if (question) return store.ask(named(question, lang), { offered: true })
     const i = crowd.current?.pick(p.x, p.y, e.pointerType === 'mouse' ? 12 : 24) ?? -1
     leave()
@@ -273,6 +281,16 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
           {current.picture.rules?.map((l, k) => (
             <i key={k} className={l.strong ? 'rule strong' : 'rule'} style={{ left: Math.min(l.x1, l.x2), top: Math.min(l.y1, l.y2), width: Math.max(1, Math.abs(l.x2 - l.x1)), height: Math.max(1, Math.abs(l.y2 - l.y1)) }} />
           ))}
+          {current.picture.arrows && (
+            <svg className="arrows" aria-hidden="true">
+              {current.picture.arrows.map((a, k) => (
+                <path key={k} d="M-4 -4.5 4 0 -4 4.5" transform={`translate(${a.x} ${a.y}) rotate(${a.turn})`} style={{ stroke: inkVar(a.ink) }} />
+              ))}
+            </svg>
+          )}
+          {current.picture.rings?.map((g) => (
+            <i key={g.id} className="ring" style={{ left: g.x, top: g.y, width: g.size, height: g.size, borderColor: inkVar(g.ink) }} />
+          ))}
           {current.picture.stops?.map((s) => (
             <i key={s.x} className="stop" style={{ left: s.x, top: s.y, height: s.down }} />
           ))}
@@ -281,7 +299,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
             if (!l) return null
             const short = current.room.phone || (current.picture.narrow && !a.id.endsWith(':value'))
             return (
-              <div key={a.id} className={l.big ? 'label big' : l.stop ? 'label sign' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} data-gone={l.gone} style={place(a, l.stop ? 7 : 0)}>
+              <div key={a.id} className={l.big ? 'label big' : l.stop ? 'label sign' : l.sign ? 'label step' : short && l.tiny ? 'label tiny' : 'label'} data-id={a.id} data-flat={a.flat} data-gone={l.gone} style={place(a, l.stop ? 7 : l.sign ? 5 : 0)}>
                 {l.text.length > 0 && (
                   <b>
                     {l.ink !== undefined && <i className="ink" style={{ background: inkVar(l.ink) }} />}
@@ -291,7 +309,7 @@ export function Stage({ picture, intro, hold = 0, swift, hole, children, onHere,
                         <s>{l.was}</s>{' '}
                       </>
                     )}
-                    <RichText text={(short && l.tiny) || l.text} ask={l.ask} />
+                    <RichText text={(short && l.tiny) || l.text} ask={l.ask} look={l.look} />
                   </b>
                 )}
                 {l.small && (

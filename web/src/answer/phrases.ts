@@ -133,6 +133,7 @@ function part(c: Condition, lang: Lang, dative: boolean, out: Parts): void {
         ? de ? 'mit der ersten Korrektur vor dem Wareneingang' : 'with the first correction before the goods receipt'
         : de ? 'mit der ersten Korrektur nach dem Wareneingang' : 'with the first correction after the goods receipt',
     )
+  else if ('path' in c) out.after.push(de ? `auf ${c.path.length === 1 ? 'Weg' : 'den Wegen'} ${format.de.list(c.path.map(String))}` : `on path${c.path.length === 1 ? '' : 's'} ${format.en.list(c.path.map(String))}`)
   else if ('ordered' in c) out.after.push(de ? `aus Bestellungen ${ofWhen(c.ordered)}` : `ordered ${whenPhrase(c.ordered, lang)}`)
   else if ('weekday' in c) out.after.push(dayPhrase(c, lang))
   else out.after.push(tookPhrase(c, lang))

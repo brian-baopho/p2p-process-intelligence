@@ -3,6 +3,7 @@
 
 import { expect, test } from 'vitest'
 import type { ShareId, SpanId } from '../src/engine/measure.ts'
+import { narrow } from '../src/engine/narrow.ts'
 import { run, type Query, type Stat } from '../src/engine/query.ts'
 import type { Filter } from '../src/engine/select.ts'
 import { recountSql, toDax, toSql } from '../src/engine/sql.ts'
@@ -31,7 +32,11 @@ const WHERE: Filter[] = [
   [{ step: 'Record Invoice Receipt', times: 3, not: true }, { by: 'type', is: ['Standard'] }],
   [{ weekday: ['sat', 'sun'] }],
   [{ weekday: ['sat', 'sun'], not: true }, { step: 'Create Purchase Requisition Item' }],
+  [{ path: [1] }],
+  [{ path: [2, 7, 7415] }],
 ]
+/** A number on a page that looks at a part of the company. */
+const WITHIN: Filter[] = [TRADING, [{ by: 'vendor', is: ['vendorID_0136', 'vendorID_0550'] }, { ordered: ['2018-03', '2018-04'] }], [{ path: [1, 2] }, { by: 'flow', is: ['3-way, invoice before GR'] }]]
 const SHARES: ShareId[] = ['problem', 'changed', 'early', 'duties', 'prepaid', 'clean', 'paid', 'unpaid', 'blocked', 'rule:1', 'all:changed+duties', 'step:Change Price|Change Quantity']
 const SPANS: SpanId[] = ['order_paid', 'order_goods', 'goods_booked', 'order_booked', 'booked_paid', 'bill_paid', 'bill_order']
 
@@ -43,6 +48,14 @@ const queries: Query[] = [
     const stats: Stat[] = ['share', 'count', 'base', 'value']
     return [...stats.map((stat): Query => ({ measure, stat })), ...WHERE.slice(1).map((where, j): Query => ({ measure, stat: stats[(k + j) % 4], where }))]
   }),
+  ...WITHIN.flatMap((within): Query[] => [
+    { measure: 'items', stat: 'count', within },
+    { measure: 'items', stat: 'value', where: [{ check: 'any' }], within },
+    { measure: 'problem', stat: 'share', within },
+    { measure: 'early', stat: 'base', where: [{ step: 'Change Price' }], within },
+    { measure: 'duties', stat: 'value', within },
+    { measure: 'order_paid', stat: 'median', within },
+  ]),
   ...SPANS.flatMap((measure) => (['median', 'mean', 'p90', 'count'] as Stat[]).flatMap((stat): Query[] => [{ measure, stat }, { measure, stat, where: TRADING }])),
 ]
 
@@ -69,6 +82,10 @@ test('every "what if" has an SQL statement, too', async () => {
     const { before, after, back } = whatIf(company.items, fixes)
     return { sql: recountSql(fixes), value: [before, after, back] }
   })
+  for (const within of WITHIN) {
+    const { before, after, back } = whatIf(narrow(company.items, company.sketch, within).items, plan)
+    rows.push({ sql: recountSql(plan, within), value: [before, after, back] })
+  }
   await expect(JSON.stringify(rows, null, 1) + '\n').toMatchFileSnapshot('./golden/recount.json')
 })
 

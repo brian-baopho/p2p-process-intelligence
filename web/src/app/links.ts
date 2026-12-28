@@ -1,62 +1,84 @@
-// Addresses. Every scene and every question has a link that can be sent to somebody. Links from
-// version 2 (#process, #vendors?vendor=..., filters by area, rule and month) keep working: each
-// opens the answer that shows the same thing.
+// Addresses. Every page, every question and every part of the company has a link that can be sent
+// to somebody. Links from version 2 (#process, #controls?issue=..., #vendors?vendor=..., with their
+// filters by area, rule and month) keep working: each opens the page that shows the same thing now.
 
-import { ASK, askMost } from '../answer/questions.ts'
-import type { Plan, Step } from '../answer/types.ts'
-import { inScope } from '../answer/phrases.ts'
-import { cap, measureWords, say, type Pair } from '../answer/words.ts'
-import type { Filter } from '../engine/select.ts'
-import { SCENES, type SceneId } from '../story/opening.ts'
-import type { Lang } from '../text/format.ts'
-import { named } from '../text/names.ts'
+import { CHECKS, type Check, type DimensionId } from '../data/items.ts'
+import type { Condition, Filter } from '../engine/select.ts'
+import { isPage, VIEW, type PageId, type ViewState } from '../story/pages.ts'
 
-export type Target =
-  | { scene: SceneId; file?: boolean }
-  | { question: string }
-  /** An old link: the plan is known, so nothing has to be understood. */
-  | { question: string; plan: Plan }
+export type Target = ({ scene: PageId; file?: boolean } | { question: string }) & { lens?: Filter; view?: Partial<ViewState> }
 
-const ISSUES = { rework: 'changed', invoice_before_po: 'early', sod: 'duties', paid_before_gr: 'prepaid' } as const
+const DIMENSIONS: DimensionId[] = ['area', 'flow', 'vendor', 'type', 'subarea', 'document', 'company', 'class']
+const ISSUES: Record<string, ViewState['see']> = { rework: 'changed', invoice_before_po: 'early', sod: 'duties', paid_before_gr: 'prepaid', not_clean: 'problem' }
+const MONTH = /^\d{4}-\d{2}$/
 
-function filterOf(q: URLSearchParams): Filter {
-  const where: Filter = []
-  const areas = q.getAll('area')
-  const flows = q.getAll('flow')
-  if (areas.length) where.push({ by: 'area', is: areas })
-  if (flows.length) where.push({ by: 'flow', is: flows })
-  const month = /^\d{4}-\d{2}$/
-  const [from, to] = [q.get('from'), q.get('to')]
-  if (from && to && month.test(from) && month.test(to)) where.push({ ordered: [from, to] })
-  return where
+/** The part of the company in an address. What it does not know is left out. */
+export function lensOf(q: URLSearchParams): Filter {
+  const lens: Filter = []
+  for (const by of DIMENSIONS) {
+    const is = by === 'vendor' ? [...q.getAll('vendor'), ...q.getAll('only')] : q.getAll(by)
+    if (is.length) lens.push({ by, is })
+  }
+  const [from, to] = [q.get('from') ?? q.get('to'), q.get('to') ?? q.get('from')]
+  if (from && to && MONTH.test(from) && MONTH.test(to) && from <= to) lens.push({ ordered: [from, to] })
+  const check = q.get('check')
+  if (check === 'none') lens.push({ check: 'any', not: true })
+  else if (check === 'any' || CHECKS.includes(check as Check)) lens.push({ check: check as Check | 'any' })
+  for (const step of q.getAll('step')) lens.push({ step })
+  const path = q.getAll('path').map(Number).filter((k) => k > 0 && Number.isInteger(k))
+  if (path.length) lens.push({ path })
+  return lens
 }
 
-export function read(hash: string, lang: Lang): Target {
+function write(q: URLSearchParams, c: Condition) {
+  if ('by' in c) for (const name of c.is) q.append(c.by, name)
+  else if ('ordered' in c) {
+    q.set('from', c.ordered[0])
+    q.set('to', c.ordered[1])
+  } else if ('check' in c) q.set('check', c.not ? 'none' : c.check)
+  else if ('step' in c) q.append('step', c.step)
+  else if ('path' in c) for (const k of c.path) q.append('path', String(k))
+}
+
+export function read(hash: string): Target {
   const [name, query = ''] = hash.replace(/^#/, '').split('?')
   const q = new URLSearchParams(query)
-  if (name === 'ask' && q.get('q')) return { question: q.get('q')! }
+  if (name === 'ask' && q.get('q')) return { question: q.get('q')!, lens: lensOf(q) }
   if (name === 'log' || name === 'file') return { scene: 'line', file: true }
   if (name === 'about') return { scene: 'author' }
-  const where = filterOf(q)
-  const vendor = q.get('vendor')
-  const old = (question: string, ...steps: Step[]): Target => ({ question: named(question, lang), plan: { steps } })
-  const about = (f: Filter): Target => old(say([`How are things going ${inScope(f, lang)}?`, `Wie läuft es ${inScope(f, lang)}?`], lang), { kind: 'profile', where: f })
-  if (name === 'vendors' && vendor) return about([...where, { by: 'vendor', is: [vendor] }])
-  if (name === 'vendors') return where.length ? old(cap(`${askMost('problem', 'vendor', lang).replace(/\?$/, '')} ${inScope(where, lang)}?`), { kind: 'rank', by: 'vendor', measure: 'problem', stat: 'count', where }) : old(say(ASK.who as Pair, lang), { kind: 'rank', by: 'vendor', measure: 'problem', stat: 'count', where: [] })
-  if (name === 'process') return where.length ? old(say([`How long does it take ${inScope(where, lang)}?`, `Wie lange dauert es ${inScope(where, lang)}?`], lang), { kind: 'time', where }) : old(say(ASK.long as Pair, lang), { kind: 'time', where: [] })
-  if (name === 'controls') {
-    const issue = q.get('issue') ?? 'rework'
-    const m = issue === 'not_clean' ? 'problem' : (ISSUES[issue as keyof typeof ISSUES] ?? 'changed')
-    if (where.length) {
-      const title = say(measureWords(m).title, lang)
-      return old(`${title} ${inScope(where, lang)}`, { kind: 'count', measure: m, stat: 'share', where }, { kind: 'why', measure: m, where })
-    }
-    return old(askMost(m, 'area', lang), { kind: 'rank', by: 'area', measure: m, stat: 'count', where: [] })
+  const view: Partial<ViewState> = {}
+  if (q.get('by') === 'days') view.by = 'long'
+  const steps = Number(q.get('steps'))
+  if (steps >= 4 && steps <= 60) view.steps = steps
+  const issue = q.get('issue') ?? q.get('see')
+  if (issue) view.see = ISSUES[issue] ?? (CHECKS.includes(issue as Check) ? (issue as Check) : 'problem')
+  // Version 2 opened the profile of a vendor on its page of vendors.
+  const profile = name === 'vendors' ? q.get('vendor') : name === 'calls' ? q.get('open') : null
+  if (profile) {
+    view.vendor = profile
+    if (name === 'vendors') q.delete('vendor')
+    return { scene: 'calls', view, lens: lensOf(q) }
   }
-  if (name === 'plan') return { scene: 'fix' }
-  if (where.length) return about(where)
-  return { scene: (SCENES as readonly string[]).includes(name) ? (name as SceneId) : 'line' }
+  const scene: PageId = name === 'process' ? 'map' : name === 'controls' ? 'matrix' : name === 'plan' ? 'fix' : isPage(name) ? name : 'line'
+  if (name === 'controls' && !issue) view.see = 'changed'
+  return { scene, view, lens: lensOf(q) }
 }
 
-export const linkTo = (show: { kind: 'scene'; id: SceneId } | { kind: 'asked'; question: string }): string =>
-  show.kind === 'asked' ? `#ask?q=${encodeURIComponent(show.question)}` : show.id === 'line' ? '#' : show.id === 'fix' ? '#plan' : `#${show.id}`
+export function linkTo(show: { kind: 'scene'; id: PageId } | { kind: 'asked'; question: string }, lens: Filter = [], view: ViewState = VIEW): string {
+  const q = new URLSearchParams()
+  if (show.kind === 'asked') q.set('q', show.question)
+  else if (show.id === 'map') {
+    if (view.by !== VIEW.by) q.set('by', 'days')
+    if (view.steps !== VIEW.steps) q.set('steps', String(view.steps))
+  } else if (['matrix', 'months', 'vendors', 'board'].includes(show.id) && view.see !== VIEW.see) q.set('see', view.see)
+  else if (show.id === 'calls' && view.vendor) q.set('open', view.vendor)
+  for (const c of lens) write(q, c)
+  // There, a vendor in the address means its profile.
+  if (show.kind === 'scene' && show.id === 'vendors') {
+    for (const v of q.getAll('vendor')) q.append('only', v)
+    q.delete('vendor')
+  }
+  const query = q.toString().replace(/\+/g, '%20')
+  const name = show.kind === 'asked' ? 'ask' : show.id === 'line' ? (query ? 'line' : '') : show.id === 'fix' ? 'plan' : show.id
+  return `#${name}${query ? `?${query}` : ''}`
+}

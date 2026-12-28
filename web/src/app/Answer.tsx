@@ -13,6 +13,7 @@ import { AuthorCard } from './Author.tsx'
 import { Code } from './Number.tsx'
 import { RichText } from './Rich.tsx'
 import { useStore } from './store.ts'
+import { Tools } from './Tools.tsx'
 import { WhatIf } from './WhatIf.tsx'
 
 export function Letter({ text: paragraphs, lang, ready = true }: { text: Rich[]; lang: Lang; ready?: boolean }) {
@@ -89,6 +90,7 @@ export function Part({ a, c, title, tour, still, index, onPicture, onSeen }: {
           ))}
         </div>
       )}
+      {a.tools && <Tools tools={a.tools} />}
       {a.code && <Code label="SQL" text={a.code} />}
       {a.letter && <Letter text={a.letter} lang={lang} />}
       {a.guess && (

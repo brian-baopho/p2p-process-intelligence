@@ -1,7 +1,7 @@
 // Everything about where a number comes from: what it means, what was divided by what, which
 // fields it would need in SAP, and which file in the repository defines it.
 
-import { isPercentile, isShare, isSpan, partOf, run, type Measure, type Query } from '../engine/query.ts'
+import { conditions, isPercentile, isShare, isSpan, partOf, run, type Measure, type Query } from '../engine/query.ts'
 import { SPANS } from '../engine/measure.ts'
 import { AUTHOR } from '../author.ts'
 import { BIT, NEVER, PAID, RULE_SHIFT, type Check, type Milestone } from '../data/items.ts'
@@ -68,7 +68,8 @@ const FILE: Partial<Record<Kind, string>> = { duties: 'dbt/models/intermediate/i
 function sentence(c: Ctx, q: Query): string {
   const { lang, f } = c
   const de = lang === 'de'
-  const { measure: m, stat, where = [] } = q
+  const { measure: m, stat } = q
+  const where = conditions(q)
   if (isSpan(m)) {
     const items = itemsPhrase(where, lang, { dative: true })
     const days = f.days(run(c.items, q))
@@ -80,6 +81,8 @@ function sentence(c: Ctx, q: Query): string {
   }
   if (stat === 'value') {
     const part = f.pct(run(c.items, q))
+    if (m === 'items' && q.within?.length)
+      return de ? `Auf ${itemsPhrase(where, lang)} entfallen ${part} des Bestellwerts der ${itemsPhrase(q.within, lang)}.` : `${part} of the order value of ${itemsPhrase(q.within, lang)} belongs to ${itemsPhrase(where, lang)}.`
     if (m === 'items') return de ? `Auf ${itemsPhrase(where, lang)} entfallen ${part} des gesamten Bestellwerts.` : `${part} of the whole order value belongs to ${itemsPhrase(where, lang)}.`
     const cases = say(measureWords(m).cases, lang)
     return de ? `${part} des Bestellwerts entfallen auf ${cases}.` : `${part} of the order value belongs to ${cases}.`

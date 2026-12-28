@@ -46,6 +46,10 @@ export interface Picture {
   stops?: { x: number; y: number; down: number }[]
   /** The columns are too narrow for the full names. */
   narrow?: boolean
+  /** Rings on the steps of a process map. */
+  rings?: { id: string; x: number; y: number; size: number; ink: number }[]
+  /** Little heads that show where a road leads, also while nobody moves. */
+  arrows?: { x: number; y: number; turn: number; ink: number }[]
   /** Where each group stands: a finger there asks about the group, for single dots are too small. */
   areas?: (Rect & { id: string })[]
 }
@@ -57,7 +61,7 @@ export interface Rule {
   strong?: boolean
 }
 
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 /** Bell-shaped noise around 0, always the same for the same item. */
 const noise = (i: number) => hash(i) + hash(i + 7_919) + hash(i + 104_729) - 1.5
 
@@ -135,7 +139,7 @@ export function lineIn(room: Room): Line {
  * `bits` may come from a "what if"; items without a problem fall back into line.
  */
 /** A few hundred dots get more room each than a quarter of a million. */
-const roomy = (n: number) => clamp((60_000 / n) ** 0.3, 1, 3.2)
+export const roomy = (n: number) => clamp((60_000 / n) ** 0.3, 1, 3.2)
 
 /** The rarer a problem, the larger its dots: 655 items should be seen next to 43,185. */
 function sizes(items: Items): number[] {
@@ -208,13 +212,27 @@ export function lineScene(items: Items, sketch: Sketch, room: Room, o: { out?: b
 // ---- Pictures of standing dots
 
 /** Everybody who has no part in the answer steps down behind the floor and fades on the way. */
-function leave(items: Items, room: Room): Formation {
+export function leave(items: Items, room: Room): Formation {
   const f = makeFormation(items.n)
   for (let i = 0; i < items.n; i++) {
     const k = 4 * i
     f.place[k] = room.x + hash(i + 31) * room.w
     f.place[k + 1] = room.ground + 8 * hash(i + 13)
     f.look[k + 2] = 8
+  }
+  return f
+}
+
+/** Gives a picture of a part of the company to the whole crowd: `index` are the ones it is about. */
+export function spread(part: Formation, index: Uint32Array, n: number, room: Room): Formation {
+  const f = leave({ n } as Items, room)
+  Object.assign(f, { line: part.line, roads: part.roads, walks: part.walks, over: part.over })
+  for (let j = 0; j < index.length; j++) {
+    const [a, b] = [4 * j, 4 * index[j]]
+    for (let d = 0; d < 4; d++) {
+      f.place[b + d] = part.place[a + d]
+      f.look[b + d] = part.look[a + d]
+    }
   }
   return f
 }
@@ -258,7 +276,7 @@ export function oneInk(bits: number, i: number): number {
 
 type Fill = 'across' | 'up'
 /** Stands items in a rectangle: row after row, or, growing from an axis, column after column. */
-function stand(f: Formation, index: Uint32Array, from: number, to: number, r: Rect, inkOf: (i: number) => number, fill: Fill, most = 7) {
+export function stand(f: Formation, index: Uint32Array, from: number, to: number, r: Rect, inkOf: (i: number) => number, fill: Fill, most = 7) {
   const count = to - from
   if (!count || r.w <= 0 || r.h <= 0) return
   const pitch = Math.sqrt((r.w * r.h) / count)

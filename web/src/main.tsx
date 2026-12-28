@@ -12,12 +12,14 @@ const html = document.documentElement
 // the wrong one.
 const lang: Lang = html.dataset.lang === 'de' ? 'de' : 'en'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-const target = read(location.hash, lang)
-const first = 'scene' in target && target.scene === 'line' && !target.file
+const target = read(location.hash)
+const first = 'scene' in target && target.scene === 'line' && !target.file && !target.lens?.length
 const store = new Store({ lang, theme: html.dataset.theme as Theme, moving: !calm, playing: first && !calm, ai: modelState() })
 // A link to somewhere else never shows the opening first, not even for a moment.
 if ('question' in target) store.state.show = { kind: 'asked', question: target.question, plan: { steps: [] }, sure: true, known: true, lost: [], lang }
 else store.state.show = { kind: 'scene', id: target.scene }
+if (target.lens) store.state.lens = target.lens
+if (target.view) store.state.view = { ...store.state.view, ...target.view }
 addEventListener('popstate', () => store.visit())
 addEventListener('hashchange', () => store.visit())
 if (import.meta.env.DEV) Object.assign(window, { store })

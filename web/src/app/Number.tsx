@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { fixName } from '../answer/causes.ts'
 import { dateOf } from '../answer/facts.ts'
 import { evidence, sample, trace } from '../answer/trace.ts'
-import type { Ctx } from '../answer/types.ts'
 import { itemParts, NEVER } from '../data/items.ts'
 import { rowsOf, type Measure, type Query } from '../engine/query.ts'
 import { recountSql, toDax, toSql } from '../engine/sql.ts'
@@ -44,9 +43,10 @@ export function Code({ text, label }: { text: string; label: string }) {
 let curious = false
 
 /** A few real items, each with what shows it. Opened, a row tells the whole story of that item. */
-function Rows({ c, mask, measure }: { c: Ctx; mask: Uint8Array; measure: Measure }) {
+function Rows({ mask, measure }: { mask: Uint8Array; measure: Measure }) {
   const store = useStore()
   const { have } = useApp()
+  const c = store.whole()!
   const { items, lang, f } = c
   const de = lang === 'de'
   const [seed, setSeed] = useState(1)
@@ -93,7 +93,7 @@ function Rows({ c, mask, measure }: { c: Ctx; mask: Uint8Array; measure: Measure
 export function NumberSheet({ text, query }: { text: string; query: Query }) {
   const store = useStore()
   const { lang, data } = useApp()
-  const c = store.ctx()!
+  const c = store.whole()!
   const de = lang === 'de'
   const { items } = c
   const t = useMemo(() => trace(c, query), [c.items, query, lang]) // eslint-disable-line
@@ -109,7 +109,7 @@ export function NumberSheet({ text, query }: { text: string; query: Query }) {
           {query.stat === 'share' && <> = {text}</>}
         </p>
       )}
-      <Rows c={c} mask={mask} measure={query.stat === 'base' ? 'items' : query.measure} />
+      <Rows mask={mask} measure={query.stat === 'base' ? 'items' : query.measure} />
       <h3>{ui('how', lang)}</h3>
       <details open={curious} onToggle={(e) => (curious = e.currentTarget.open)}>
         <summary>{ui('sql', lang)}</summary>
@@ -148,11 +148,18 @@ export function NumberSheet({ text, query }: { text: string; query: Query }) {
 /** The same for a number that only exists after a change: what was assumed, and what was left out. */
 export function RecountSheet({ text, fixes }: { text: string; fixes: Fix[] }) {
   const store = useStore()
-  const { lang, data } = useApp()
+  const { lang, data, lens } = useApp()
   const c = store.ctx()!
   const { items, f } = c
   const de = lang === 'de'
   const o = useMemo(() => whatIf(items, fixes), [items, fixes])
+  /** The same items by their numbers in the whole data. */
+  const moved = useMemo(() => {
+    if (!c.index) return o.moved
+    const all = new Uint8Array(data!.items.n)
+    c.index.forEach((i, k) => (all[i] = o.moved[k]))
+    return all
+  }, [o]) // eslint-disable-line
   const own = data?.items.source === 'file'
   const lines: [string, string][] = [
     [de ? 'Positionen mit einem Problem heute' : 'Items with a problem today', f.int(o.before)],
@@ -183,11 +190,11 @@ export function RecountSheet({ text, fixes }: { text: string; fixes: Fix[] }) {
           ))}
         </tbody>
       </table>
-      <Rows c={c} mask={o.moved} measure="problem" />
+      <Rows mask={moved} measure="problem" />
       <h3>{ui('how', lang)}</h3>
       <details open={curious} onToggle={(e) => (curious = e.currentTarget.open)}>
         <summary>{ui('sql', lang)}</summary>
-        <Code label="SQL" text={recountSql(fixes)} />
+        <Code label="SQL" text={recountSql(fixes, lens)} />
         <p className="note">
           {own
             ? de

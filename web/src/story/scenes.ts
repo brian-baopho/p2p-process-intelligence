@@ -16,7 +16,9 @@ import { whatIf } from '../engine/whatif.ts'
 import { drivers, outliers, standing } from '../engine/why.ts'
 import { towersScene, wordScene, type Tower } from '../stage/pictures.ts'
 import { r, type Rich } from '../text/rich.ts'
-import { line, type Scene, type SceneId } from './opening.ts'
+import { line, type Scene } from './opening.ts'
+import type { PageId, ViewState } from './pages.ts'
+import { map } from './process.ts'
 
 /** The spend areas as a skyline; the one where most goes wrong stands above the others. */
 function where(c: Ctx): Scene | null {
@@ -232,7 +234,11 @@ function letters(lines: string[]) {
   return { w, h, inside: (x: number, y: number) => data[4 * (Math.floor(y) * w + Math.floor(x)) + 3] > 127 }
 }
 
-const MAKE: Record<SceneId, (c: Ctx) => Scene | null> = { line, where, why, fix, author }
+const nothing = () => null
+const MAKE: Record<PageId, (c: Ctx, view: ViewState) => Scene | null> = {
+  line, where, why, fix, author,
+  map, paths: nothing, waiting: nothing, matrix: nothing, months: nothing, vendors: nothing, changes: nothing, blocks: nothing, duties: nothing, calls: nothing, actions: nothing, board: nothing, powerbi: nothing,
+}
 
-/** One scene, or null when the data does not support it. */
-export const scene = (id: SceneId, c: Ctx): Scene | null => MAKE[id](c)
+/** One page, or null when the data does not support it. */
+export const scene = (id: PageId, c: Ctx, view: ViewState): Scene | null => MAKE[id](c, view)

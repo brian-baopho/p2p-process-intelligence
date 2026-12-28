@@ -1,4 +1,4 @@
-import { BACK_INK, STILL, walk, type Line } from './walk.ts'
+import { BACK_INK, ON_ROAD, onRoad, STILL, walk, type Line } from './walk.ts'
 
 /** Where every item stands or walks, and how it looks there. */
 export interface Formation {
@@ -11,6 +11,8 @@ export interface Formation {
    */
   look: Uint8Array
   line: Line
+  /** The roads of a process map, see setRoad in walk.ts. */
+  roads?: Float32Array
   /** True when some items walk, so the picture never stands completely still. */
   walks: boolean
   /** True when some items are back in line; they are drawn once more, on top of the others. */
@@ -77,6 +79,12 @@ function locate(f: Formation, i: number, time: number) {
   if (kind === STILL) {
     at.x = f.place[k]
     at.y = f.place[k + 1]
+    at.off = 1
+    at.ink = f.look[k + 1]
+  } else if (kind === ON_ROAD) {
+    const r = onRoad(f.roads!, f.place[k + 2], f.place[k], f.place[k + 1], time)
+    at.x = r[0]
+    at.y = r[1]
     at.off = 1
     at.ink = f.look[k + 1]
   } else {

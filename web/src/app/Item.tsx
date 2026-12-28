@@ -13,7 +13,7 @@ import { ui } from '../text/ui.ts'
 function useItem(i: number) {
   const store = useStore()
   const { have } = useApp()
-  const c = store.ctx()!
+  const c = store.whole()!
   const { items } = c
   const d = items.dims
   const { order, no } = have.has('steps') ? itemParts(items, i) : { order: '', no: '' }
@@ -40,7 +40,7 @@ export function ItemHint({ i, x, y, width }: { i: number; x: number; y: number; 
 
 /** Everything that happened to one item, day by day. */
 export function Steps({ i }: { i: number }) {
-  const c = useStore().ctx()!
+  const c = useStore().whole()!
   const de = c.lang === 'de'
   const list = history(c.items, i, c.lang)
   return (

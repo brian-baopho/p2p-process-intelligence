@@ -3,6 +3,7 @@
 
 import { useEffect } from 'react'
 import { plain, type Rich } from '../text/rich.ts'
+import { isScene } from '../story/pages.ts'
 import { useApp, useStore, type Told } from './store.ts'
 
 /** Long enough to look at the picture and to read the text once without hurry. */
@@ -16,7 +17,7 @@ export function readingTime(told: Told): number {
 export function useStory(told: Told | null): number {
   const store = useStore()
   const { playing, show, have } = useApp()
-  const id = show.kind === 'scene' ? show.id : null
+  const id = show.kind === 'scene' && isScene(show.id) ? show.id : null
   const order = store.scenes()
   const next = id ? order[order.indexOf(id) + 1] : undefined
   /** The next scene may still be loading; `have` starts this again when it is there. */
