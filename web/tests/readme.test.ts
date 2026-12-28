@@ -9,7 +9,8 @@ import { select } from '../src/engine/select.ts'
 import { whatIf } from '../src/engine/whatif.ts'
 import { company } from './data.ts'
 
-const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8').replace(/\s+/g, ' ')
+// Line breaks and bold type do not matter, words and numbers do.
+const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8').replace(/\*\*/g, '').replace(/\s+/g, ' ')
 const { items } = company
 const int = (n: number) => n.toLocaleString('en-US')
 const pct = (n: number) => `${(100 * n).toFixed(1)}%`
