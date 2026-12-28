@@ -100,9 +100,13 @@ test('a swipe upwards at the end of a page leads to the next one', async ({ page
   await open(page, '/')
   const swipe = (dy: number) =>
     page.locator('h1').evaluate((h, dy) => {
-      const at = (clientY: number) => [new Touch({ identifier: 1, target: h, clientX: 100, clientY })]
-      h.dispatchEvent(new TouchEvent('touchstart', { touches: at(400), changedTouches: at(400), bubbles: true }))
-      h.dispatchEvent(new TouchEvent('touchend', { changedTouches: at(400 + dy), bubbles: true }))
+      // Safari does not let a page make touches of its own, so these are plain events that carry one.
+      const touch = (kind: string, clientY: number) => {
+        const at = [{ identifier: 1, target: h, clientX: 100, clientY }]
+        h.dispatchEvent(Object.assign(new Event(kind, { bubbles: true }), { touches: kind === 'touchend' ? [] : at, changedTouches: at }))
+      }
+      touch('touchstart', 400)
+      touch('touchend', 400 + dy)
     }, dy)
   await swipe(120)
   await expect(headline(page)).toContainText('one in five')

@@ -1,11 +1,21 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test as base, type Page } from '@playwright/test'
 
+/** Pictures that Playwright takes of WebKit leave out what the graphics card drew, although a visitor
+    sees it. There the drawing is read from the canvas itself, which has to keep it for that. */
+function keepDrawing() {
+  const get = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: object) => RenderingContext | null
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+    return get.call(this, kind, kind === 'webgl2' ? { ...options, preserveDrawingBuffer: true } : options)
+  } as typeof HTMLCanvasElement.prototype.getContext
+}
+
 /** Every test is a visitor of its own, and fails when the browser reports an error it did not provoke. */
 export const test = base.extend<{ provokes: RegExp | null; visitor: void }>({
   provokes: [null, { option: true }],
   visitor: [
-    async ({ page, context, provokes }, use) => {
+    async ({ page, context, provokes, browserName }, use) => {
+      if (browserName === 'webkit') await context.addInitScript(keepDrawing)
       const wrong: string[] = []
       page.on('pageerror', (e) => wrong.push(e.message))
       page.on('console', (m) => m.type() === 'error' && !provokes?.test(m.location().url) && wrong.push(`${m.text()} ${m.location().url}`))
@@ -27,9 +37,10 @@ export async function open(page: Page, address: string) {
 
 /** The share of the window that is covered with colourful dots, as they reach the screen. */
 export async function dots(page: Page) {
-  const shot = await page.screenshot({ animations: 'allow' })
+  const own = page.context().browser()?.browserType().name() === 'webkit'
+  const shot = own ? '' : (await page.screenshot({ animations: 'allow' })).toString('base64')
   return page.evaluate(async (data) => {
-    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]))
+    const image = data ? await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])) : document.querySelector<HTMLCanvasElement>('.stage canvas')!
     const canvas = new OffscreenCanvas(image.width, image.height)
     const g = canvas.getContext('2d')!
     g.drawImage(image, 0, 0)
@@ -37,7 +48,7 @@ export async function dots(page: Page) {
     let n = 0
     for (let i = 0; i < d.length; i += 4) n += +(Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 90)
     return n / (d.length / 4)
-  }, shot.toString('base64'))
+  }, shot)
 }
 
 export const field = (page: Page) => page.locator('#ask')

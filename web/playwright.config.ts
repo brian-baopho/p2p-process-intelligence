@@ -13,7 +13,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // Without motion every picture stands still, so that a test sees the same as the next one.
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' } },
+  use: { baseURL: `http://localhost:${PORT}`, trace: 'on-first-retry', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /screens\.spec/ },
