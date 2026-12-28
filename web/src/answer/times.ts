@@ -274,7 +274,7 @@ export function trend(c: Ctx, s: Extract<Step, { kind: 'trend' }>): Piece {
   }
   const prop = !isSpan(m) && m !== 'items' ? property(items, m as ShareId) : null
   const slot = new Map(rows.map((x, k) => [x.key, k]))
-  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: s.quarters ? x.name.slice(5) : f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0) : undefined }))
+  const bars: Row[] = rows.map((x) => ({ id: `month:${x.key}`, name: s.quarters ? x.name.slice(5) : f.monthShort(x.name), value: x.value, text: [val(x)], tinyText: prop ? f.pct(x.value, 0).replace(/\s%/, '\u200a%') : undefined }))
   const unripe = m === 'items' ? [] : rows.flatMap((x, k) => (open.has(x.name) ? [k] : []))
   const mixed = isSpan(m) || m === 'items' || m === 'problem'
   const ink = mixed ? byProblem(items) : paint(items, m)
