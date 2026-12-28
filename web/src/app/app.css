@@ -809,6 +809,10 @@ h2 {
   color: var(--paper);
   font-weight: 600;
 }
+/* Five kinds of problem stand closer together, so that they fit into one line where there is room. */
+.choice:has(> :nth-child(5)) button {
+  padding: 0 11px;
+}
 .choice .ink {
   display: inline-block;
   width: 10px;
