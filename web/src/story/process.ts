@@ -146,7 +146,7 @@ export function paths(c: Ctx, _: ViewState): Scene | null {
     headline: one
       ? de ? r`Alle ${count(0)} Positionen nehmen denselben Weg.` : r`All ${count(0)} items take the same path.`
       : de
-        ? r`Vom Auftrag bis zum Ende gibt es ${f.int(ways.length)} verschiedene Wege. ${cap(f.word(most))} davon ${most === 1 ? 'reicht' : 'reichen'} für 80 % der Positionen.`
+        ? r`Von Anfang bis Ende gibt es ${f.int(ways.length)} verschiedene Wege. ${cap(f.word(most))} davon ${most === 1 ? 'reicht' : 'reichen'} für 80 % der Positionen.`
         : r`There are ${f.int(ways.length)} different paths from start to end. ${cap(f.word(most))} of them ${most === 1 ? 'is' : 'are'} enough for 80% of the items.`,
     body: one
       ? []

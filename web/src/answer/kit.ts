@@ -98,8 +98,10 @@ export function legendOf(c: Ctx, inside: (i: number) => boolean): PictureSpec['l
   for (let i = 0; i < c.items.n; i++) if (inside(i)) count[(all++, ink(i))]++
   const coloured = all - count[0]
   if (!coloured) return undefined
+  // In a small field every single dot can be seen, so every colour needs its name.
+  const enough = all < 5000 ? 0 : Math.min(all / 200, coloured / 40)
   return [
-    ...CHECKS.filter((k) => count[BIT[k]] > Math.min(all / 200, coloured / 40)).map((k) => ({
+    ...CHECKS.filter((k) => count[BIT[k]] > enough).map((k) => ({
       ink: BIT[k],
       text: say(CHECK_SHORT[k], c.lang),
       tiny: k === 'duties' ? (c.lang === 'de' ? 'eine Person' : 'one person') : undefined,

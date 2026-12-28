@@ -5,6 +5,7 @@ import { FileError } from './contract.ts'
 import { isName } from './names.ts'
 import { Column, type Table } from './table.ts'
 import { parseDate } from './values.ts'
+import { readZip } from './xlsx.ts'
 import { join, readXes, type Chunks } from './xml.ts'
 
 const SLICE = 4 << 20
@@ -415,10 +416,8 @@ const starts = (b: Uint8Array, bytes: number[]) => bytes.every((x, i) => b[i] ==
 export async function read(file: Blob & { name: string }, tables: Table[], seen: Seen): Promise<void> {
   if (!file.size) throw new FileError('empty', file.name)
   const b = new Uint8Array(await file.slice(0, 1 << 16).arrayBuffer())
-  if (starts(b, [0x50, 0x4b, 3, 4])) {
-    const { readZip } = await import('./xlsx.ts')
-    return readZip(file, tables, seen)
-  }
+  // Not loaded on demand: Safari would start the worker's own code a second time and forget what is open.
+  if (starts(b, [0x50, 0x4b, 3, 4])) return readZip(file, tables, seen)
   if (starts(b, [0x25, 0x50, 0x44, 0x46])) throw new FileError('format', 'pdf')
   if (starts(b, [0xd0, 0xcf, 0x11, 0xe0])) {
     // This is the old Excel format. A workbook with a password hides inside the same wrapper.

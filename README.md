@@ -13,7 +13,7 @@ On paper, every purchase runs in a straight line: order, goods, invoice, payment
   <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.avif">
   <source type="image/avif" srcset="docs/img/film-light.avif">
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.webp">
-  <img src="docs/img/film-light.webp" width="100%" alt="The app in 30 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer. Then they walk the process map and settle into the dashboard.">
+  <img src="docs/img/film-light.webp" width="100%" alt="The app in 37 seconds. A quarter of a million dots run in a line from order to payment, and one in five leaves it in colour. The dots gather by spend area, then by waiting time, and return to the line when three measures are switched on. Somebody asks which vendors cause the most trouble, and the dots answer. Then they walk the process map and settle into the dashboard.">
 </picture>
 
 <sub>Everything in this film is the app itself. Each dot is one real purchase.</sub>

@@ -74,7 +74,7 @@ const follow = (page: Page, now: number) =>
 
 /** AVIF is a video that a page shows like a picture: sharp and small. Other browsers get a still picture, see pictures.ts. */
 const FORMATS: Record<string, string[]> = {
-  avif: ['-vf', `scale=${wide}:-2:flags=lanczos:out_color_matrix=bt709`, '-c:v', 'libsvtav1', '-crf', '50', '-preset', '7', '-g', '300', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-loop', '0'],
+  avif: ['-vf', `scale=${wide}:-2:flags=lanczos:out_color_matrix=bt709`, '-c:v', 'libsvtav1', '-crf', '54', '-preset', '7', '-g', '300', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-loop', '0'],
   mp4: ['-vf', `scale=${wide}:-2:flags=lanczos`, '-c:v', 'libx264', '-crf', '18', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
 }
 
@@ -121,7 +121,12 @@ try {
   }
   await page.keyboard.press('Enter')
   await shoot(3.6 * pace)
-  await page.locator('.story a[href="#author"]').click()
+  // Then the views behind the story: the process map and the dashboard.
+  for (const [view, seconds] of [['map', 3.4], ['board', 3.4]] as const) {
+    await page.evaluate((id) => (location.hash = id), view)
+    await shoot(seconds * pace)
+  }
+  await page.evaluate(() => (location.hash = 'author'))
   await shoot(3.6 * pace)
 
   for (const out of outs) {

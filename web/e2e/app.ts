@@ -25,9 +25,9 @@ export async function open(page: Page, address: string) {
   await expect(page.locator('.label, .author, .text h1, .text h2').first()).toBeVisible()
 }
 
-/** The share of the picture that is covered with colourful dots, as they reach the screen. */
+/** The share of the window that is covered with colourful dots, as they reach the screen. */
 export async function dots(page: Page) {
-  const shot = await page.locator('.stage').screenshot({ animations: 'allow' })
+  const shot = await page.screenshot({ animations: 'allow' })
   return page.evaluate(async (data) => {
     const image = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))]))
     const canvas = new OffscreenCanvas(image.width, image.height)

@@ -532,9 +532,14 @@ export function fieldScene(items: Items, room: Room, inside: Uint8Array, inkOf: 
   const y = room.y + head
   stand(f, sorted.index, 0, hits, { x: room.x, y, w: Math.max(cut, hits ? pitch : 0), h }, inkOf, 'across', 8)
   stand(f, sorted.index, hits, all, { x: room.x + cut + gap, y, w: w - gap - cut, h }, () => INK.calm, 'across', 8)
-  const wide = room.phone ? 150 : 210
+  const wide = 210
   const anchors: Anchor[] = [{ id: 'hit', x: room.x, y: y - 10, align: 'left', valign: 'bottom', max: wide }]
-  if (all > hits) anchors.push({ id: 'rest', x: Math.max(room.x + cut + gap, room.x + wide + 12), y: y - 10, align: 'left', valign: 'bottom', max: wide })
+  if (all > hits) {
+    // A narrow rest at the right edge has its words end there, too.
+    const x = Math.max(room.x + cut + gap, room.x + wide + 12)
+    const edge = x + 120 > room.x + room.w
+    anchors.push({ id: 'rest', x: edge ? room.x + room.w : x, y: y - 10, align: edge ? 'right' : 'left', valign: 'bottom', max: edge ? room.w - wide - 12 : wide })
+  }
   return { formation: f, anchors }
 }
 

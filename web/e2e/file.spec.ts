@@ -55,11 +55,15 @@ test('a table copied from Excel can be pasted', async ({ page }) => {
     ['PO number', 'Item', 'Vendor', 'Order date', 'Goods receipt', 'Invoice date', 'Paid on'],
     ...Array.from({ length: 40 }, (_, k) => [`45000${100 + k}`, '10', k % 2 ? 'Miller Ltd' : 'Baker Inc', `2024-03-${String(1 + (k % 20)).padStart(2, '0')}`, `2024-04-${String(1 + (k % 20)).padStart(2, '0')}`, k % 10 ? '2024-04-25' : '2024-02-20', '2024-05-30']),
   ]
+  // Really copied, and pasted with the keyboard: not every browser lets a script fill the clipboard.
   await page.evaluate((text) => {
-    const data = new DataTransfer()
-    data.setData('text/plain', text)
-    document.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
-  }, rows.map((r) => r.join('\t')).join('\r\n'))
+    const field = Object.assign(document.createElement('textarea'), { id: 'elsewhere', value: text })
+    document.body.append(field)
+    field.select()
+  }, rows.map((r) => r.join('\t')).join('\n'))
+  await page.keyboard.press('ControlOrMeta+c')
+  await page.evaluate(() => document.querySelector('#elsewhere')!.remove())
+  await page.keyboard.press('ControlOrMeta+v')
   await expect(page.locator('.brand')).toContainText('Pasted table')
   await ask(page, 'How many invoices came before the order?')
   await expect(headline(page)).toContainText('4')

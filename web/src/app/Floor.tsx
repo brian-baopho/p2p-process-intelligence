@@ -105,9 +105,17 @@ export function Floor({ told, ms }: { told: Told | null; ms: number }) {
 
   // The picture on phones and in split view ends where the floor begins.
   useEffect(() => {
-    const watch = new ResizeObserver(() => document.documentElement.style.setProperty('--floor-h', `${box.current!.offsetHeight}px`))
+    // In the next frame: the change moves other things that are being watched.
+    let frame = 0
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => document.documentElement.style.setProperty('--floor-h', `${box.current?.offsetHeight ?? 0}px`))
+    })
     watch.observe(box.current!)
-    return () => watch.disconnect()
+    return () => {
+      watch.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [])
 
   // "/" jumps to the field from anywhere, as in many good tools.
