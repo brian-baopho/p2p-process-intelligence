@@ -226,6 +226,21 @@ test('everything can be reached with the keyboard', async ({ page }) => {
   await expect(headline(page)).toContainText('Pho Duc Gia Bao')
 })
 
+test('the crowd comes back when the graphics card goes missing or refuses', async ({ page }) => {
+  await open(page, '/?render=gpu#where')
+  await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
+  // The first time on the card again, the second time without it.
+  for (const next of ['webgl2', '2d']) {
+    await page.locator('.stage canvas').evaluate((c) => (c as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
+    await expect.poll(() => page.locator('.stage canvas').evaluate((c, kind) => !!(c as HTMLCanvasElement).getContext(kind), next)).toBe(true)
+    await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
+  }
+  // A driver that cannot build the program.
+  await page.addInitScript(() => (WebGL2RenderingContext.prototype.getProgramParameter = () => false))
+  await open(page, '/?render=gpu&lang=en#where')
+  await expect.poll(() => dots(page)).toBeGreaterThan(0.05)
+})
+
 test('without a graphics card only part of the crowd flies, but all of them arrive', async ({ page }) => {
   // With reduced motion the picture stands at once, with everybody in it.
   await open(page, '/?render=cpu#where')

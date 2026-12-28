@@ -624,7 +624,10 @@ export class PaperCrowd extends Base {
   }
 }
 
-/** `force` is for tests and films: ?render=gpu or ?render=cpu. */
+/**
+ * `force` is for tests and films: ?render=gpu or ?render=cpu. Throws when the graphics card refuses.
+ * The light version works everywhere, but it needs a canvas that no card has touched.
+ */
 export function createCrowd(canvas: HTMLCanvasElement, n: number, force?: string | null): CrowdView {
   if (force !== 'cpu') {
     const options: WebGLContextAttributes = {
@@ -634,12 +637,8 @@ export function createCrowd(canvas: HTMLCanvasElement, n: number, force?: string
       powerPreference: 'low-power',
       failIfMajorPerformanceCaveat: force !== 'gpu',
     }
-    try {
-      const gl = canvas.getContext('webgl2', options)
-      if (gl) return new GpuCrowd(canvas, n, gl)
-    } catch {
-      // A driver that refuses the shader: the light version works everywhere.
-    }
+    const gl = canvas.getContext('webgl2', options)
+    if (gl) return new GpuCrowd(canvas, n, gl)
   }
   return new PaperCrowd(canvas, n)
 }

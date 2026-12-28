@@ -141,28 +141,42 @@ export function Stage({ picture, index, intro, hold = 0, swift, hole, children, 
 
   // One crowd per data set.
   const items = data?.items
+  // A phone may take the graphics card away while another app is open. Then the crowd starts anew on
+  // a fresh canvas, and does without the card when it refuses or goes missing again.
+  const [round, setRound] = useState(0)
   useEffect(() => {
-    if (!items || !canvas.current) return
+    const at = canvas.current
+    if (!items || !at) return
     const force = new URLSearchParams(location.search).get('render')
-    const c = createCrowd(canvas.current, items.n, force)
+    const anew = () => setRound((r) => r + 1)
+    const lost = () => (document.hidden ? document.addEventListener('visibilitychange', anew, { once: true }) : anew())
+    let c: CrowdView
+    try {
+      c = createCrowd(at, items.n, round > 1 ? 'cpu' : force)
+    } catch {
+      return setRound(2)
+    }
+    at.addEventListener('webglcontextlost', lost)
     crowd.current = c
     shown.current = { spec: null, room: null }
     if (import.meta.env.DEV) Object.assign(window, { crowd: c })
     return () => {
+      at.removeEventListener('webglcontextlost', lost)
+      document.removeEventListener('visibilitychange', anew)
       c.destroy()
       crowd.current = null
     }
-  }, [items])
+  }, [items, round])
 
-  useEffect(() => crowd.current?.theme(theme), [theme, items])
+  useEffect(() => crowd.current?.theme(theme), [theme, items, round])
   // Everybody waits while a visitor looks at one of them.
-  useEffect(() => crowd.current?.pace(still || marked >= 0 ? 0 : 1), [still, marked, items])
+  useEffect(() => crowd.current?.pace(still || marked >= 0 ? 0 : 1), [still, marked, items, round])
   useEffect(() => {
     crowd.current?.mark(marked)
     const p = marked >= 0 ? crowd.current?.locate(marked) : null
     const b = box.current!.getBoundingClientRect()
     onSpot?.(p ? { x: b.left + p.x, y: b.top + p.y } : null)
-  }, [marked, items]) // eslint-disable-line
+  }, [marked, items, round]) // eslint-disable-line
 
   // The picture itself: move the crowd whenever the picture or the room changes.
   useEffect(() => {
@@ -198,7 +212,7 @@ export function Stage({ picture, index, intro, hold = 0, swift, hole, children, 
     shown.current = { spec: picture, room }
     reveal()
     if (fresh) onOut?.()
-  }, [picture, room, items]) // eslint-disable-line
+  }, [picture, room, items, round]) // eslint-disable-line
 
   // A magnifying glass for the mouse, and the name of the dot in its middle.
   const rest = useRef(0)
@@ -252,7 +266,7 @@ export function Stage({ picture, index, intro, hold = 0, swift, hole, children, 
   return (
     <div className="stage" ref={box} data-still={still || undefined}>
       <canvas
-        key={items ? idOf(items) : 0}
+        key={`${items ? idOf(items) : 0} ${round}`}
         ref={canvas}
         role="img"
         aria-label={picture ? named(picture.alt, lang) : undefined}
