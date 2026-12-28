@@ -123,7 +123,7 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 try {
   await Promise.all([preview(browser, 'en'), preview(browser, 'de')])
   for (const theme of ['light', 'dark'] as const) {
-    await Promise.all([chapter(browser, 'where', theme, 840), chapter(browser, 'why', theme, 860), still(browser, theme)])
+    await Promise.all([chapter(browser, 'where', theme, 840), chapter(browser, 'why', theme, 860), chapter(browser, 'plan', theme, 880), still(browser, theme)])
     await Promise.all(Object.keys(PHONES).map((name) => phone(browser, name, theme)))
   }
 } finally {

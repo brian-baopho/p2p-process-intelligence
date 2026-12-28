@@ -5,9 +5,9 @@
 On paper, every purchase runs in a straight line: order, goods, invoice, payment.<br>
 **In reality, one in five gets out of line.** This app shows where, why, and what would help most.
 
-<a href="https://p2p-intelligence.cloud.run/"><img src="docs/img/button-app.svg" height="44" alt="Open the app"></a>&nbsp;
-<a href="https://p2p-intelligence.cloud.run/?lang=de"><img src="docs/img/button-de.svg" height="44" alt="Auf Deutsch öffnen"></a>&nbsp;
-<a href="https://www.linkedin.com/in/brian-baopho/"><img src="docs/img/button-contact.svg" height="44" alt="Contact me on LinkedIn"></a>
+<a href="https://p2p-intelligence.cloud.run/"><img src="docs/img/button-app.svg" height="52" alt="Open the app"></a>&nbsp;
+<a href="https://p2p-intelligence.cloud.run/?lang=de"><img src="docs/img/button-de.svg" height="52" alt="Auf Deutsch öffnen"></a>&nbsp;
+<a href="https://www.linkedin.com/in/brian-baopho/"><img src="docs/img/button-contact.svg" height="52" alt="Contact me on LinkedIn"></a>
 
 <picture>
   <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/img/film-dark.avif">
@@ -70,6 +70,11 @@ app calls its explanation a guess.
 
 ### What to do first?
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/plan-dark.webp">
+  <img src="docs/img/plan-light.webp" width="100%" alt="Three switches: two pairs of eyes on every purchase brings 5,191 items back in line, settling quantity and price before ordering 3,428, placing the order before the invoice comes 1,190. Beside them the dots that return to the line, in green.">
+</picture>
+
 Two pairs of eyes on every purchase, and clearer orders with seven vendors, would bring **10,053 of
 51,696** items back in line, if the changes work every time.
 
@@ -91,15 +96,21 @@ Two pairs of eyes on every purchase, and clearer orders with seven vendors, woul
 </picture></td>
 </tr>
 <tr>
-<td valign="top"><b>Ask in your own words,</b> in English or German. For example: <i>What helps more, less rework in Packaging or in Sales?</i></td>
-<td valign="top"><b>Tap a number.</b> You see how it is defined, the raw rows, the SQL and DAX that compute it, and the SAP fields it would come from.</td>
-<td valign="top"><b>Open an export of your own,</b> CSV or Excel: an event log, a list with one row per item, or the purchase order history from SAP (EKBE). It never leaves the browser.</td>
+<td valign="top"><b>Ask</b> in your own words, in English or German.</td>
+<td valign="top"><b>Tap a number</b> to see what is behind it.</td>
+<td valign="top"><b>Open a file</b> of your own. It never leaves the browser.</td>
 </tr>
 </table>
 
-And the fourth: **switch a measure off** under *What to do*, or add one of your own, and watch the
-items leave the line and return to it. No export at hand? There are
-[three samples](web/public/samples), with English or German column titles.
+1. **Ask.** For example: *What helps more, less rework in Packaging or in Sales?* Or: *Why is rework
+   so high in Trading & End Products?*
+2. **Tap a number.** You see how it is defined, the raw rows, the SQL and DAX that compute it, and
+   the SAP fields it would come from.
+3. **Open a file.** CSV or Excel: an event log, a list with one row per item, or the purchase order
+   history from SAP (EKBE), with English or German column titles. There are
+   [three samples](web/public/samples) to start with.
+4. **Switch a measure off** under *What to do*, or add one of your own, and watch the items leave
+   the line and return to it.
 
 ## How a number gets on the screen
 
@@ -129,7 +140,7 @@ Node.js, Docker and Google Cloud Run in Frankfurt to serve it; GitHub Actions to
 
 **Checked by** 45 data tests, more than 400 unit tests and a browser that opens every screen in both
 languages, on desktop and phone, including accessibility. On a simulated mid-range phone with slow
-4G, the first words stand after 0.7 seconds.
+4G, the first words appear after 0.7 seconds.
 
 **Read on:** the dbt models in [`docs/architecture.md`](docs/architecture.md), every measure with
 three worked examples in [`docs/METRICS.md`](docs/METRICS.md), and the reasons for larger choices in
@@ -145,7 +156,7 @@ make install
 make web        # this app on http://localhost:5173, the data is in the repository
 make demo       # the whole pipeline on a log of 11 items, checked by hand (seconds)
 make all        # the real log: download, build, test, export (about 3 minutes)
-make test       # Python: pipeline, KPIs, SQL behind the numbers, numbers in this file
+make test       # Python: pipeline, KPIs, SQL, numbers in this file
 make web-test   # app: types, unit tests, build, browser and accessibility tests
 ```
 
