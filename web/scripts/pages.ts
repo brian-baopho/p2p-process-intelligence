@@ -12,8 +12,8 @@ import { brotliCompress, constants, gzip } from 'node:zlib'
 import { createServer } from 'vite'
 import { AUTHOR } from '../src/author.ts'
 
-/** Where the app lives. Link previews need a full address. */
-const SITE = 'https://p2p-intelligence.cloud.run/'
+/** Where the app lives. Link previews need a full address; GitHub Pages gives its own. */
+const SITE = process.env.P2P_SITE ?? 'https://p2p-intelligence.cloud.run/'
 
 const web = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(web, 'dist')

@@ -6,7 +6,7 @@
 |---|---|
 | **https://p2p-intelligence.cloud.run/** ([German](https://p2p-intelligence.cloud.run/?lang=de)) | The address to share. It belongs to the Cloud Run service `p2p-process-intelligence` in `europe-west3` (Frankfurt). |
 | https://p2p-process-intelligence-169729417523.europe-west3.run.app | The same service under its own address. |
-| https://brian-baopho.github.io/p2p-process-intelligence/ | A copy of version 2 on GitHub Pages. Older links point to it, so it stays as it is. |
+| https://brian-baopho.github.io/p2p-process-intelligence/ ([German](https://brian-baopho.github.io/p2p-process-intelligence/?lang=de)) | The same app on GitHub Pages, without a server of its own. Many links point to it, so it always has to show the current version. |
 
 The service runs on the Google Cloud Starter Tier: no billing account, one small machine
 (512 MB) that sleeps when nobody visits. There is no Cloud Build and no Secret Manager on this
@@ -128,7 +128,8 @@ files to `web/public/samples`. Run the tests, commit the files and deploy again.
 
 The app also runs without the server, from any web space that can serve `web/dist`; only the
 language model is missing there. The workflow *Publish the web app on GitHub Pages* is started by
-hand. It replaces the version 2 that older links show, so leave it alone unless that is wanted.
+hand after every new version (Actions, this workflow, **Run workflow**). Links to version 2 and 3,
+with their filters, lead to the matching page.
 
 ## The dashboard (version 1) on Streamlit Community Cloud
 
